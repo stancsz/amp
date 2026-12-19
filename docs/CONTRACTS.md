@@ -1,12 +1,16 @@
 # CLI contracts v1
 
 ```sh
+babyastra --help
+babyastra run --help
 babyastra --version
 babyastra config resolve --profile compact-v1 --operation improve
 babyastra validate --request tests/fixtures/decide.json
 babyastra run --request tests/fixtures/decide.json --provider fake --receipt-file events.jsonl
 babyastra decide "Choose" --options A,B,C --why --provider fake --json
 ```
+
+Help exits successfully with local, human-readable usage. Use `-h`, `help`, or a command followed by `--help` for command-specific details. Help never reads a request or dispatches a provider.
 
 Use `--request -` for one UTF-8 document from stdin. Run emits JSON. Decide uses plain text unless given --json. Its comma-separated labels serve as both IDs and descriptions. Use run for distinct descriptions. Config returns the resolved profile. Validate returns schema_version, valid and operation. Inspection errors return schema_version, rejected status and code. Inspection never dispatches or persists receipts.
 
