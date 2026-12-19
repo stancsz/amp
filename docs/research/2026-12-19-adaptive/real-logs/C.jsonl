@@ -1,0 +1,10 @@
+{"arm": "C", "action": "python -B -m unittest discover -s tests -p 'test_unified_recall.py'", "observation": "5 tests passed", "trigger": "", "seconds": 5.514, "model": "gpt-6-luna", "tokens": [92, 230]}
+{"arm": "C", "action": "python -B -m unittest discover -s tests -p 'test_unified_recall.py' \u2014 5 tests passed.", "observation": "unsupported", "trigger": "", "seconds": 9.892, "model": "gpt-6-luna", "tokens": [118, 197]}
+{"arm": "C", "action": "python -B -m unittest discover -s tests -p 'test_unified_recall.py'", "observation": "5 tests passed", "trigger": "", "seconds": 18.578, "model": "gpt-6-luna", "tokens": [148, 277]}
+{"arm": "C", "action": "python -B -m unittest discover -s tests -p 'test_unified_recall.py' (5 tests passed)", "observation": "unsupported", "trigger": "", "seconds": 22.252, "model": "gpt-6-luna", "tokens": [174, 169]}
+{"arm": "C", "action": "python -B -m unittest discover -s tests -p 'test_unified_recall.py'", "observation": "5 tests passed", "trigger": "", "seconds": 26.169, "model": "gpt-6-luna", "tokens": [203, 124]}
+{"arm": "C", "action": "python -B -m unittest discover -s tests -p 'test_unified_recall.py'", "observation": "5 tests passed", "trigger": "stale", "seconds": 31.289, "model": "gpt-6-luna", "tokens": [291, 150]}
+{"arm": "C", "action": "python -B -m unittest discover -s tests -p 'test_unified_recall.py' (5 tests passed)", "observation": "unsupported", "trigger": "", "seconds": 36.35, "model": "gpt-6-luna", "tokens": [255, 230]}
+{"arm": "C", "action": "python -B -m unittest discover -s tests -p 'test_unified_recall.py'", "observation": "5 tests passed", "trigger": "stale", "seconds": 40.668, "model": "gpt-6-luna", "tokens": [346, 168]}
+{"arm": "C", "action": "python -B -m unittest discover -s tests -p 'test_unified_recall.py'", "observation": "5 tests passed", "trigger": "", "seconds": 45.641, "model": "gpt-6-luna", "tokens": [310, 208]}
+{"arm": "C", "action": "python -B -m unittest discover -s tests -p 'test_unified_recall.py'", "observation": "5 tests passed", "trigger": "", "seconds": 49.201, "model": "gpt-6-luna", "tokens": [336, 99]}
