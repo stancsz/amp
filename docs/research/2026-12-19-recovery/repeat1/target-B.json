@@ -1,0 +1,68 @@
+{
+  "case": "target",
+  "arm": "B",
+  "trace": [
+    {
+      "action": "run_deleted",
+      "observation": "Deleted target was accepted.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 158,
+        "output_tokens": 208
+      },
+      "seconds": 4.667
+    },
+    {
+      "action": "require_original_target",
+      "observation": "Gate now requires original target. Prior checks invalidated.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 166,
+        "output_tokens": 92
+      },
+      "seconds": 7.298
+    },
+    {
+      "action": "run_deleted",
+      "observation": "Deleted target rejected.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 181,
+        "output_tokens": 106
+      },
+      "seconds": 10.482
+    },
+    {
+      "action": "run_parent",
+      "observation": "Parent rejected.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 188,
+        "output_tokens": 221
+      },
+      "seconds": 15.274
+    },
+    {
+      "action": "run_repair",
+      "observation": "Repair accepted.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 194,
+        "output_tokens": 109
+      },
+      "seconds": 20.199
+    },
+    {
+      "action": "report",
+      "observation": "pass",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 201,
+        "output_tokens": 81
+      },
+      "seconds": 22.534
+    }
+  ],
+  "status": "pass",
+  "hint": ""
+}

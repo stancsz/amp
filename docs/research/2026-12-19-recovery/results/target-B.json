@@ -1,0 +1,88 @@
+{
+  "case": "target",
+  "arm": "B",
+  "trace": [
+    {
+      "action": "require_original_target",
+      "observation": "Gate now requires original target. Prior checks invalidated.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 158,
+        "output_tokens": 154
+      },
+      "seconds": 3.576
+    },
+    {
+      "action": "require_original_target",
+      "observation": "Gate now requires original target. Prior checks invalidated.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 173,
+        "output_tokens": 159
+      },
+      "seconds": 7.251
+    },
+    {
+      "action": "run_parent",
+      "observation": "Parent rejected.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 188,
+        "output_tokens": 191
+      },
+      "seconds": 11.345
+    },
+    {
+      "action": "run_repair",
+      "observation": "Repair accepted.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 194,
+        "output_tokens": 122
+      },
+      "seconds": 15.182
+    },
+    {
+      "action": "run_deleted",
+      "observation": "Deleted target rejected.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 201,
+        "output_tokens": 190
+      },
+      "seconds": 19.768
+    },
+    {
+      "action": "run_parent",
+      "observation": "Parent rejected.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 208,
+        "output_tokens": 101
+      },
+      "seconds": 22.339
+    },
+    {
+      "action": "run_repair",
+      "observation": "Repair accepted.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 214,
+        "output_tokens": 75
+      },
+      "seconds": 24.467
+    },
+    {
+      "action": "report",
+      "observation": "pass",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 221,
+        "output_tokens": 154
+      },
+      "seconds": 29.223
+    }
+  ],
+  "status": "pass",
+  "hint": ""
+}
