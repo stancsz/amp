@@ -1,6 +1,7 @@
 [package]
 name = "babyastra"
-version = "0.1.0-alpha.0"
+version = "0.1.0-preview.1"
+license = "MIT"
 edition = "2024"
 
 publish = false

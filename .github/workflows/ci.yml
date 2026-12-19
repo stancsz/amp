@@ -21,7 +21,7 @@ jobs:
           cargo clippy --locked --offline --all-targets -- -D warnings
           cargo test --locked --offline
           python tests/contracts.py
-          python tests/archive.py --summary
+          python -X utf8 tests/replay.py
   schema-consumer:
     runs-on: ubuntu-latest
     steps:

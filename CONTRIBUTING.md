@@ -4,6 +4,8 @@
 
 We are collecting ten fresh, independently checkable cases. Can a single hint improve on a retry with local checks? English and Chinese reports are equally welcome.
 
+[Six experiment briefs and a worked example](docs/EXPERIMENTS.md) · [Community expectations](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
+
 ## 只需一个案例 · Bring one case
 
 在 GitHub 的 **Issues → New issue** 里选择 **Experiment · 实验记录**。没有模型权限也可以参加。写下一个可分享的小任务、一次失败和验证成功的方法。把你认为有用的一句话单独写出来。如果还没跑对照，请标记为「待验证」。

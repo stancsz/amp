@@ -1,5 +1,7 @@
 # Baby Astra documentation
 
+[Research notebook](RESEARCH.md) · [Community experiments](EXPERIMENTS.md) · [Chinese introduction](../README.zh-CN.md)
+
 - [North Star](NORTH_STAR.md)
 - [Product](PRODUCT.md)
 - [Architecture](ARCHITECTURE.md)

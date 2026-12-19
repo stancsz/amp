@@ -1,46 +1,76 @@
 <p align="center">
-  <img src="assets/baby-astra.jpg" width="640" alt="Baby Astra · astra宝宝 — a little star holding a sleeping moon">
+  <img src="assets/baby-astra.jpg" width="610" alt="Baby Astra · astra宝宝 — a star holding a sleeping moon">
 </p>
 
-# Baby Astra · astra宝宝
+<h1 align="center">Baby Astra · astra宝宝</h1>
 
-**When does one hint beat another try?**
+<p align="center">
+  <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a>
+</p>
 
-一个 AI 卡住时，让它自己再试一次，还是请更强的模型点拨一句？
+<p align="center">
+  <a href="https://github.com/stancsz/baby-astra/actions/workflows/ci.yml"><img src="https://github.com/stancsz/baby-astra/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-387457" alt="MIT"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/research-preview%201-6456a6" alt="Research Preview 1"></a>
+</p>
 
-Baby Astra lets an agent ask one focused question, then apply and verify the answer itself. **M1 is an offline research preview.** The CLI simulates responses. You can explore real archived results without an account, API key or Rust installation.
+**Big brain. Baby context.** How far can a smaller AI go with just one hint from a frontier model?
 
-[一起做实验](CONTRIBUTING.md) · [Report a case](.github/ISSUE_TEMPLATE/experiment.md) · [Roadmap](docs/ROADMAP.md)
+An agent gets stuck. It could try again, run a local check, or ask a stronger model one focused question. Baby Astra studies when that last step earns its cost.
 
-## Replay 40 tasks
+**Research Preview 1** includes real archived experiments and an offline Rust CLI. The CLI produces synthetic answers only. No account, API key or model subscription is needed.
 
-From the repository root with Python 3.10+ / 在仓库根目录运行：
+## Replay 40 tasks in a minute
+
+Download and extract the source or clone the repository. From its root, run this with Python 3.10+ and the standard library.
 
 ```sh
 python -X utf8 docs/research/2026-12-19-r56/replay.py
 ```
 
-Look for `Retrospective self plus syntax correction [2] 38` on the last line. This checks the saved results and scoring arithmetic. It makes no model calls and executes no submitted patches.
+The last line should read `Retrospective self plus syntax correction [2] 38`. The script checks saved observations and recomputes scores. It never runs submitted patches or calls a model.
 
-In this [40-task study](docs/research/2026-12-19-r56/README.md), a second unaided retry reached 37 passes. A delayed hint reached 38. Fixing a missing JSON bracket locally also brought the retry to 38 in a retrospective check. We still need fresh cases to learn when a hint adds value.
+## The missing bracket
 
-**你遇到过 AI 反复尝试，直到有人点拨一句才成功的任务吗？** 欢迎带来一个能独立验证的小例子。提示没用、甚至帮倒忙的案例也欢迎。[查看参与方法和示例](CONTRIBUTING.md)。
+A delayed hint beat a matched retry by one task. On inspection, task 2 was missing a closing JSON bracket. Fixing that locally recovered the same task.
 
-## Try the offline CLI
+| Workflow | Passes out of 40 | Astra tokens |
+|---|---:|---:|
+| Luna first attempt | 31 | 0 |
+| Luna first retry | 36 | 0 |
+| Luna second retry | 37 | 0 |
+| Direct Astra | 37 | 28,039 |
+| Delayed hint (exploratory) | 38 | 2,294 |
+| Second retry with local syntax correction (retrospective) | 38 | 0 |
 
+These workflows used different numbers of attempts. Astra tokens exclude Luna usage. The local correction was identified after seeing the results. This study establishes neither model parity nor billing savings. [Read the study](docs/research/2026-12-19-r56/README.md) · [Browse all experiments](docs/RESEARCH.md)
+
+## How it works
+
+```text
+Caller + skill    Pick a question and decide whether to ask
+      ↓
+Profile           Set effort and response targets
+      ↓
+Rust core         Validate → dispatch once → check the result
+      ↓
+Provider          Fake in Preview 1 · live adapter planned for M2
+```
+
+The caller applies the answer and verifies the outcome. The CLI never retries automatically. With current stable Rust and the vendored dependencies, try both profiles offline.
 
 ```sh
 cargo build --locked --offline
-cargo run --locked --offline -- decide "Which approach?" --options A,B,C,D --provider fake
+cargo run --locked --offline -- decide "Choose" --options A,B,C --provider fake
 cargo run --locked --offline -- run --request tests/fixtures/decide.json --profile compact-v1 --provider fake
 ```
 
-The first command after the build prints A. The last returns a JSON selection of C with one synthetic dispatch. The fixture deliberately uses the resolved context target to expose configuration mistakes. Neither answer is advice.
+Expect A, then C in JSON. That difference is deliberate so you can detect a profile that was silently ignored. [CLI contracts](docs/CONTRACTS.md) · [Profiles](docs/CONFIGURATION.md) · [Receipts](docs/TELEMETRY.md)
 
-## Start here
+## Bring one failure
 
-- [CLI and v1 contracts](docs/CONTRACTS.md) · [Settings](docs/CONFIGURATION.md) · [Receipts](docs/TELEMETRY.md)
-- [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Research](docs/research/2026-12-19-initial-pilot/README.md)
-- [Skill boundary](skills/baby-astra/SKILL.md) · [Product review example](examples/product-review/SKILL.md)
+We're looking for **ten fresh cases**. Describe a failure and a way to tell whether it was fixed. A hint that made things worse is especially useful. You can also audit a score or design a paired trial.
 
-Use stable Rust 1.89+ and Python 3.10+. Locked Cargo sources and their license files are under `vendor/`. Run `cargo test --locked --offline`, `python tests/contracts.py` and `python tests/archive.py`. Add `--schemas` to the contract suite with Python jsonschema 4.25.1 installed for independent Draft 2020-12 checks.
+[Start with one hint](CONTRIBUTING.md) · [Choose an experiment](docs/EXPERIMENTS.md) · [Open an issue](https://github.com/stancsz/baby-astra/issues/new/choose)
+
+[Roadmap](docs/ROADMAP.md) · [Documentation](docs/README.md) · [Release notes](CHANGELOG.md) · [MIT](LICENSE) · [Third-party materials and branding](NOTICE.md)

@@ -1,0 +1,9 @@
+# Changelog
+
+## 0.1.0-preview.1 · Research Preview 1
+
+- Replay 40 archived tasks with standard Python and inspect six studies.
+- Validate v1 requests, compare three profiles and inspect privacy-conscious receipts in the offline Rust CLI.
+- Try the One Hint Challenge in English or Chinese. Proposals and negative results are welcome.
+
+Source distribution only. The synthetic provider tests contract behavior. Live model access, prebuilt executables and automatic routing are outside this preview.
