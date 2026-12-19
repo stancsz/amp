@@ -1,6 +1,10 @@
 ---
 name: baby-astra
-description: Development draft for focused one-turn intelligence. Runtime unavailable at M0.
+description: Inspect offline Baby Astra contracts and synthetic fixtures during development.
 ---
 
-Do not invoke this scaffold for inference. The intended workflow is to identify one missing contribution, send only relevant evidence and constraints, then apply and verify the result locally. Prefer a choice or targeted correction where sufficient. Never include conversation history or automatically repeat a consultation.
+Check whether the caller has already verified the goal. Finish if complete. Resolve cheap local questions locally.
+
+For M1, use validate and config resolve to check the proposed request. Use --provider fake only for explicitly synthetic testing. Never use a synthetic answer to make a real decision.
+
+The caller owns evidence selection, authorization, verification and stopping. Keep history, secrets and unrelated context out. Never automatically retry a consultation.

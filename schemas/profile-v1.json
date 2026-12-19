@@ -1,0 +1,86 @@
+{
+  "$defs": {
+    "Effort": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "answer": {
+      "format": "uint32",
+      "maximum": 8192,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "context": {
+      "format": "uint32",
+      "maximum": 65536,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "edit_words": {
+      "format": "uint32",
+      "maximum": 2048,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "effort": {
+      "$ref": "#/$defs/Effort"
+    },
+    "model": {
+      "enum": [
+        "gpt-6.3-astra",
+        "gpt-6.2-astra",
+        "fake"
+      ],
+      "type": "string"
+    },
+    "name": {
+      "pattern": "^[a-z0-9-]{1,48}$",
+      "type": "string"
+    },
+    "prompt_tokens": {
+      "format": "uint32",
+      "maximum": 8192,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "revision": {
+      "format": "uint32",
+      "minimum": 1,
+      "type": "integer"
+    },
+    "schema_version": {
+      "format": "uint8",
+      "maximum": 1,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "timeout_ms": {
+      "format": "uint32",
+      "maximum": 120000,
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "name",
+    "revision",
+    "model",
+    "effort",
+    "context",
+    "answer",
+    "edit_words",
+    "prompt_tokens",
+    "timeout_ms"
+  ],
+  "title": "Profile",
+  "type": "object"
+}

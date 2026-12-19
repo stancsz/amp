@@ -1,0 +1,256 @@
+{
+  "$defs": {
+    "Brief": {
+      "additionalProperties": false,
+      "properties": {
+        "task": {
+          "pattern": "\\S",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task"
+      ],
+      "type": "object"
+    },
+    "Decision": {
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "items": {
+            "$ref": "#/$defs/OptionItem"
+          },
+          "minItems": 2,
+          "type": "array"
+        },
+        "why": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "options"
+      ],
+      "type": "object"
+    },
+    "Edit": {
+      "additionalProperties": false,
+      "properties": {
+        "draft": {
+          "pattern": "\\S",
+          "type": "string"
+        }
+      },
+      "required": [
+        "draft"
+      ],
+      "type": "object"
+    },
+    "OptionItem": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "not": {
+            "enum": [
+              "OTHER",
+              "INSUFFICIENT",
+              "PASS",
+              "ABSTAIN"
+            ]
+          },
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "type": "string"
+        },
+        "text": {
+          "pattern": "\\S",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text"
+      ],
+      "type": "object"
+    },
+    "Question": {
+      "additionalProperties": false,
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "additionalProperties": false,
+      "properties": {
+        "constraints": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "evidence": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "goal": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "operation": {
+          "const": "decide",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/Decision"
+        },
+        "schema_version": {
+          "format": "uint8",
+          "maximum": 1,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "operation",
+        "schema_version",
+        "goal",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "constraints": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "evidence": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "goal": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "operation": {
+          "const": "improve",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/Edit"
+        },
+        "schema_version": {
+          "format": "uint8",
+          "maximum": 1,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "operation",
+        "schema_version",
+        "goal",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "constraints": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "evidence": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "goal": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "operation": {
+          "const": "ask",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/Question"
+        },
+        "schema_version": {
+          "format": "uint8",
+          "maximum": 1,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "operation",
+        "schema_version",
+        "goal",
+        "payload"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "constraints": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "evidence": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "goal": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "operation": {
+          "const": "prompt",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/Brief"
+        },
+        "schema_version": {
+          "format": "uint8",
+          "maximum": 1,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "operation",
+        "schema_version",
+        "goal",
+        "payload"
+      ],
+      "type": "object"
+    }
+  ],
+  "title": "Request"
+}

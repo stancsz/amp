@@ -1,0 +1,16 @@
+[
+ ["decide","ok",0,"completed",{"type":"selection","option_id":"A"}],
+ ["ask","ok",0,"completed",{"type":"insight","text":"Synthetic insight"}],
+ ["improve","ok",0,"completed",{"type":"correction","text":"Synthetic correction"}],
+ ["improve","pass",0,"completed",{"type":"pass"}],
+ ["prompt","ok",0,"completed",{"type":"brief","text":"Synthetic brief"}],
+ ["ask","insufficient",2,"insufficient",null],
+ ["ask","abstained",3,"abstained",null],
+ ["ask","unsupported",4,"rejected",null],
+ ["ask","failed",5,"failed",null],
+ ["ask","interrupted",6,"incomplete",null],
+ ["ask","timeout",7,"uncertain",null],
+ ["ask","malformed",6,"incomplete",null],
+ ["decide","invented",6,"incomplete",null],
+ ["decide","pass",6,"incomplete",null]
+]

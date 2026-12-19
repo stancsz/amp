@@ -4,16 +4,32 @@ permissions:
   contents: read
 jobs:
   offline:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     env:
       CARGO_NET_OFFLINE: "true"
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: |
+      - shell: bash
+        run: |
           export CARGO_HOME="$RUNNER_TEMP/empty-cargo"
           cargo fmt --check
           cargo clippy --locked --offline --all-targets -- -D warnings
           cargo test --locked --offline
-          python3 tests/archive.py --summary
+          python tests/contracts.py
+          python tests/archive.py --summary
+  schema-consumer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/validator"
+          "$RUNNER_TEMP/validator/bin/python" -m pip install jsonschema==4.25.1
+          cargo build --locked --offline
+          "$RUNNER_TEMP/validator/bin/python" tests/contracts.py --schemas
