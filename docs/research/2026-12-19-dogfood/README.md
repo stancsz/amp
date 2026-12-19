@@ -36,4 +36,8 @@ The live run used gpt-6.3-astra at low effort through the optional Codex adapter
 
 Receipts report 1,384 input tokens and 352 output tokens. Money and subscription-unit charges remain unknown. See [live.jsonl](live.jsonl) for the complete synthetic requests and responses, and [qa.py](qa.py) for the explicit live runner. It requires `--live`, a feature-enabled binary and a new output path. It is never invoked by CI.
 
+## Installed caller dogfood
+
+The installed CLI also passed the contract/schema and starter suites. With a deliberately empty `CODEX_HOME`, it rejected an otherwise valid Codex request before dispatch with `codex_login_required`. The installed product starter's own synthetic example then validated and completed through the signed-in CLI in one independent live request. Its correction preserves the plain-label default and makes JSON opt-in. Locally, `babyastra decide 'Choose' --options A,B --provider fake` returned `A`, and adding `--json` returned the structured selection with option ID `A`. Both caller formats agreed with the correction. The [installed receipt](installed.jsonl) reports a further 126 input and 33 output tokens.
+
 These checks establish the exercised CLI and transport behavior on the synthetic cases. They leave the research questions in the [roadmap](../../ROADMAP.md) open, including natural media fidelity and controlled skill transfer and downstream benefit. The local video helper was exercised with a synthetic video, and the audio and image live inputs are synthetic fixtures.
