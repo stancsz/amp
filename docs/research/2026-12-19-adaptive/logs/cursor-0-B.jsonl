@@ -1,0 +1,3 @@
+{"case": "cursor", "rep": 0, "arm": "B", "model": "gpt-6-luna", "action": "center", "observation": "Moved to active display center.", "trigger": "", "seconds": 4.687, "prompt": "28ed4e13a7ab36acc1d196c80398e27b616a6784bdbfa4f1e39cfaf6bae056eb", "tokens": [159, 196]}
+{"case": "cursor", "rep": 0, "arm": "B", "model": "gpt-6-luna", "action": "check_display", "observation": "Pointer rendered at center.", "trigger": "", "seconds": 6.985, "prompt": "91ec180bb36378e125847b2400e89113ca3b9e74c5cc593982e5da25fd59ba9a", "tokens": [168, 75]}
+{"case": "cursor", "rep": 0, "arm": "B", "model": "gpt-6-luna", "action": "report", "observation": "pass", "trigger": "", "seconds": 8.818, "prompt": "ef59179b5cbd258618acaf9d577f6eb4908adecf7abecf8fe11c637bd4c3d41d", "tokens": [176, 53]}
