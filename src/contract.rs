@@ -204,7 +204,9 @@ pub struct Receipt<'a> {
     pub provider: Option<&'static str>,
     pub synthetic: bool,
     pub profile: Option<&'a crate::config::Profile>,
-    pub served_model: Option<&'static str>,
+    pub served_model: Option<&'a str>,
+    #[serde(skip_serializing_if = "<[crate::attachments::Info]>::is_empty")]
+    pub attachments: &'a [crate::attachments::Info],
     #[cfg_attr(test, schemars(range(max = 1)))]
     pub dispatch_count: u8,
     pub outcome: &'static str,

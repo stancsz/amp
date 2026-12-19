@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "operation": "ask",
+  "goal": "Return the displayed digits and the single spoken word, in that order.",
+  "payload": {}
+}

@@ -11,7 +11,7 @@ All four text operations share the same path. Rust modules are private. The [CLI
 | Caller or skill | Whether to ask, decisive evidence, application and independent verification |
 | Research harness | Evaluate alternatives against the same public CLI, including no-call controls |
 
-Only the fake provider exists. A later adapter must declare enforceable capabilities, own its deadline and credential scope, reject unsupported hard limits before sending and never forward native sign-in to custom endpoints. Timeout after dispatch is uncertain. Interrupted or invalid output is incomplete. Neither is safe to retry automatically.
+The default build includes the fake provider. The optional [Codex adapter](PROVIDERS.md) uses the same boundary. Every adapter must declare enforceable capabilities, own its deadline and credential scope, reject unsupported hard limits before sending and never forward native sign-in to custom endpoints. Timeout after dispatch is uncertain. Interrupted or invalid output is incomplete. Neither is safe to retry automatically.
 
 ## Compatibility
 

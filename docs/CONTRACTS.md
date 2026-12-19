@@ -39,7 +39,7 @@ The parser rejects input over 1 MiB, container depth over 32, invalid UTF-8, dup
 | 8 | receipt persistence failed, original outcome retained |
 | 9 | structured stdout write failed |
 
-Explicit --provider fake is required. The default fixture selects the first option, or the third if context is at most 400 and there are at least three choices. Other synthetic fixtures use --fixture with pass, insufficient, abstained, interrupted, timeout, failed, malformed or invented. Pass only succeeds on improve. An unsupported fixture is rejected. No failure triggers a second call.
+Use --provider fake for offline runs. Main also supports [explicit attachments and optional Codex](ATTACHMENTS.md). The default fixture selects the first option, or the third if context is at most 400 and there are at least three choices. Other synthetic fixtures use --fixture with pass, insufficient, abstained, interrupted, timeout, failed, malformed or invented. Pass only succeeds on improve. An unsupported fixture is rejected. No failure triggers a second call.
 
 ## Evolution
 

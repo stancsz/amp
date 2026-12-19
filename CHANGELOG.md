@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Seven optional skills, local attachments, video contact sheets, opt-in Codex consultations and a matched evaluator. [Development evidence](docs/DEVELOPMENT.md).
+
 ## 0.1.0-preview.1 · Research Preview 1
 
 - Replay 40 archived tasks with standard Python and inspect six studies.

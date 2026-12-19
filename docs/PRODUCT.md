@@ -1,6 +1,6 @@
 # Product
 
-Preview 1 supports four text operations via the fake provider. See the [working CLI](CONTRACTS.md). The following is the target experience for future releases.
+Preview 1 supports four text operations via the fake provider. See the [working CLI](CONTRACTS.md). On main, all four text operations also accept [attachments](ATTACHMENTS.md). The following is the target experience for future releases.
 
 The intended users are agents and people with one bounded question. Send the goal, decisive evidence, constraints and desired output. Keep prior conversation out.
 

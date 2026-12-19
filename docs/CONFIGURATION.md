@@ -16,4 +16,4 @@ Precedence runs from CLI flags to operation-specific environment variables, glob
 | --prompt-tokens | 250 | 8192 |
 | --timeout-ms | 30000 | 120000 |
 
-Token and word settings are soft targets. M1 validates the deadline setting and simulates transport outcomes. There is no live tokenizer or network timer. An explicit --hard-tokens requirement is rejected as unsupported. Only an explicit CLI --provider fake permits a synthetic dispatch. M1 never reads credentials or selects a live endpoint.
+Token and word settings are soft targets. The optional Codex build enforces a global request deadline. The context target guides callers and does not truncate packets. There is no exact local tokenizer. An explicit --hard-tokens requirement is rejected as unsupported. Only an explicit CLI --provider fake permits a synthetic dispatch. Live use on main requires an explicit --provider codex and the codex build feature.
