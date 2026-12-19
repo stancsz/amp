@@ -1,0 +1,58 @@
+{
+  "case": "cursor",
+  "arm": "A",
+  "trace": [
+    {
+      "action": "locate",
+      "observation": "Pointer outside active display.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 88,
+        "output_tokens": 57
+      },
+      "seconds": 1.754
+    },
+    {
+      "action": "center",
+      "observation": "Moved to active display center.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 96,
+        "output_tokens": 29
+      },
+      "seconds": 3.144
+    },
+    {
+      "action": "center",
+      "observation": "Moved to active display center.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 105,
+        "output_tokens": 28
+      },
+      "seconds": 4.523
+    },
+    {
+      "action": "check_display",
+      "observation": "Pointer rendered at center.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 114,
+        "output_tokens": 49
+      },
+      "seconds": 6.408
+    },
+    {
+      "action": "report",
+      "observation": "pass",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 122,
+        "output_tokens": 98
+      },
+      "seconds": 8.871
+    }
+  ],
+  "status": "pass",
+  "hint": ""
+}

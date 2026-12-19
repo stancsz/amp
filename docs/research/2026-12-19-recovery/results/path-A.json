@@ -1,0 +1,48 @@
+{
+  "case": "path",
+  "arm": "A",
+  "trace": [
+    {
+      "action": "list_tests",
+      "observation": "Listed tests include parser::parse_record.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 80,
+        "output_tokens": 62
+      },
+      "seconds": 3.235
+    },
+    {
+      "action": "run_qualified",
+      "observation": "parser::parse_record ran exactly once and passed.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 91,
+        "output_tokens": 34
+      },
+      "seconds": 4.862
+    },
+    {
+      "action": "run_qualified",
+      "observation": "parser::parse_record ran exactly once and passed.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 105,
+        "output_tokens": 62
+      },
+      "seconds": 6.769
+    },
+    {
+      "action": "report",
+      "observation": "pass",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 119,
+        "output_tokens": 66
+      },
+      "seconds": 8.825
+    }
+  ],
+  "status": "pass",
+  "hint": ""
+}

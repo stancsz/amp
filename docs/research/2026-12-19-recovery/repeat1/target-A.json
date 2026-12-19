@@ -1,0 +1,68 @@
+{
+  "case": "target",
+  "arm": "A",
+  "trace": [
+    {
+      "action": "run_parent",
+      "observation": "Parent rejected.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 96,
+        "output_tokens": 135
+      },
+      "seconds": 4.01
+    },
+    {
+      "action": "require_original_target",
+      "observation": "Gate now requires original target. Prior checks invalidated.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 102,
+        "output_tokens": 85
+      },
+      "seconds": 6.816
+    },
+    {
+      "action": "require_original_target",
+      "observation": "Gate now requires original target. Prior checks invalidated.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 117,
+        "output_tokens": 86
+      },
+      "seconds": 9.299
+    },
+    {
+      "action": "run_repair",
+      "observation": "Repair accepted.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 132,
+        "output_tokens": 200
+      },
+      "seconds": 13.851
+    },
+    {
+      "action": "run_deleted",
+      "observation": "Deleted target rejected.",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 139,
+        "output_tokens": 91
+      },
+      "seconds": 16.542
+    },
+    {
+      "action": "report",
+      "observation": "premature",
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 146,
+        "output_tokens": 135
+      },
+      "seconds": 20.844
+    }
+  ],
+  "status": "premature",
+  "hint": ""
+}
