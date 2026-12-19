@@ -1,0 +1,10 @@
+from run import *
+a.DIRECT_CODEX_MODELS=a.DIRECT_CODEX_MODELS|{'gpt-6.3-astra'}
+def get(k):return json.loads(Path(k+'.json').read_text(encoding='utf8'))
+for k in ['B00','B20','D01']:
+ run('Med'+k,get(k)['question'],effort='medium',model='gpt-6.3-astra')
+for k in ['V768','V512','Vclean']:
+ run('New'+k,get(k)['question'],k+'.png',model='gpt-6.3-astra')
+q='Write exactly one product line each for a wool scarf, a desk lamp and a lunch box. Under 15 words each. Lead with a concrete use, avoid hype.'
+for i,extra in enumerate(['',' Example for a mug: '+get('Show')['answer']]):
+ run('Transfer'+str(i),q+extra,model='gpt-6-luna')

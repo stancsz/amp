@@ -1,0 +1,12 @@
+from run import *
+a.DIRECT_CODEX_MODELS=a.DIRECT_CODEX_MODELS|{'gpt-6.3-astra'}
+cases=['A crash is reported without logs. Which line caused it? A 1 B 2 C 3 D 4','Need exactly 7. A 6 B 8 C 9 D 10','First retry after 2 seconds then double each delay. First retry strictly after second 14 since start? A second retry B third C fourth D fifth']
+for i,q in enumerate(cases):
+ for j,s in enumerate(['Label only.','Label plus one short reason.']):
+  run(f'B{i}{j}',q+' Also allow OTHER or INSUFFICIENT. '+s,model='gpt-6.3-astra')
+for n in [0,8,20,40]:
+ run(f'Ctx{n}',cases[2]+' Also allow OTHER or INSUFFICIENT. Label only. '+''.join(f'Unrelated archived release {k} used dark blue buttons and optional printed invoices. ' for k in range(n)),model='gpt-6.3-astra')
+for i,q in enumerate(['Draft: Photograph coffee. Goal: winter coffee ad, no text, preserve blank left third for copy.','Draft: Build a checkout. Goal: accessible checkout with optional account and preserved cart on failure.','Draft: Sad song. Goal: intimate Mandarin ballad with a restrained chorus, no artist references.']):
+ for j,s in enumerate(['Rewrite as a ready-to-use generation prompt under 65 words.','Give only one missing instruction under 25 words.']):
+  run(f'D{i}{j}',q+' '+s,model='gpt-6.3-astra')
+run('Show','Show one under-15-word product line for a ceramic mug. Lead with a concrete use, avoid hype.',model='gpt-6.3-astra')

@@ -1,0 +1,19 @@
+name: Foundation
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    env:
+      CARGO_NET_OFFLINE: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          export CARGO_HOME="$RUNNER_TEMP/empty-cargo"
+          cargo fmt --check
+          cargo clippy --locked --offline --all-targets -- -D warnings
+          cargo test --locked --offline
+          python3 tests/archive.py --summary

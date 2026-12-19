@@ -1,0 +1,15 @@
+{
+  "id": "V1280",
+  "question": "Find the Held shipment. Give batch and exact reference, or NONE if absent.",
+  "image": "V1280.png",
+  "effort": "low",
+  "model": "gpt-6.2-astra",
+  "first_ms": 1943,
+  "status": "ok",
+  "answer": "B-321, Q7MX-58",
+  "served": "gpt-6.2-astra",
+  "ms": 2010,
+  "input": 1162,
+  "output": 13,
+  "reasoning": 0
+}

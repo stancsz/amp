@@ -1,0 +1,12 @@
+from run import *
+from PIL import Image,ImageDraw,ImageFont
+import base64,secrets
+a.DIRECT_CODEX_MODELS=a.DIRECT_CODEX_MODELS|{'gpt-6.3-astra'}
+if not Path('cue.png').exists():
+ im=Image.new('RGB',(500,180),'white');code=str(10000+secrets.randbelow(90000));ImageDraw.Draw(im).text((40,20),code,font=ImageFont.truetype('<FONT_DIR>/arial.ttf',105),fill='black');im.save('cue.png');Path('code.txt').write_text(code)
+orig=a.responses_input
+def attach(msg):
+ v=orig(msg);v[0]['content'].append(dict(type='input_audio',audio_url='data:audio/wav;base64,'+base64.b64encode(Path('speech.wav').read_bytes()).decode()));return v
+a.responses_input=attach
+run('Joint','Return the displayed digits and the spoken word only.','cue.png',model='gpt-6.3-astra')
+print(Path('code.txt').read_text())

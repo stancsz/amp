@@ -1,0 +1,15 @@
+{
+  "id": "Vclean",
+  "question": "Find the Held shipment. Give batch and exact reference, or NONE if absent.",
+  "image": "Vclean.png",
+  "effort": "low",
+  "model": "gpt-6.2-astra",
+  "first_ms": 3006,
+  "status": "ok",
+  "answer": "NONE",
+  "served": "gpt-6.2-astra",
+  "ms": 3247,
+  "input": 460,
+  "output": 5,
+  "reasoning": 0
+}

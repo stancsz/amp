@@ -1,0 +1,15 @@
+{
+  "id": "Ctx0",
+  "question": "First retry after 2 seconds then double each delay. First retry strictly after second 14 since start? A second retry B third C fourth D fifth Also allow OTHER or INSUFFICIENT. Label only. ",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.3-astra",
+  "first_ms": 1699,
+  "status": "ok",
+  "answer": "C",
+  "served": "gpt-6.3-astra",
+  "ms": 1757,
+  "input": 75,
+  "output": 20,
+  "reasoning": 13
+}

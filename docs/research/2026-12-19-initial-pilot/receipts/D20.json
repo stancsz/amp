@@ -1,0 +1,15 @@
+{
+  "id": "D20",
+  "question": "Draft: Sad song. Goal: intimate Mandarin ballad with a restrained chorus, no artist references. Rewrite as a ready-to-use generation prompt under 65 words.",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.3-astra",
+  "first_ms": 2662,
+  "status": "ok",
+  "answer": "Create an intimate, melancholic Mandarin ballad with soft piano, delicate acoustic guitar, and subtle strings. Use warm, breathy vocals and heartfelt lyrics about lingering sadness and unspoken goodbyes. Keep the tempo slow, the arrangement sparse, and the chorus emotionally restrained, with a gentle melodic lift rather than a dramatic climax. End quietly with a lingering sense of longing.",
+  "served": "gpt-6.3-astra",
+  "ms": 5178,
+  "input": 65,
+  "output": 79,
+  "reasoning": 0
+}

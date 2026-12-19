@@ -1,0 +1,11 @@
+{
+  "id": "AUurl",
+  "question": "Listen to the clip. When does the gap start and does pitch end higher or lower? Answer in 10 words.",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.2-astra",
+  "first_ms": null,
+  "status": "failed",
+  "ms": 927,
+  "error": "HTTP 400 unsupported model audio input"
+}

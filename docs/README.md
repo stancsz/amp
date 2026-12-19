@@ -1,0 +1,11 @@
+# Baby Astra documentation
+
+- [North Star](NORTH_STAR.md)
+- [Product](PRODUCT.md)
+- [Architecture](ARCHITECTURE.md)
+- [Configuration](CONFIGURATION.md)
+- [Telemetry](TELEMETRY.md)
+- [Providers](PROVIDERS.md)
+- [Roadmap](ROADMAP.md)
+- [Decisions](DECISIONS.md)
+- [Original research](research/2026-12-19-initial-pilot/README.md)

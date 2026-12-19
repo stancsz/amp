@@ -1,0 +1,15 @@
+{
+  "id": "B10",
+  "question": "Need exactly 7. A 6 B 8 C 9 D 10 Also allow OTHER or INSUFFICIENT. Label only.",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.3-astra",
+  "first_ms": 1538,
+  "status": "ok",
+  "answer": "OTHER",
+  "served": "gpt-6.3-astra",
+  "ms": 1620,
+  "input": 61,
+  "output": 16,
+  "reasoning": 9
+}

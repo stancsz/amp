@@ -1,0 +1,15 @@
+{
+  "id": "D21",
+  "question": "Draft: Sad song. Goal: intimate Mandarin ballad with a restrained chorus, no artist references. Give only one missing instruction under 25 words.",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.3-astra",
+  "first_ms": 1911,
+  "status": "ok",
+  "answer": "Sing in Mandarin with a soft, close-mic delivery, letting the chorus deepen emotionally without raising your voice.",
+  "served": "gpt-6.3-astra",
+  "ms": 2325,
+  "input": 62,
+  "output": 26,
+  "reasoning": 0
+}

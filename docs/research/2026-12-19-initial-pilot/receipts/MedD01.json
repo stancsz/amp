@@ -1,0 +1,15 @@
+{
+  "id": "MedD01",
+  "question": "Draft: Photograph coffee. Goal: winter coffee ad, no text, preserve blank left third for copy. Give only one missing instruction under 25 words.",
+  "image": null,
+  "effort": "medium",
+  "model": "gpt-6.3-astra",
+  "first_ms": 2090,
+  "status": "ok",
+  "answer": "Place the coffee on the right against a snowy backdrop, keeping the left third blank and the entire image text-free.",
+  "served": "gpt-6.3-astra",
+  "ms": 2625,
+  "input": 63,
+  "output": 60,
+  "reasoning": 31
+}

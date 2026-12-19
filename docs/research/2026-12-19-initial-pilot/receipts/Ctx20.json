@@ -1,0 +1,15 @@
+{
+  "id": "Ctx20",
+  "question": "First retry after 2 seconds then double each delay. First retry strictly after second 14 since start? A second retry B third C fourth D fifth Also allow OTHER or INSUFFICIENT. Label only. Unrelated archived release 0 used dark blue buttons and optional printed invoices. Unrelated archived release 1 used dark blue buttons and optional printed invoices. Unrelated archived release 2 used dark blue buttons and optional printed invoices. Unrelated archived release 3 used dark blue buttons and optional printed invoices. Unrelated archived release 4 used dark blue buttons and optional printed invoices. Unrelated archived release 5 used dark blue buttons and optional printed invoices. Unrelated archived release 6 used dark blue buttons and optional printed invoices. Unrelated archived release 7 used dark blue buttons and optional printed invoices. Unrelated archived release 8 used dark blue buttons and optional printed invoices. Unrelated archived release 9 used dark blue buttons and optional printed invoices. Unrelated archived release 10 used dark blue buttons and optional printed invoices. Unrelated archived release 11 used dark blue buttons and optional printed invoices. Unrelated archived release 12 used dark blue buttons and optional printed invoices. Unrelated archived release 13 used dark blue buttons and optional printed invoices. Unrelated archived release 14 used dark blue buttons and optional printed invoices. Unrelated archived release 15 used dark blue buttons and optional printed invoices. Unrelated archived release 16 used dark blue buttons and optional printed invoices. Unrelated archived release 17 used dark blue buttons and optional printed invoices. Unrelated archived release 18 used dark blue buttons and optional printed invoices. Unrelated archived release 19 used dark blue buttons and optional printed invoices. ",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.3-astra",
+  "first_ms": 2388,
+  "status": "ok",
+  "answer": "C",
+  "served": "gpt-6.3-astra",
+  "ms": 2462,
+  "input": 375,
+  "output": 5,
+  "reasoning": 0
+}

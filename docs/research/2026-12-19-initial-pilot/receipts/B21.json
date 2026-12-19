@@ -1,0 +1,15 @@
+{
+  "id": "B21",
+  "question": "First retry after 2 seconds then double each delay. First retry strictly after second 14 since start? A second retry B third C fourth D fifth Also allow OTHER or INSUFFICIENT. Label plus one short reason.",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.3-astra",
+  "first_ms": 1326,
+  "status": "ok",
+  "answer": "C — Fourth retry at 30 seconds; the third is exactly at 14 seconds.",
+  "served": "gpt-6.3-astra",
+  "ms": 1789,
+  "input": 77,
+  "output": 22,
+  "reasoning": 0
+}

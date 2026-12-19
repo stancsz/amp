@@ -1,0 +1,15 @@
+{
+  "id": "A1",
+  "question": "A save button fires twice because a handler is registered on each render. Pick A cache B register once C change font D retry or OTHER or INSUFFICIENT. Label only.",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.2-astra",
+  "first_ms": 1583,
+  "status": "ok",
+  "answer": "B",
+  "served": "gpt-6.2-astra",
+  "ms": 1649,
+  "input": 68,
+  "output": 5,
+  "reasoning": 0
+}

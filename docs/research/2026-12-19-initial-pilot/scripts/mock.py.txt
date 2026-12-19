@@ -1,0 +1,18 @@
+from run import *
+from unittest.mock import patch
+def check():
+ args=types.SimpleNamespace(model='gpt-6.2-astra',effort='low')
+ for kind in ['missing','limit','timeout','incomplete','empty','mismatch']:
+  calls=[]
+  def fake(args,req,read):
+   calls.append(req.full_url)
+   if kind=='timeout':raise TimeoutError()
+   read(None)
+  stream=[{'type':'response.output_text.delta','delta':'B'}] if kind!='empty' else []
+  if kind!='incomplete':stream.append({'type':'response.completed','response':{'status':'completed','model':'wrong' if kind=='mismatch' else args.model}})
+  with patch.object(a,'read_codex_credentials',side_effect=ValueError('missing') if kind=='missing' else None,return_value=('dummy','dummy')),patch.object(a,'read_provider',fake),patch.object(a,'codex_stream_events',return_value=stream):
+   try:a.consult_codex(args,[dict(role='user',content='x'*(25000 if kind=='limit' else 1))])
+   except (ValueError,RuntimeError,a.GenerationError) as e:print(kind,type(e).__name__,len(calls))
+   else:raise AssertionError(kind)
+   assert calls==([] if kind in ['missing','limit'] else [a.CODEX_API_BASE_URL+'/responses'])
+check()

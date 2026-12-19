@@ -1,0 +1,16 @@
+import numpy as np,wave,base64
+from run import *
+for secs in [3,8,15,30]:
+ t=np.arange(16000*secs)/16000
+ z=.2*np.sin(2*np.pi*(330*t+110*np.maximum(0,t-secs*.6)))
+ z[(t>=secs*.3)&(t<secs*.3+.4)]=0
+ with wave.open(f'fixture{secs}.wav','wb') as w:
+  w.setparams((1,2,16000,0,'NONE',''));w.writeframes((z*32767).astype('<i2').tobytes())
+orig=a.responses_input
+def audio(msg):
+ v=orig(msg);v[0]['content']=[dict(type='input_text',text=v[0]['content'])];v[0]['content'].append(dict(type='input_audio',audio_url='data:audio/wav;base64,'+base64.b64encode(Path('fixture3.wav').read_bytes()).decode()))
+ return v
+a.responses_input=audio
+a.MAX_CODEX_REQUEST_BYTES=200000
+a.DIRECT_CODEX_MODELS=a.DIRECT_CODEX_MODELS|{'gpt-6.3-astra'}
+run('AU63','Listen to the clip. When does the gap start and does pitch end higher or lower? Answer in 10 words.',model='gpt-6.3-astra')

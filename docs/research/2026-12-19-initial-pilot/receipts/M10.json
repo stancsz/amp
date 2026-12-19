@@ -1,0 +1,15 @@
+{
+  "id": "M10",
+  "question": "What changes at midpoint? A tempo doubles B higher octave layer joins C percussion joins D no change. Label and one audible cue.",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.3-astra",
+  "first_ms": 1867,
+  "status": "ok",
+  "answer": "B — A higher-pitched tone joins the original melody at the same tempo.",
+  "served": "gpt-6.3-astra",
+  "ms": 2374,
+  "input": 369,
+  "output": 20,
+  "reasoning": 0
+}

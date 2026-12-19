@@ -1,0 +1,15 @@
+{
+  "id": "Taste1280",
+  "question": "Dispatchers must spot exceptions quickly. Give one specific visual improvement in 20 words.",
+  "image": "Taste1280.png",
+  "effort": "low",
+  "model": "gpt-6.2-astra",
+  "first_ms": 2016,
+  "status": "ok",
+  "answer": "Show “Held” in a bold amber badge so batch B-321 stands out immediately among shipments marked “Sent” in plain text.",
+  "served": "gpt-6.2-astra",
+  "ms": 2686,
+  "input": 1163,
+  "output": 31,
+  "reasoning": 0
+}
