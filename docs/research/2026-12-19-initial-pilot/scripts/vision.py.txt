@@ -1,0 +1,24 @@
+from run import *
+from PIL import Image,ImageDraw,ImageFont
+import random
+def draw(bad):
+ im=Image.new('RGB',(1920,1080),'#eff2f6');d=ImageDraw.Draw(im)
+ def label(x,y,s,size=24):d.text((x,y),s,font=ImageFont.truetype('<FONT_DIR>/segoeui.ttf',size),fill='#13283b')
+ label(110,65,'Shipment register',52)
+ for j,s in enumerate(['Batch','Dispatch','Reference','Destination','Status']):label(120+j*350,192,s,25)
+ for i in range(12):
+  y=250+i*60;d.rectangle((100,y,1810,y+55),fill='white')
+  for j,s in enumerate([f'B-{314+i}','Dec '+str(10+i),('Q7MX-58' if i==7 else f'R{37+i}F-26'),'Toronto',('Held' if bad and i==7 else 'Sent')]):label(120+j*350,y+12,s,16 if j==2 else 22)
+ return im
+jobs=[]
+for bad in [True,False]:
+ im=draw(bad)
+ for n in ([512,768,1280,1920,0] if bad else [768]):
+  v=im.resize((n,n*9//16),Image.Resampling.LANCZOS) if n else im.crop((100,614,1800,792))
+  k='V'+str(n) if bad else 'Vclean';v.save(k+'.png')
+  jobs.append((k,'Find the Held shipment. Give batch and exact reference, or NONE if absent.',k+'.png'))
+for n in [512,1280]:
+ im=draw(True);im.thumbnail((n,n));k='Taste'+str(n);im.save(k+'.png')
+ jobs.append((k,'Dispatchers must spot exceptions quickly. Give one specific visual improvement in 20 words.',k+'.png'))
+random.Random(31).shuffle(jobs)
+for j in jobs:run(*j)

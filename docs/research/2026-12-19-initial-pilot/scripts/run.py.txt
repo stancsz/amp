@@ -1,0 +1,26 @@
+from pathlib import Path
+import sys,time,json,types,os
+sys.path.insert(0,str(Path('../spot-advisor/skills/advisor/scripts').resolve()))
+import ask_expert as a
+base=a.codex_stream_events
+def run(id,q,img=None,effort='low',model='gpt-6.2-astra'):
+ f=Path(id+'.json')
+ if f.exists():return
+ r=dict(id=id,question=q,image=img,effort=effort,model=model,first_ms=None,status='reserved',usd=None)
+ def save():f.write_text(json.dumps(r,ensure_ascii=False,indent=2),encoding='utf8')
+ parts=a.prepare_images([Path(img)])[0] if img else []
+ with f.open('x'):pass
+ save()
+ t=time.monotonic()
+ def events(resp):
+  for e in base(resp):
+   if e.get('type')=='response.output_text.delta' and r['first_ms']==None:r['first_ms']=round(1000*(time.monotonic()-t))
+   yield e
+ a.codex_stream_events=events
+ try:
+  x=a.consult_codex(types.SimpleNamespace(model=model,effort=effort,image_parts=parts,timeout_seconds=40),[dict(role='developer',content='Give only the requested contribution. Use only provided evidence. Say INSUFFICIENT when essential evidence is absent.'),dict(role='user',content=q)])
+  r.update(status='ok',answer=x['advice'],usage=x['usage'],served=x['model'])
+ except Exception as e:r.update(status='failed',error=str(e)[:170])
+ r['ms']=round(1000*(time.monotonic()-t));save();print(id,r.get('answer',r.get('error',''))[:120],flush=True)
+ if r['status']=='failed':sys.exit(1)
+if __name__=='__main__':run('A1','A save button fires twice because a handler is registered on each render. Pick A cache B register once C change font D retry or OTHER or INSUFFICIENT. Label only.')

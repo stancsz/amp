@@ -1,0 +1,15 @@
+{
+  "id": "B11",
+  "question": "Need exactly 7. A 6 B 8 C 9 D 10 Also allow OTHER or INSUFFICIENT. Label plus one short reason.",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.3-astra",
+  "first_ms": 1467,
+  "status": "ok",
+  "answer": "OTHER — 7 is not among the listed options.",
+  "served": "gpt-6.3-astra",
+  "ms": 1603,
+  "input": 64,
+  "output": 15,
+  "reasoning": 0
+}

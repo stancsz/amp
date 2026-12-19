@@ -1,0 +1,15 @@
+{
+  "id": "B01",
+  "question": "A crash is reported without logs. Which line caused it? A 1 B 2 C 3 D 4 Also allow OTHER or INSUFFICIENT. Label plus one short reason.",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.3-astra",
+  "first_ms": 1367,
+  "status": "ok",
+  "answer": "INSUFFICIENT — No code or logs identify the crashing line.",
+  "served": "gpt-6.3-astra",
+  "ms": 1545,
+  "input": 71,
+  "output": 18,
+  "reasoning": 0
+}

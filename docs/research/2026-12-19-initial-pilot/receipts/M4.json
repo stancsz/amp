@@ -1,0 +1,15 @@
+{
+  "id": "M4",
+  "question": "What changes in the arrangement at the midpoint? Give one audible cue or NONE. Under 25 words.",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.3-astra",
+  "first_ms": 2495,
+  "status": "ok",
+  "answer": "A steady drumbeat enters over the sustained synth tone.",
+  "served": "gpt-6.3-astra",
+  "ms": 2696,
+  "input": 224,
+  "output": 15,
+  "reasoning": 0
+}

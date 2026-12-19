@@ -1,0 +1,15 @@
+{
+  "id": "MedB00",
+  "question": "A crash is reported without logs. Which line caused it? A 1 B 2 C 3 D 4 Also allow OTHER or INSUFFICIENT. Label only.",
+  "image": null,
+  "effort": "medium",
+  "model": "gpt-6.3-astra",
+  "first_ms": 1437,
+  "status": "ok",
+  "answer": "INSUFFICIENT",
+  "served": "gpt-6.3-astra",
+  "ms": 1519,
+  "input": 68,
+  "output": 8,
+  "reasoning": 0
+}

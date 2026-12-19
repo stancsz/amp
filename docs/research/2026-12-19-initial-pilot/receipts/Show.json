@@ -1,0 +1,15 @@
+{
+  "id": "Show",
+  "question": "Show one under-15-word product line for a ceramic mug. Lead with a concrete use, avoid hype.",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.3-astra",
+  "first_ms": 1526,
+  "status": "ok",
+  "answer": "Sip your morning coffee from this ceramic mug.",
+  "served": "gpt-6.3-astra",
+  "ms": 1795,
+  "input": 54,
+  "output": 13,
+  "reasoning": 0
+}

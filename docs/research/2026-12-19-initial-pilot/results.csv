@@ -1,0 +1,58 @@
+id,status,model,effort,first_ms,elapsed_ms,input,output,reasoning,media_bytes,answer
+A1,ok,gpt-6.2-astra,low,1583,1649,68,5,0,0,B
+AU3,failed,gpt-6.2-astra,low,,772,,,,96044,
+AU63,ok,gpt-6.3-astra,low,2617,2800,127,64,43,96044,The gap starts around 1.1 seconds; the pitch ends higher.
+AUprobe,failed,gpt-6.2-astra,low,,0,,,,96044,
+AUurl,failed,gpt-6.2-astra,low,,927,,,,96044,
+B00,ok,gpt-6.3-astra,low,1486,1543,68,8,0,0,INSUFFICIENT
+B01,ok,gpt-6.3-astra,low,1367,1545,71,18,0,0,INSUFFICIENT — No code or logs identify the crashing line.
+B10,ok,gpt-6.3-astra,low,1538,1620,61,16,9,0,OTHER
+B11,ok,gpt-6.3-astra,low,1467,1603,64,15,0,0,OTHER — 7 is not among the listed options.
+B20,ok,gpt-6.3-astra,low,1917,1956,74,19,12,0,C
+B21,ok,gpt-6.3-astra,low,1326,1789,77,22,0,0,C — Fourth retry at 30 seconds; the third is exactly at 14 seconds.
+Ctx0,ok,gpt-6.3-astra,low,1699,1757,75,20,13,0,C
+Ctx20,ok,gpt-6.3-astra,low,2388,2462,375,5,0,0,C
+Ctx40,ok,gpt-6.3-astra,low,1750,1815,675,20,13,0,C
+Ctx8,ok,gpt-6.3-astra,low,2212,2274,195,20,13,0,C
+D00,ok,gpt-6.3-astra,low,1863,3476,66,83,0,0,"Photorealistic winter coffee advertisement. A steaming ceramic mug of rich, freshly brewed coffee on a rustic wooden table, positioned in the right third of the frame. Soft morning light, a cozy knitted scarf, and a snowy window backdrop. Warm amber tones contrast with cool winter blues. Premium commercial photography, shallow depth of field. Keep the left third blank for copy. No text or logos."
+D01,ok,gpt-6.3-astra,low,1204,1839,63,33,0,0,"Place a steaming coffee cup on the right beside a frosted window, leaving the left third softly lit and uncluttered, with no text."
+D10,ok,gpt-6.3-astra,low,1661,3174,64,56,0,0,"Build an accessible checkout that lets customers complete purchases as guests or create an optional account. Use clearly labeled fields, keyboard navigation, screen reader support, and actionable error messages. Preserve cart contents if checkout or payment fails, and let customers retry without rebuilding their cart."
+D11,ok,gpt-6.3-astra,low,1193,1878,61,23,0,0,"Allow guest checkout, ensure keyboard and screen reader accessibility, and preserve cart contents if checkout fails."
+D20,ok,gpt-6.3-astra,low,2662,5178,65,79,0,0,"Create an intimate, melancholic Mandarin ballad with soft piano, delicate acoustic guitar, and subtle strings. Use warm, breathy vocals and heartfelt lyrics about lingering sadness and unspoken goodbyes. Keep the tempo slow, the arrangement sparse, and the chorus emotionally restrained, with a gentle melodic lift rather than a dramatic climax. End quietly with a lingering sense of longing."
+D21,ok,gpt-6.3-astra,low,1911,2325,62,26,0,0,"Sing in Mandarin with a soft, close-mic delivery, letting the chorus deepen emotionally without raising your voice."
+Joint,ok,gpt-6.3-astra,low,2035,2115,207,7,0,67653,83242 elephant
+M0,ok,gpt-6.3-astra,low,2780,2946,224,33,22,256044,"4.9, lower"
+M1,ok,gpt-6.3-astra,low,2601,2746,364,24,15,480044,"NONE, same"
+M10,ok,gpt-6.3-astra,low,1867,2374,369,20,0,480044,B — A higher-pitched tone joins the original melody at the same tempo.
+M11,ok,gpt-6.3-astra,low,2273,2845,669,21,0,960044,"B — A higher octave layer joins, making the repeating tones sound brighter and fuller."
+M2,ok,gpt-6.3-astra,low,3113,3278,664,39,28,960044,"14.9, higher"
+M3,ok,gpt-6.3-astra,low,3797,3851,124,56,45,96044,"2.7, higher"
+M4,ok,gpt-6.3-astra,low,2495,2696,224,15,0,256044,A steady drumbeat enters over the sustained synth tone.
+M5,ok,gpt-6.3-astra,low,1635,1791,364,17,0,480044,A steady kick-and-snare beat enters over the sustained tone.
+M6,ok,gpt-6.3-astra,low,1786,2094,664,17,0,960044,A steady kick-and-snare beat enters beneath the sustained tone.
+M7,ok,gpt-6.3-astra,low,1568,1623,364,5,0,480044,NONE
+M8,ok,gpt-6.3-astra,low,1856,2066,229,20,0,256044,"B — A higher octave layer joins, making the melody sound brighter and fuller."
+M9,ok,gpt-6.3-astra,low,1612,1948,369,19,0,480044,D — No change. The same repeating tones continue at a steady pace.
+MedB00,ok,gpt-6.3-astra,medium,1437,1519,68,8,0,0,INSUFFICIENT
+MedB20,ok,gpt-6.3-astra,medium,1588,1710,74,20,13,0,C
+MedD01,ok,gpt-6.3-astra,medium,2090,2625,63,60,31,0,"Place the coffee on the right against a snowy backdrop, keeping the left third blank and the entire image text-free."
+NewV0,ok,gpt-6.3-astra,low,2110,2113,445,13,0,16709,"B-321, Q7MX-58"
+NewV1280,ok,gpt-6.3-astra,low,2050,2096,1162,13,0,92954,"B-321, Q7MX-58"
+NewV512,ok,gpt-6.3-astra,low,2570,2734,229,52,37,18841,"B-321, Q7M-K58"
+NewV768,ok,gpt-6.3-astra,low,1822,1984,460,31,16,50460,"B-321, Q7MX-58"
+NewVclean,ok,gpt-6.3-astra,low,2331,2385,460,5,0,50484,NONE
+Show,ok,gpt-6.3-astra,low,1526,1795,54,13,0,0,Sip your morning coffee from this ceramic mug.
+Taste1280,ok,gpt-6.2-astra,low,2016,2686,1163,31,0,75330,Show “Held” in a bold amber badge so batch B-321 stands out immediately among shipments marked “Sent” in plain text.
+Taste512,ok,gpt-6.2-astra,low,1391,2004,230,31,0,14642,Display “Held” in a bold amber badge so dispatchers can quickly distinguish batch B-321 from the surrounding shipments marked “Sent”.
+Transfer0,ok,gpt-6-luna,low,1037,1851,66,42,0,0,"Wrap up warm on chilly walks with a soft wool scarf.
+Light your desk for focused reading with an adjustable lamp.
+Pack a fresh lunch for work or school in a leak-resistant lunch box."
+Transfer1,ok,gpt-6-luna,low,1075,1672,80,36,0,0,"Wrap up warm on chilly walks with this wool scarf.
+Light your desk while reading with this desk lamp.
+Pack lunch for work or school in this lunch box."
+V0,ok,gpt-6.2-astra,low,1781,1812,445,13,0,16709,"B-321, Q7MX-58"
+V1280,ok,gpt-6.2-astra,low,1943,2010,1162,13,0,92954,"B-321, Q7MX-58"
+V1920,ok,gpt-6.2-astra,low,1952,2026,2506,13,0,80905,"B-321, Q7MX-58"
+V512,ok,gpt-6.2-astra,low,3306,3444,229,50,35,18841,"B-321, Q7MX-58"
+V768,ok,gpt-6.2-astra,low,1578,1626,460,13,0,50460,"B-321, Q7MX-58"
+Vclean,ok,gpt-6.2-astra,low,3006,3247,460,5,0,50484,NONE

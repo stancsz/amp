@@ -1,0 +1,15 @@
+{
+  "id": "D10",
+  "question": "Draft: Build a checkout. Goal: accessible checkout with optional account and preserved cart on failure. Rewrite as a ready-to-use generation prompt under 65 words.",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.3-astra",
+  "first_ms": 1661,
+  "status": "ok",
+  "answer": "Build an accessible checkout that lets customers complete purchases as guests or create an optional account. Use clearly labeled fields, keyboard navigation, screen reader support, and actionable error messages. Preserve cart contents if checkout or payment fails, and let customers retry without rebuilding their cart.",
+  "served": "gpt-6.3-astra",
+  "ms": 3174,
+  "input": 64,
+  "output": 56,
+  "reasoning": 0
+}

@@ -1,0 +1,15 @@
+{
+  "id": "D00",
+  "question": "Draft: Photograph coffee. Goal: winter coffee ad, no text, preserve blank left third for copy. Rewrite as a ready-to-use generation prompt under 65 words.",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.3-astra",
+  "first_ms": 1863,
+  "status": "ok",
+  "answer": "Photorealistic winter coffee advertisement. A steaming ceramic mug of rich, freshly brewed coffee on a rustic wooden table, positioned in the right third of the frame. Soft morning light, a cozy knitted scarf, and a snowy window backdrop. Warm amber tones contrast with cool winter blues. Premium commercial photography, shallow depth of field. Keep the left third blank for copy. No text or logos.",
+  "served": "gpt-6.3-astra",
+  "ms": 3476,
+  "input": 66,
+  "output": 83,
+  "reasoning": 0
+}

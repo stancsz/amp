@@ -1,0 +1,19 @@
+from audio import *
+a.MAX_CODEX_REQUEST_BYTES=2000000
+for idx,(length,kind) in enumerate([(8,'down'),(15,'clean'),(30,'up'),(3,'clean'),(8,'beat'),(15,'beat'),(30,'beat'),(15,'flat')]):
+ t=np.arange(16000*length)/16000;u=t-length/2
+ if kind in ['beat','flat']:
+  z=sum(.09*np.sin(2*np.pi*f*t) for f in [220,277.18,329.63])
+  if kind=='beat': z+= (u>=0)*(.35*np.sin(2*np.pi*65*u)*np.exp(-10*(u%.5))+.11*np.random.default_rng(2).normal(size=len(t))*np.exp(-35*(u%.25)))
+  q='What changes in the arrangement at the midpoint? Give one audible cue or NONE. Under 25 words.'
+ else:
+  z=.23*np.sin(2*np.pi*(440*t+(-110 if kind=='down' else 0 if kind=='clean' else 110)*np.maximum(0,u)))
+  if kind!='clean':z[(u>=1)&(u<1.5)]=0
+  q='Give silence start in seconds or NONE, then final pitch relative to start: higher, lower or same.'
+ name=f'M{idx}.wav'
+ with wave.open(name,'wb') as w:
+  w.setparams((1,2,16000,0,'NONE',''));w.writeframes((np.clip(z,-1,1)*32767).astype('<i2').tobytes())
+ def attach(msg):
+  v=orig(msg);v[0]['content']=[dict(type='input_text',text=v[0]['content']),dict(type='input_audio',audio_url='data:audio/wav;base64,'+base64.b64encode(Path(name).read_bytes()).decode())];return v
+ a.responses_input=attach
+ run('M'+str(idx),q,model='gpt-6.3-astra')

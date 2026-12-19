@@ -1,0 +1,15 @@
+{
+  "id": "M7",
+  "question": "What changes in the arrangement at the midpoint? Give one audible cue or NONE. Under 25 words.",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.3-astra",
+  "first_ms": 1568,
+  "status": "ok",
+  "answer": "NONE",
+  "served": "gpt-6.3-astra",
+  "ms": 1623,
+  "input": 364,
+  "output": 5,
+  "reasoning": 0
+}

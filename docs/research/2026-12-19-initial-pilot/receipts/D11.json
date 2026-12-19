@@ -1,0 +1,15 @@
+{
+  "id": "D11",
+  "question": "Draft: Build a checkout. Goal: accessible checkout with optional account and preserved cart on failure. Give only one missing instruction under 25 words.",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.3-astra",
+  "first_ms": 1193,
+  "status": "ok",
+  "answer": "Allow guest checkout, ensure keyboard and screen reader accessibility, and preserve cart contents if checkout fails.",
+  "served": "gpt-6.3-astra",
+  "ms": 1878,
+  "input": 61,
+  "output": 23,
+  "reasoning": 0
+}

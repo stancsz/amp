@@ -1,0 +1,15 @@
+{
+  "id": "M2",
+  "question": "Give silence start in seconds or NONE, then final pitch relative to start: higher, lower or same.",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.3-astra",
+  "first_ms": 3113,
+  "status": "ok",
+  "answer": "14.9, higher",
+  "served": "gpt-6.3-astra",
+  "ms": 3278,
+  "input": 664,
+  "output": 39,
+  "reasoning": 28
+}

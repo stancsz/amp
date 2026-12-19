@@ -1,0 +1,15 @@
+{
+  "id": "Transfer1",
+  "question": "Write exactly one product line each for a wool scarf, a desk lamp and a lunch box. Under 15 words each. Lead with a concrete use, avoid hype. Example for a mug: Sip your morning coffee from this ceramic mug.",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6-luna",
+  "first_ms": 1075,
+  "status": "ok",
+  "answer": "Wrap up warm on chilly walks with this wool scarf.\nLight your desk while reading with this desk lamp.\nPack lunch for work or school in this lunch box.",
+  "served": "gpt-6-luna",
+  "ms": 1672,
+  "input": 80,
+  "output": 36,
+  "reasoning": 0
+}

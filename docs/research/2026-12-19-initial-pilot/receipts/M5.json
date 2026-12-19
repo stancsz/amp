@@ -1,0 +1,15 @@
+{
+  "id": "M5",
+  "question": "What changes in the arrangement at the midpoint? Give one audible cue or NONE. Under 25 words.",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.3-astra",
+  "first_ms": 1635,
+  "status": "ok",
+  "answer": "A steady kick-and-snare beat enters over the sustained tone.",
+  "served": "gpt-6.3-astra",
+  "ms": 1791,
+  "input": 364,
+  "output": 17,
+  "reasoning": 0
+}

@@ -1,0 +1,15 @@
+{
+  "id": "AU63",
+  "question": "Listen to the clip. When does the gap start and does pitch end higher or lower? Answer in 10 words.",
+  "image": null,
+  "effort": "low",
+  "model": "gpt-6.3-astra",
+  "first_ms": 2617,
+  "status": "ok",
+  "answer": "The gap starts around 1.1 seconds; the pitch ends higher.",
+  "served": "gpt-6.3-astra",
+  "ms": 2800,
+  "input": 127,
+  "output": 64,
+  "reasoning": 43
+}

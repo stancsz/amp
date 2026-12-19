@@ -1,0 +1,15 @@
+{
+  "id": "Joint",
+  "question": "Return the displayed digits and the spoken word only.",
+  "image": "cue.png",
+  "effort": "low",
+  "model": "gpt-6.3-astra",
+  "first_ms": 2035,
+  "status": "ok",
+  "answer": "83242 elephant",
+  "served": "gpt-6.3-astra",
+  "ms": 2115,
+  "input": 207,
+  "output": 7,
+  "reasoning": 0
+}
