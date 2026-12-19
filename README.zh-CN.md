@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/baby-astra.jpg" width="610" alt="Baby Astra · astra宝宝 — a star holding a sleeping moon">
+  <img src="assets/baby-astra.jpg" width="610" alt="Baby Astra · Astra宝宝 — a star holding a sleeping moon">
 </p>
 
-<h1 align="center">Baby Astra · astra宝宝</h1>
+<h1 align="center">Baby Astra · Astra宝宝</h1>
 
 <p align="center">
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a>
@@ -16,7 +16,7 @@
 
 **一个小模型卡住时，向更强的模型请教一句，能走多远？**
 
-有时值得请教，有时自己再试一次就够了。astra宝宝 想找到两者的分界。第一版研究预览收录了真实实验记录，以及一套可以离线测试的 Rust 命令行工具。CLI 目前只返回模拟结果，无需账号、密钥或模型订阅。
+有时值得请教，有时自己再试一次就够了。Astra宝宝 想找到两者的分界。第一版研究预览收录了真实实验记录，以及一套可以离线测试的 Rust 命令行工具。CLI 目前只返回模拟结果，无需账号、密钥或模型订阅。
 
 ## 一分钟复核 40 个任务
 

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/baby-astra.jpg" width="610" alt="Baby Astra · astra宝宝 — a star holding a sleeping moon">
+  <img src="assets/baby-astra.jpg" width="610" alt="Baby Astra · Astra宝宝 — a star holding a sleeping moon">
 </p>
 
-<h1 align="center">Baby Astra · astra宝宝</h1>
+<h1 align="center">Baby Astra · Astra宝宝</h1>
 
 <p align="center">
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a>
