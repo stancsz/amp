@@ -1,0 +1,51 @@
+from ui import *
+import sys
+sys.path[:0]=['..','../../spot-advisor/skills/advisor/scripts']
+from run import run,a
+A='gpt-6.3-astra';L='gpt-6-luna'
+a.DIRECT_CODEX_MODELS=a.DIRECT_CODEX_MODELS|{A}
+def call(i,k,q):
+ name=str(i)+k;m=A if k in 'ah' else L
+ run(name,q,model=m,effort='low' if m==A else 'medium')
+ r=read(name+'.json');assert r['question']==q and r['served']==m and r['usage']['output_tokens']
+ return r['answer']
+def check(t,answer):
+ try:
+  v=json.loads(answer.strip().removeprefix('```json').strip('`'))
+  if t['kind']=='product':return [v==t['ans'],'Check newest compatible non-yanked wheel and all rejected versions in descending PEP 440 order.']
+  if t['kind']=='ui':
+   assert isinstance(v,list) and len(v)<=15
+   idx=t['idx'];state=browser(idx,v)
+   trace=jobs[idx][1]
+   ok=state==t['ans'] and (idx not in (1,4,5) or all(x in v for x in trace if x[0]=='edit') and (idx==1 or v.index(trace[1 if idx==4 else 2])<v.index(trace[2 if idx==4 else 3])))
+   return [ok,str(state)]
+  t0=read(t['h']+'.case');mod=t0['mod'];files=t0['src']|t0['parent'];lines=files[mod].splitlines();limit=len(lines)+1
+  for start,end,src in sorted(v['edits'],reverse=True):
+   assert 1<=start<=end<limit and set(range(start,end+1))<=set(t0['keep']),'invalid or overlapping original line range'
+   lines[start-1:end]=src.splitlines();limit=start
+  files[mod]='\n'.join(lines)+'\n'
+  ok,log=execute(files,t0['tests'])
+  if ok and t['kind']=='multi':
+   files['tests/test_regression.py']=v['test']
+   good,x=execute(files,['tests.test_regression'])
+   if not good:return [False,'New regression test failed on repair '+x]
+   bad,y=execute(files|t0['parent'],['tests.test_regression'])
+   if bad or 'FAILED (' not in y:return [False,'Regression test does not detect parent defect '+y]
+   log+='\nNew test green '+x+'\nParent red '+y
+  return [ok,log]
+ except (ValueError,KeyError,TypeError,IndexError,AssertionError,AttributeError) as e:return [False,type(e).__name__+': '+str(e)[:300]]
+def task(i,phase):
+ t=read('tasks.json')[i-1];q=t['q']
+ def evaluate(k,p):
+  ans=call(i,k,p);f=f'{i}{k}.result'
+  if not P(f).exists():save(f,check(t,ans))
+  return ans,read(f)
+ l,(ok,log)=evaluate('l',q)
+ if phase=='base':evaluate('a',q);return
+ if ok:return
+ x=q+'\nPrior rejected answer:\n'+l+'\nObserved failure:\n'+log[-850:]+'\nRepair once. Return complete replacement JSON relative to original.'
+ evaluate('s',x)
+ packet='Give one fix hint within 35 words for '+t.get('title',q[:135])+'\nFailure: '+log[-360:]+'\nAttempt: '+l[:270]
+ hint=call(i,'h',packet)
+ evaluate('b',x+'\nOptional independent hint: '+hint)
+if __name__=='__main__':task(int(sys.argv[1]),sys.argv[2])
