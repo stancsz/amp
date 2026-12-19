@@ -1,6 +1,6 @@
 [package]
 name = "babyastra"
-version = "0.1.0-preview.1"
+version = "0.1.0-preview.2-dev"
 license = "MIT"
 edition = "2024"
 
@@ -10,5 +10,14 @@ publish = false
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = { version = "0.8", default-features = false, features = ["parse"] }
+image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg"] }
+hound = "3.5"
+base64 = { version = "0.22", optional = true }
+ureq = { version = "=3.6.0", optional = true, default-features = false, features = ["rustls-no-provider","rustls-webpki-roots"] }
+rustls = { version = "0.23", optional = true, default-features = false, features = ["ring","std","tls12"] }
+
+[features]
+codex = ["dep:base64", "dep:ureq", "dep:rustls"]
+
 [dev-dependencies]
 schemars = "1"

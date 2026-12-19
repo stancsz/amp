@@ -11,7 +11,7 @@ jobs:
     env:
       CARGO_NET_OFFLINE: "true"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - shell: bash
@@ -21,11 +21,16 @@ jobs:
           cargo clippy --locked --offline --all-targets -- -D warnings
           cargo test --locked --offline
           python tests/contracts.py
+          python tests/starters.py
+          python tests/evaluation.py
+          cargo clippy --locked --offline --all-targets --all-features -- -D warnings
+          cargo test --locked --offline --all-features
+          python tests/starters.py
           python -X utf8 tests/replay.py
   schema-consumer:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - run: |

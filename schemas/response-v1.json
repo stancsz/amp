@@ -99,6 +99,83 @@
       ],
       "type": "string"
     },
+    "Info": {
+      "oneOf": [
+        {
+          "properties": {
+            "height": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "image",
+              "type": "string"
+            },
+            "width": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "width",
+            "height"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "channels": {
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "frames": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "audio",
+              "type": "string"
+            },
+            "sample_rate": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "sample_rate",
+            "channels",
+            "frames"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "bytes": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "bytes"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Operation": {
       "enum": [
         "decide",
@@ -204,6 +281,12 @@
         }
       },
       "properties": {
+        "attachments": {
+          "items": {
+            "$ref": "#/$defs/Info"
+          },
+          "type": "array"
+        },
         "binary_version": {
           "type": "string"
         },

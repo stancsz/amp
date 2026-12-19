@@ -4,10 +4,10 @@
 |---|---|---|
 | M0 · Complete | Scaffold and historical archive | Offline archive verified |
 | M1 · Offline | v1 contracts, profiles, fake provider, CLI, receipts | Clean offline Windows and Linux builds, contract and compatibility suites |
-| M2 · Live intelligence | Authorized native adapter for text operations | One request, credential isolation, deadline and accurate usage |
-| M3 · Intelligence skills | Installable general and product skills, reusable evaluation harness | Held-out comparison with plain Luna and Luna self-review |
-| M4 · Multimodal | Images, crops, audio, combined attachments | Natural media and capability validation |
-| M5 · Research optimization | Routing, compression, completion, recovery and teaching | Independently verified downstream benefit |
+| M2 · Experimental | Opt-in Codex subscription adapter, synthetic checks completed | One request, credential isolation, deadline and accurate usage |
+| M3 · In evaluation | Seven independent starters and matched scorer | Held-out comparison with plain Luna and Luna self-review |
+| M4 · In evaluation | PNG, JPEG, WAV, text, mixed input and local video grids | Natural media and capability validation |
+| M5 · Retrospective | Local checks first, matched controls and transfer probes | Independently verified downstream benefit |
 | M6 · Distribution | Additional providers, installation, upgrades and economic controls | Reproducible installation and compatibility checks |
 
 ## Research maturity

@@ -1,5 +1,7 @@
 # Baby Astra documentation
 
+[Starter skills](../skills/README.md) · [Files and Codex](ATTACHMENTS.md) · [Development checks](DEVELOPMENT.md)
+
 [Research notebook](RESEARCH.md) · [Community experiments](EXPERIMENTS.md) · [Chinese introduction](../README.zh-CN.md)
 
 - [North Star](NORTH_STAR.md)

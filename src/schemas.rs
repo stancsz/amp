@@ -37,6 +37,7 @@ fn receipt(v: &mut Value) {
             .as_object()
             .unwrap()
             .keys()
+            .filter(|k| *k != "attachments")
             .collect::<Vec<_>>()
     );
     v["if"] = json!({"properties":{"outcome":{"const":"rejected"}}});

@@ -18,7 +18,11 @@
 
 An agent gets stuck. It could try again, run a local check, or ask a stronger model one focused question. Baby Astra studies when that last step earns its cost.
 
-**Research Preview 1** includes real archived experiments and an offline Rust CLI. The CLI produces synthetic answers only. No account, API key or model subscription is needed.
+**Research Preview 1** includes real archived experiments and an offline Rust CLI. The [published preview](https://github.com/stancsz/baby-astra/releases/tag/v0.1.0-preview.1) uses synthetic answers only. Replays and the default build need no account.
+
+**New on main** · [Pick one of seven skills](skills/README.md) · [Attach images, WAV or code](docs/ATTACHMENTS.md) · [Compare matched trials](experiments/README.md)
+
+Local validation is offline. Live answers require a separately enabled Codex build, explicit provider selection and an authorized subscription.
 
 ## Replay 40 tasks in a minute
 
@@ -54,7 +58,7 @@ Profile           Set effort and response targets
       ↓
 Rust core         Validate → dispatch once → check the result
       ↓
-Provider          Fake in Preview 1 · live adapter planned for M2
+Provider          Fake by default · optional Codex build on main
 ```
 
 The caller applies the answer and verifies the outcome. The CLI never retries automatically. With current stable Rust and the vendored dependencies, try both profiles offline.

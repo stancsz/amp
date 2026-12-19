@@ -1,3 +1,13 @@
+use crate::attachments::Attachment;
+#[derive(Default)]
+pub struct Stats {
+    pub model: Option<String>,
+    pub first_text_ms: Option<u64>,
+    pub input_tokens: Option<u64>,
+    pub output_tokens: Option<u64>,
+    pub reasoning_tokens: Option<u64>,
+    pub cached_tokens: Option<u64>,
+}
 use crate::{config::Profile, contract::*};
 
 pub enum Transport {
@@ -6,11 +16,19 @@ pub enum Transport {
     Abstained,
     Interrupted,
     Timeout,
+    #[cfg(feature = "codex")]
+    NetworkUnknown,
     Failed,
 }
 pub trait Provider: Sized {
     fn check(&self, p: &Profile) -> Result<(), &'static str>;
-    fn send(self, request: &Validated, p: &Profile) -> Transport;
+    fn send(
+        self,
+        request: &Validated,
+        p: &Profile,
+        files: &[Attachment],
+        stats: &mut Stats,
+    ) -> Transport;
 }
 pub struct Fake<'a>(pub &'a str);
 
@@ -22,7 +40,17 @@ impl Provider for Fake<'_> {
             _ => Err("unsupported_fixture"),
         }
     }
-    fn send(self, r: &Validated, p: &Profile) -> Transport {
+    fn send(
+        self,
+        r: &Validated,
+        p: &Profile,
+        files: &[Attachment],
+        stats: &mut Stats,
+    ) -> Transport {
+        stats.model = Some("fake".into());
+        if files.iter().any(|item| item.data.is_empty()) {
+            return Transport::Failed;
+        }
         let answer = match self.0 {
             "insufficient" => return Transport::Insufficient,
             "abstained" => return Transport::Abstained,
@@ -52,7 +80,11 @@ impl Provider for Fake<'_> {
                     text: "Synthetic correction".into(),
                 },
                 Request::Ask { .. } => Contribution::Insight {
-                    text: "Synthetic insight".into(),
+                    text: if files.is_empty() {
+                        "Synthetic insight".into()
+                    } else {
+                        format!("Synthetic insight ({} attachments)", files.len())
+                    },
                 },
                 Request::Prompt { .. } => Contribution::Brief {
                     text: "Synthetic brief".into(),
@@ -67,9 +99,11 @@ pub fn execute(
     provider: impl Provider,
     r: Validated,
     p: &Profile,
+    files: &[Attachment],
+    stats: &mut Stats,
 ) -> Result<Outcome, &'static str> {
     provider.check(p)?;
-    Ok(match provider.send(&r, p) {
+    Ok(match provider.send(&r, p, files, stats) {
         Transport::Answer(data) => match serde_json::from_slice::<Contribution>(&data) {
             Ok(contribution) if contribution.valid_for(r.request()) => {
                 Outcome::Completed { contribution }
@@ -82,6 +116,10 @@ pub fn execute(
         Transport::Abstained => Outcome::Abstained {},
         Transport::Interrupted => Outcome::Incomplete {
             code: "interrupted",
+        },
+        #[cfg(feature = "codex")]
+        Transport::NetworkUnknown => Outcome::Uncertain {
+            code: "transport_uncertain",
         },
         Transport::Timeout => Outcome::Uncertain {
             code: "timeout_after_dispatch",

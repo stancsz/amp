@@ -1,3 +1,6 @@
+mod attachments;
+#[cfg(feature = "codex")]
+mod codex;
 mod config;
 mod contract;
 mod provider;
@@ -73,11 +76,19 @@ fn parse(data: &[u8]) -> Result<Request> {
     Ok(request)
 }
 
-fn flags(args: &[String], command: &str) -> Result<Flags> {
+fn flags(args: &[String], command: &str, files: &mut Vec<String>) -> Result<Flags> {
     let mut out = Flags::new();
     let mut iter = args.iter();
     while let Some(arg) = iter.next() {
         let key = arg.strip_prefix("--").ok_or("invalid_cli")?;
+        if key == "attach" && matches!(command, "validate" | "run" | "decide") {
+            let file = iter.next().ok_or("missing_value")?;
+            if file.starts_with("--") {
+                return Err("missing_value");
+            }
+            files.push(file.clone());
+            continue;
+        }
         let value = match key {
             "json" => "true".into(),
             "why" if command == "decide" => "true".into(),
@@ -132,7 +143,9 @@ fn request(command: &str, args: &[String], f: &Flags) -> Result<Request> {
 struct Run {
     op: Option<Operation>,
     profile: Option<Profile>,
-    fake: bool,
+    provider: Option<&'static str>,
+    stats: provider::Stats,
+    attachments: Vec<attachments::Info>,
     called: bool,
     path: Option<String>,
 }
@@ -144,7 +157,8 @@ impl Run {
             "decide" if args.len() >= 2 => 2,
             _ => return Err("invalid_cli"),
         };
-        let f = flags(&args[start..], cmd)?;
+        let mut paths = vec![];
+        let f = flags(&args[start..], cmd, &mut paths)?;
         self.path = f.get("receipt-file").cloned();
         let req = request(cmd, args, &f)?;
         let op = req.op();
@@ -152,12 +166,29 @@ impl Run {
         let r = req.validate()?;
         let p = config::resolve(&f, op)?;
         self.profile = Some(p);
-        if f.get("provider").map(String::as_str) != Some("fake") {
-            return Err("explicit_fake_required");
-        }
-        self.fake = true;
-        let fake = provider::Fake(f.get("fixture").map_or("ok", String::as_str));
-        let result = provider::execute(fake, r, self.profile.as_ref().unwrap())?;
+        let profile = self.profile.as_ref().unwrap();
+        let files = attachments::load(&paths)?;
+        self.attachments = files.iter().map(|a| a.info.clone()).collect();
+        let result = match f.get("provider").map(String::as_str) {
+            Some("fake") => {
+                self.provider = Some("fake");
+                let fake = provider::Fake(f.get("fixture").map_or("ok", String::as_str));
+                provider::execute(fake, r, profile, &files, &mut self.stats)?
+            }
+            #[cfg(feature = "codex")]
+            Some("codex") => {
+                if f.contains_key("fixture") {
+                    return Err("fixture_requires_fake");
+                }
+                self.provider = Some("codex");
+                let prepared = codex::Codex::prepare(&r, profile, &files)?;
+                provider::execute(prepared, r, profile, &files, &mut self.stats)?
+            }
+            #[cfg(not(feature = "codex"))]
+            Some("codex") => return Err("codex_feature_disabled"),
+            None => return Err("explicit_fake_required"),
+            _ => return Err("unsupported_provider"),
+        };
         self.called = true;
         Ok(result)
     }
@@ -197,16 +228,26 @@ fn emit(value: &impl serde::Serialize) -> bool {
 fn inspect(args: &[String]) -> Result<serde_json::Value> {
     use serde_json::json;
     if args[0] == "validate" {
-        let f = flags(&args[1..], "validate")?;
+        let mut paths = vec![];
+        let f = flags(&args[1..], "validate", &mut paths)?;
         let r = request("validate", args, &f)?.validate()?;
         let op = r.request().op();
         config::resolve(&f, op)?;
-        return Ok(json!({"schema_version":1,"valid":true,"operation":op}));
+        let mut result = json!({"schema_version":1,"valid":true,"operation":op});
+        if !paths.is_empty() {
+            result["attachments"] = json!(
+                attachments::load(&paths)?
+                    .into_iter()
+                    .map(|a| a.info)
+                    .collect::<Vec<_>>()
+            );
+        }
+        return Ok(result);
     }
     if args.get(1).map(String::as_str) != Some("resolve") {
         return Err("invalid_cli");
     }
-    let f = flags(&args[2..], "config")?;
+    let f = flags(&args[2..], "config", &mut vec![])?;
     let op = match f.get("operation").map(String::as_str).unwrap_or("ask") {
         "decide" => Operation::Decide,
         "ask" => Operation::Ask,
@@ -219,7 +260,7 @@ fn inspect(args: &[String]) -> Result<serde_json::Value> {
 fn run(args: Vec<String>) -> u8 {
     let Some(cmd) = args.first() else {
         println!(
-            "Baby Astra {} | Offline M1. Inference is unavailable.",
+            "Baby Astra {} | No provider selected. Inference is unavailable.",
             env!("CARGO_PKG_VERSION")
         );
         return 0;
@@ -260,19 +301,20 @@ fn run(args: Vec<String>) -> u8 {
         receipt_id: &id,
         binary_version: env!("CARGO_PKG_VERSION"),
         operation: state.op,
-        provider: state.fake.then_some("fake"),
-        synthetic: state.fake,
+        provider: state.provider,
+        synthetic: state.provider == Some("fake"),
         profile: state.profile.as_ref(),
-        served_model: state.called.then_some("fake"),
+        served_model: state.stats.model.as_deref(),
+        attachments: &state.attachments,
         dispatch_count: u8::from(state.called),
         outcome: status,
         modality: "text",
         elapsed_ms: started.elapsed().as_millis() as u64,
-        first_text_ms: None,
-        input_tokens: None,
-        output_tokens: None,
-        reasoning_tokens: None,
-        cached_tokens: None,
+        first_text_ms: state.stats.first_text_ms,
+        input_tokens: state.stats.input_tokens,
+        output_tokens: state.stats.output_tokens,
+        reasoning_tokens: state.stats.reasoning_tokens,
+        cached_tokens: state.stats.cached_tokens,
         estimated_usd: None,
         confirmed_usd: None,
         subscription_units: None,
