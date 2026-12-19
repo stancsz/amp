@@ -105,6 +105,12 @@ for key, val in [("profile", "missing"), ("hard-tokens", "20"), ("context", "0")
                  ("answer", "-1"), ("timeout-ms", "120001"), ("model", SECRET)]:
     run(raw, "--"+key, val, exit=4)
 assert invoke("validate", "--request", "-", data=raw)["valid"]
+ask = {"schema_version": 1, "operation": "ask", "goal": "Which deliverable should I complete?",
+       "evidence": ["The request says ‘get it done’."], "constraints": ["Preserve unrelated work."],
+       "payload": {}}
+assert invoke("validate", "--request", "-", data=json.dumps(ask, ensure_ascii=False).encode("utf-8"))["valid"]
+bad_ask = dict(ask, payload={"question": ask["goal"], "context": ask["evidence"][0]})
+assert invoke("validate", "--request", "-", data=json.dumps(bad_ask).encode(), exit=4)["code"] == "invalid_json"
 assert invoke("run", "--request", "-", data=raw, exit=4)["code"] == "explicit_fake_required"
 cfg = ["config", "resolve", "--operation", "decide", "--profile", "compact-v1"]
 env = {"BABY_ASTRA_CONTEXT": "70", "BABY_ASTRA_DECIDE_CONTEXT": "80"}
