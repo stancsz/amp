@@ -11,6 +11,17 @@ Choose one shape. Use `decide` for distinct labeled options, `improve` for a dra
 
 Give the caller the proposed packet and one acceptance check. When reviewing an independently supplied answer, verify the option belongs to the request or test the correction locally. Treat insufficient evidence, abstention, partial output and uncertain dispatch as stops. Do not chain skills or retry automatically.
 
+## Request shape (v1)
+
+Every packet has `schema_version: 1`, `operation`, `goal`, and `payload`. Put observations in the optional top-level `evidence` array and requirements in the optional top-level `constraints` array. Both arrays contain strings. Use only the operation's declared payload fields:
+
+- `ask`: `{}`. Put the actual question in `goal`; never add `question` or `context` keys to the payload.
+- `decide`: `{"options":[{"id":"A","text":"First option"},{"id":"B","text":"Second option"}],"why":true}` (`why` is optional).
+- `improve`: `{"draft":"Text to correct"}`.
+- `prompt`: `{"task":"Task to brief"}`.
+
+The CLI rejects unknown fields, including unsupported payload keys, as `invalid_json`. Validate the corrected packet locally before any dispatch.
+
 ## Offline example
 
 Validate one sanitized packet via `babyastra validate --request -` on stdin if available. Use --provider codex only with an enabled build and explicit authorization for all supplied data. Never use fake output as advice or retry automatically.

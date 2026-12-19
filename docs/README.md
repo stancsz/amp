@@ -14,3 +14,4 @@
 - [Decisions](DECISIONS.md)
 - [Original research](research/2026-12-19-initial-pilot/README.md)
 - [CLI contracts](CONTRACTS.md)
+- [Caller QA and synthetic dogfood](research/2026-12-19-dogfood/README.md)
