@@ -19,6 +19,7 @@
 | [Uncertainty routing](research/2026-12-19-r34/README.md) | Hypothesis | Beat self-review and matched random selection |
 | [Recovery reminders](research/2026-12-19-adaptive/README.md) | Experimental | Check completion first, measure unnecessary interventions |
 | [Crops and audio](research/2026-12-19-initial-pilot/FINDINGS.md) | Experimental | Blind natural-media verification |
+| [Test-driven self-repair](research/2026-12-19-r56/README.md) | Experimental | Compare delayed review against a matched retry plus inexpensive local corrections |
 | Teaching transfer | Hypothesis | Demonstrate retained improvement on unseen work |
 
 Move from hypothesis to experimental after a measured pilot, to validated after repeated held-out improvement, and to recommended after verified downstream benefit with acceptable regressions and total cost. Keep model, profile and skill versions explicit. A successful research strategy can remain a skill indefinitely. Change core only for universal capabilities or stronger guarantees.
