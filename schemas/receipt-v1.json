@@ -1,0 +1,286 @@
+{
+  "$defs": {
+    "Effort": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "type": "string"
+    },
+    "Operation": {
+      "enum": [
+        "decide",
+        "improve",
+        "ask",
+        "prompt"
+      ],
+      "type": "string"
+    },
+    "Profile": {
+      "additionalProperties": false,
+      "properties": {
+        "answer": {
+          "format": "uint32",
+          "maximum": 8192,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "context": {
+          "format": "uint32",
+          "maximum": 65536,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "edit_words": {
+          "format": "uint32",
+          "maximum": 2048,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "effort": {
+          "$ref": "#/$defs/Effort"
+        },
+        "model": {
+          "enum": [
+            "gpt-6.3-astra",
+            "gpt-6.2-astra",
+            "fake"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z0-9-]{1,48}$",
+          "type": "string"
+        },
+        "prompt_tokens": {
+          "format": "uint32",
+          "maximum": 8192,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "revision": {
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "schema_version": {
+          "format": "uint8",
+          "maximum": 1,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "timeout_ms": {
+          "format": "uint32",
+          "maximum": 120000,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "name",
+        "revision",
+        "model",
+        "effort",
+        "context",
+        "answer",
+        "edit_words",
+        "prompt_tokens",
+        "timeout_ms"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "else": {
+    "properties": {
+      "dispatch_count": {
+        "const": 1
+      },
+      "operation": {
+        "type": "string"
+      },
+      "profile": {
+        "type": "object"
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "outcome": {
+        "const": "rejected"
+      }
+    }
+  },
+  "properties": {
+    "binary_version": {
+      "type": "string"
+    },
+    "cached_tokens": {
+      "format": "uint64",
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "confirmed_usd": {
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "dispatch_count": {
+      "format": "uint8",
+      "maximum": 1,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "elapsed_ms": {
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "estimated_usd": {
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "first_text_ms": {
+      "format": "uint64",
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "input_tokens": {
+      "format": "uint64",
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "modality": {
+      "const": "text",
+      "type": "string"
+    },
+    "operation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Operation"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "outcome": {
+      "enum": [
+        "completed",
+        "insufficient",
+        "abstained",
+        "rejected",
+        "failed",
+        "incomplete",
+        "uncertain"
+      ],
+      "type": "string"
+    },
+    "output_tokens": {
+      "format": "uint64",
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "profile": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Profile"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "provider": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reasoning_tokens": {
+      "format": "uint64",
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "receipt_id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "type": "string"
+    },
+    "schema_version": {
+      "format": "uint8",
+      "maximum": 1,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "served_model": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "subscription_units": {
+      "format": "uint64",
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "synthetic": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "binary_version",
+    "cached_tokens",
+    "confirmed_usd",
+    "dispatch_count",
+    "elapsed_ms",
+    "estimated_usd",
+    "first_text_ms",
+    "input_tokens",
+    "modality",
+    "operation",
+    "outcome",
+    "output_tokens",
+    "profile",
+    "provider",
+    "reasoning_tokens",
+    "receipt_id",
+    "schema_version",
+    "served_model",
+    "subscription_units",
+    "synthetic"
+  ],
+  "then": {
+    "properties": {
+      "dispatch_count": {
+        "const": 0
+      }
+    }
+  },
+  "title": "Receipt",
+  "type": "object"
+}

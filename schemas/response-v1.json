@@ -1,0 +1,686 @@
+{
+  "$defs": {
+    "Contribution": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "option_id": {
+              "type": "string"
+            },
+            "type": {
+              "const": "selection",
+              "type": "string"
+            },
+            "why": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "option_id"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "type": {
+              "const": "correction",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "text"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "pass",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "type": {
+              "const": "insight",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "text"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "type": {
+              "const": "brief",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "text"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Effort": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "type": "string"
+    },
+    "Operation": {
+      "enum": [
+        "decide",
+        "improve",
+        "ask",
+        "prompt"
+      ],
+      "type": "string"
+    },
+    "Profile": {
+      "additionalProperties": false,
+      "properties": {
+        "answer": {
+          "format": "uint32",
+          "maximum": 8192,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "context": {
+          "format": "uint32",
+          "maximum": 65536,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "edit_words": {
+          "format": "uint32",
+          "maximum": 2048,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "effort": {
+          "$ref": "#/$defs/Effort"
+        },
+        "model": {
+          "enum": [
+            "gpt-6.3-astra",
+            "gpt-6.2-astra",
+            "fake"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z0-9-]{1,48}$",
+          "type": "string"
+        },
+        "prompt_tokens": {
+          "format": "uint32",
+          "maximum": 8192,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "revision": {
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "schema_version": {
+          "format": "uint8",
+          "maximum": 1,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "timeout_ms": {
+          "format": "uint32",
+          "maximum": 120000,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "name",
+        "revision",
+        "model",
+        "effort",
+        "context",
+        "answer",
+        "edit_words",
+        "prompt_tokens",
+        "timeout_ms"
+      ],
+      "type": "object"
+    },
+    "Receipt": {
+      "else": {
+        "properties": {
+          "dispatch_count": {
+            "const": 1
+          },
+          "operation": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "object"
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "rejected"
+          }
+        }
+      },
+      "properties": {
+        "binary_version": {
+          "type": "string"
+        },
+        "cached_tokens": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "confirmed_usd": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "dispatch_count": {
+          "format": "uint8",
+          "maximum": 1,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "elapsed_ms": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "estimated_usd": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "first_text_ms": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "input_tokens": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "modality": {
+          "const": "text",
+          "type": "string"
+        },
+        "operation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Operation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outcome": {
+          "enum": [
+            "completed",
+            "insufficient",
+            "abstained",
+            "rejected",
+            "failed",
+            "incomplete",
+            "uncertain"
+          ],
+          "type": "string"
+        },
+        "output_tokens": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "profile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Profile"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provider": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reasoning_tokens": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "receipt_id": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "schema_version": {
+          "format": "uint8",
+          "maximum": 1,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "served_model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "subscription_units": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "synthetic": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "binary_version",
+        "cached_tokens",
+        "confirmed_usd",
+        "dispatch_count",
+        "elapsed_ms",
+        "estimated_usd",
+        "first_text_ms",
+        "input_tokens",
+        "modality",
+        "operation",
+        "outcome",
+        "output_tokens",
+        "profile",
+        "provider",
+        "reasoning_tokens",
+        "receipt_id",
+        "schema_version",
+        "served_model",
+        "subscription_units",
+        "synthetic"
+      ],
+      "then": {
+        "properties": {
+          "dispatch_count": {
+            "const": 0
+          }
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "not": {
+        "required": [
+          "code"
+        ]
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "contribution": {
+              "properties": {
+                "type": {
+                  "enum": [
+                    "selection"
+                  ]
+                }
+              }
+            },
+            "operation": {
+              "const": "decide"
+            }
+          },
+          "required": [
+            "operation"
+          ]
+        },
+        {
+          "properties": {
+            "contribution": {
+              "properties": {
+                "type": {
+                  "enum": [
+                    "pass",
+                    "correction"
+                  ]
+                }
+              }
+            },
+            "operation": {
+              "const": "improve"
+            }
+          },
+          "required": [
+            "operation"
+          ]
+        },
+        {
+          "properties": {
+            "contribution": {
+              "properties": {
+                "type": {
+                  "enum": [
+                    "insight"
+                  ]
+                }
+              }
+            },
+            "operation": {
+              "const": "ask"
+            }
+          },
+          "required": [
+            "operation"
+          ]
+        },
+        {
+          "properties": {
+            "contribution": {
+              "properties": {
+                "type": {
+                  "enum": [
+                    "brief"
+                  ]
+                }
+              }
+            },
+            "operation": {
+              "const": "prompt"
+            }
+          },
+          "required": [
+            "operation"
+          ]
+        }
+      ],
+      "properties": {
+        "contribution": {
+          "$ref": "#/$defs/Contribution"
+        },
+        "receipt": {
+          "properties": {
+            "outcome": {
+              "const": "completed"
+            }
+          }
+        },
+        "status": {
+          "const": "completed",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "contribution"
+      ],
+      "type": "object"
+    },
+    {
+      "not": {
+        "required": [
+          "contribution"
+        ]
+      },
+      "properties": {
+        "receipt": {
+          "properties": {
+            "outcome": {
+              "const": "insufficient"
+            }
+          }
+        },
+        "status": {
+          "const": "insufficient",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "type": "object"
+    },
+    {
+      "not": {
+        "required": [
+          "contribution"
+        ]
+      },
+      "properties": {
+        "receipt": {
+          "properties": {
+            "outcome": {
+              "const": "abstained"
+            }
+          }
+        },
+        "status": {
+          "const": "abstained",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "type": "object"
+    },
+    {
+      "not": {
+        "required": [
+          "contribution"
+        ]
+      },
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "receipt": {
+          "properties": {
+            "outcome": {
+              "const": "rejected"
+            }
+          }
+        },
+        "status": {
+          "const": "rejected",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "code"
+      ],
+      "type": "object"
+    },
+    {
+      "not": {
+        "required": [
+          "contribution"
+        ]
+      },
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "receipt": {
+          "properties": {
+            "outcome": {
+              "const": "incomplete"
+            }
+          }
+        },
+        "status": {
+          "const": "incomplete",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "code"
+      ],
+      "type": "object"
+    },
+    {
+      "not": {
+        "required": [
+          "contribution"
+        ]
+      },
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "receipt": {
+          "properties": {
+            "outcome": {
+              "const": "uncertain"
+            }
+          }
+        },
+        "status": {
+          "const": "uncertain",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "code"
+      ],
+      "type": "object"
+    },
+    {
+      "not": {
+        "required": [
+          "contribution"
+        ]
+      },
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "receipt": {
+          "properties": {
+            "outcome": {
+              "const": "failed"
+            }
+          }
+        },
+        "status": {
+          "const": "failed",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "code"
+      ],
+      "type": "object"
+    }
+  ],
+  "properties": {
+    "operation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Operation"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "receipt": {
+      "$ref": "#/$defs/Receipt"
+    },
+    "receipt_id": {
+      "type": "string"
+    },
+    "receipt_write_failed": {
+      "type": "boolean"
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "schema_version": {
+      "format": "uint8",
+      "maximum": 1,
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "request_id",
+    "receipt_id",
+    "receipt",
+    "receipt_write_failed"
+  ],
+  "title": "Response",
+  "type": "object"
+}

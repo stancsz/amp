@@ -48,8 +48,10 @@ assert set(records)-{r['id'] for r in ok}=={'AUprobe','AU3','AUurl'}
 totals = [sum(r[k] for r in ok) for k in ('input','output','reasoning')]
 median = statistics.median(r['ms'] for r in ok)
 assert totals==[16962,1287,345] and median==2046
-for md in [Path('README.md'),*Path('docs').rglob('*.md')]:
+for md in [*Path('.').glob('*.md'),*Path('docs').rglob('*.md')]:
     for link in re.findall(r'\]\(([^)]+)\)',md.read_text(encoding='utf8')):
+        if link.startswith('https://'):
+            continue
         assert (md.parent/link).exists(), (md,link)
 print('Archive verified. 53 records, 52 dispatches, 50 completions.')
 if '--summary' in sys.argv:

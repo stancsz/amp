@@ -1,5 +1,19 @@
-# Configuration
+# Profiles
 
-Proposed defaults are listed in [.env.example](../.env.example). The 800-token text ceiling excludes separately bounded media. Use low effort, one selection for decisions, 25 words for edits, 100 tokens for general feedback and 250 for new prompts. Answer targets are soft. Reasoning and total generation limits require provider support.
+Use `babyastra config resolve --operation decide --profile compact-v1` to inspect the effective [profile v1](../schemas/profile-v1.json). The CLI embeds default-v1, compact-v1 and full-evidence-v1. They target 800, 400 and 1600 context tokens respectively. No directory discovery or .env loading occurs.
 
-Resolve explicit flags, operation environment variables such as BABY_ASTRA_LOOK_EFFORT, global variables and then defaults, within enforced ceilings. Expose endpoint, protocol, media bounds, timeout, telemetry retention and budget settings. Start with a 30 s deadline, original-detail crops or 1280 px for fine text and 15 s for audio. Allow 8 s focused excerpts. Preview effective settings with secrets redacted.
+Pass an explicit .toml path to use a custom profile. Copy a built-in TOML file, choose a distinct public name and increment revision whenever settings change. Maximum file size is 64 KiB. Unknown keys, missing values, unknown names and unsupported versions fail closed. Profile names appear in receipts. Use lowercase ASCII letters, digits and hyphens only, up to 48 characters. Keep credentials and paths out of labels.
+
+Precedence runs from CLI flags to operation-specific environment variables, global environment variables, selected profile, then built-in defaults. For example, --context overrides BABY_ASTRA_DECIDE_CONTEXT which overrides BABY_ASTRA_CONTEXT. The same rule applies to --profile. Use uppercase underscores for environment names. All numeric targets are positive integers.
+
+| Flag | Default | Maximum or choices |
+|---|---|---|
+| --model | gpt-6.3-astra | gpt-6.3-astra, gpt-6.2-astra, fake |
+| --effort | low | low, medium, high |
+| --context | 800 | 65536 |
+| --answer | 100 | 8192 |
+| --edit-words | 25 | 2048 |
+| --prompt-tokens | 250 | 8192 |
+| --timeout-ms | 30000 | 120000 |
+
+Token and word settings are soft targets. M1 validates the deadline setting and simulates transport outcomes. There is no live tokenizer or network timer. An explicit --hard-tokens requirement is rejected as unsupported. Only an explicit CLI --provider fake permits a synthetic dispatch. M1 never reads credentials or selects a live endpoint.

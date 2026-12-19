@@ -1,0 +1,1 @@
+{"schema_version":1,"operation":"decide","goal":"Choose","payload":{"options":[{"id":"A","text":"Alpha"},{"id":"B","text":"Beta"},{"id":"C","text":"Gamma"}]}}
