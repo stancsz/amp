@@ -3,6 +3,7 @@ mod attachments;
 mod codex;
 mod config;
 mod contract;
+mod help;
 mod provider;
 #[cfg(test)]
 mod schemas;
@@ -268,6 +269,17 @@ fn run(args: Vec<String>) -> u8 {
     if args.len() == 1 && cmd == "--version" {
         println!("babyastra {}", env!("CARGO_PKG_VERSION"));
         return 0;
+    }
+    if let Some(topic) = help::requested(&args) {
+        return if io::stdout()
+            .lock()
+            .write_all(help::render(topic).as_bytes())
+            .is_ok()
+        {
+            0
+        } else {
+            9
+        };
     }
     if matches!(cmd.as_str(), "config" | "validate") {
         return match inspect(&args) {

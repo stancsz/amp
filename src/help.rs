@@ -1,0 +1,140 @@
+//! Human-readable, local-only help for the v1 CLI.
+
+const OVERVIEW: &str = r#"Baby Astra — one bounded contribution per request
+
+Usage:
+  babyastra validate --request <FILE|-> [--attach FILE] [PROFILE OPTIONS]
+  babyastra run --request <FILE|-> --provider <fake|codex> [OPTIONS]
+  babyastra decide "GOAL" --options A,B --provider <fake|codex> [OPTIONS]
+  babyastra config resolve [--operation <decide|improve|ask|prompt>] [PROFILE OPTIONS]
+  babyastra --help | -h | --version
+
+For command-specific help, use e.g. babyastra run --help.
+
+Agent workflow:
+  1. Choose one operation and prepare a focused JSON request.
+  2. Validate it locally; validation does not dispatch or write receipts.
+  3. Run once with an explicitly selected provider, then check the result.
+  4. Independently verify the contribution against your acceptance check.
+     Stop on insufficient evidence, abstention, partial output, or uncertainty.
+     Do not automatically retry or chain consultations.
+"#;
+
+const REQUEST: &str = r#"Request format (v1):
+  --request FILE reads one UTF-8 JSON document; --request - reads stdin.
+  Required: schema_version (1), operation, goal, payload. Optional: evidence
+  and constraints, both arrays of nonblank strings. Unknown keys are rejected.
+
+  decide  Choose between at least two distinct labeled options.
+  {"schema_version":1,"operation":"decide","goal":"Choose a migration","payload":{"options":[{"id":"A","text":"Extend v1"},{"id":"B","text":"Separate v2"}],"why":true}}
+
+  improve Correct one draft, or return a pass.
+  {"schema_version":1,"operation":"improve","goal":"Correct the arithmetic","payload":{"draft":"2 + 2 = 5"}}
+
+  ask     Resolve one question. Put the question in goal, evidence at the
+          top level, and leave payload empty.
+  {"schema_version":1,"operation":"ask","goal":"What is the code?","evidence":["The code is 7193."],"payload":{}}
+
+  prompt  Prepare a complete brief for one task.
+  {"schema_version":1,"operation":"prompt","goal":"Write a test brief","payload":{"task":"Fail when zero tests execute."}}
+
+Examples (save any request above as request.json):
+  babyastra validate --request request.json
+  babyastra run --request request.json --provider fake
+  babyastra run --request request.json --provider codex
+  PowerShell stdin: Get-Content request.json -Raw | babyastra validate --request -
+
+Attachments: repeat --attach FILE for local PNG, JPEG, WAV or UTF-8 text/source.
+  Maximum four files; WAV excerpts total at most 15 seconds. Use a locally
+  prepared contact sheet for video. Review and authorize all supplied data.
+"#;
+
+const RUN: &str = r#"Run and decide options:
+  --provider fake|codex  Required for dispatch. Fake returns synthetic data.
+  --receipt-file FILE   Append a JSONL receipt to a dedicated file.
+  --fixture NAME        Fake only: ok, pass, insufficient, abstained,
+                        interrupted, timeout, failed, malformed, invented.
+  --attach FILE         Repeat for reviewed local attachments.
+  --json                Structured output (run always emits JSON).
+
+Decide shorthand:
+  babyastra decide "Choose a label" --options A,B --why --provider fake --json
+  --options A,B         Comma-separated option IDs, also used as descriptions.
+  --why                 Request one reason for the selection.
+  Use run with a JSON packet when IDs and descriptions differ.
+  Plain decide output is the chosen ID and an optional second-line reason.
+"#;
+
+const PROFILE: &str = r#"Profile options:
+  --profile NAME|FILE   default-v1, compact-v1, full-evidence-v1, or a .toml file
+  --model MODEL         gpt-6.3-astra, gpt-6.2-astra, or fake
+  --effort LEVEL        low, medium, high
+  --context N           Context target (default 800)
+  --answer N            Answer token target (default 100)
+  --edit-words N        Correction word target (default 25)
+  --prompt-tokens N     Brief token target (default 250)
+  --timeout-ms N        Deadline (default 30000; 1–120000)
+  Token and word targets are soft; --hard-tokens is unsupported.
+  Inspect resolved values with babyastra config resolve --operation ask.
+  Precedence: flags, operation-specific BABY_ASTRA_* variables, global
+  BABY_ASTRA_* variables, selected profile. No .env files are loaded.
+"#;
+
+const RESULTS: &str = r#"Results and exit codes:
+  0  Completed or successful inspection; 2 insufficient evidence; 3 abstained;
+  4  Rejected before dispatch; 5 provider failure; 6 incomplete/invalid output;
+  7  Uncertain dispatch outcome; 8 receipt write failure; 9 stdout write failure.
+  In JSON, inspect status, contribution, receipt.dispatch_count, and usage.
+  Only completed results can carry contributions. Fake output is never advice.
+  A completed decision must match a submitted option. Verify other advice locally.
+"#;
+
+fn is_help(arg: &str) -> bool {
+    matches!(arg, "--help" | "-h")
+}
+
+fn topic(arg: &str) -> Option<&str> {
+    match arg {
+        "validate" | "run" | "decide" | "config" => Some(arg),
+        _ => None,
+    }
+}
+
+pub fn requested(args: &[String]) -> Option<&str> {
+    match args {
+        [arg] if is_help(arg) || arg == "help" => Some(""),
+        [cmd, flag] if is_help(flag) => topic(cmd),
+        [cmd, sub, flag] if cmd == "config" && sub == "resolve" && is_help(flag) => Some("config"),
+        [cmd, sub] if cmd == "help" => topic(sub),
+        _ => None,
+    }
+}
+
+pub fn render(topic: &str) -> String {
+    let mut sections = vec![match topic {
+        "validate" => {
+            "Usage: babyastra validate --request <FILE|-> [--attach FILE] [PROFILE OPTIONS]\n"
+        }
+        "run" => "Usage: babyastra run --request <FILE|-> --provider <fake|codex> [OPTIONS]\n",
+        "decide" => {
+            "Usage: babyastra decide \"GOAL\" --options A,B --provider <fake|codex> [OPTIONS]\n"
+        }
+        "config" => {
+            "Usage: babyastra config resolve [--operation <decide|improve|ask|prompt>] [PROFILE OPTIONS]\n"
+        }
+        _ => OVERVIEW,
+    }];
+    if matches!(topic, "" | "validate" | "run") {
+        sections.push(REQUEST);
+    }
+    if matches!(topic, "" | "run" | "decide") {
+        sections.push(RUN);
+        sections.push(if cfg!(feature = "codex") {
+            "Codex provider: enabled in this build. Requires file-backed ChatGPT sign-in\n  and explicit authorization for the request and attachments.\n"
+        } else {
+            "Codex provider: disabled in this build. Build with --features codex to enable;\n  requires file-backed ChatGPT sign-in and authorization for all supplied data.\n"
+        });
+    }
+    sections.extend([PROFILE, RESULTS]);
+    sections.join("\n")
+}
