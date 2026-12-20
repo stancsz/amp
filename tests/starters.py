@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 root = Path(__file__).resolve().parents[1]
-binary = Path(os.environ.get("BABYASTRA_BIN", root / "target/debug/babyastra")).resolve()
+binary = Path(os.environ.get("AMP_BIN") or os.environ.get("BABYASTRA_BIN", root / "target/debug/amp")).resolve()
 if os.name == "nt":
     binary = binary.with_suffix(".exe")
 env = {k: v for k, v in os.environ.items() if not k.startswith("BABY_ASTRA_")}
@@ -36,9 +36,10 @@ with tempfile.TemporaryDirectory() as temp:
     assert list((root / "skills").rglob("SKILL.md")) == [root / "skills/amp/SKILL.md"]
     entry = folder / "SKILL.md"
     main = entry.read_text(encoding="utf8")
-    assert main.startswith('---\nname: amp\ndescription: "amp: baby astra')
+    assert main.startswith('---\nname: amp\ndescription: "amp')
     for doc in ("README.md", "README.zh-CN.md", "skills/README.md"):
-        assert "amp: baby astra" in (root / doc).read_text(encoding="utf8")
+        title = "# amp" if doc.startswith("skills/") else '<h1 align="center">amp</h1>'
+        assert title in (root / doc).read_text(encoding="utf8").splitlines()
     guides = set((folder / "references").rglob("*.md"))
     assert {p.stem for p in guides} >= {"engineering", "product", "recovery", "teach", "visual", "audio", "video"}
     assert {folder / link for link in re.findall(r"\]\((references/[^)]+)\)", main)} == guides
@@ -96,30 +97,80 @@ print("One amp bundle, seven packets, offline attachments and fail-closed checks
 # The local execution gate must fail closed before launching broad commands.
 with tempfile.TemporaryDirectory() as temp:
     cwd = Path(temp)
-    gate = root / "skills" / "amp" / "scripts" / "recovery_gate.py"
-    sentinel = cwd / "broad-ran"
-    broad = [sys.executable, "-c", "from pathlib import Path; Path('broad-ran').touch()"]
-    for prerequisite, timeout, expected in (
-        ([sys.executable, "-c", "raise SystemExit(17)"], "10", 17),
-        ([sys.executable, "-c", "import time; time.sleep(3)"], "0.1", 124),
-        ([str(cwd / "missing-executable")], "10", 126),
-        ([], "10", 2),
-        (broad, "10", 2),
-    ):
-        result = subprocess.run([sys.executable, gate, "--timeout", timeout],
-                                input=json.dumps({"preflight": prerequisite, "broad": broad}).encode(),
-                                cwd=cwd, capture_output=True, timeout=15)
-        assert result.returncode == expected, (result.returncode, result.stderr)
-        assert not sentinel.exists()
-    result = subprocess.run([sys.executable, gate],
-                            input=json.dumps({"preflight": [sys.executable, "-c", "print('identity')"],
-                                              "broad": broad}).encode(),
-                            cwd=cwd, capture_output=True, timeout=15)
-    assert result.returncode == 0 and sentinel.exists()
-    assert b"identity" in result.stdout
-    result = subprocess.run([sys.executable, gate],
-                            input=json.dumps({"preflight": [sys.executable, "-c", "pass"],
-                                              "broad": [sys.executable, "-c", "raise SystemExit(23)"]}).encode(),
-                            cwd=cwd, capture_output=True, timeout=15)
-    assert result.returncode == 23
+    gate = shutil.copytree(root / "skills/amp", cwd / "amp") / "scripts/recovery_gate.py"
+    gate_env = dict(env, PATH=str(binary.parent) + os.pathsep + env["PATH"])
+    for command in ([binary, "guard", "--request", "-"], [sys.executable, gate]):
+        sentinel = cwd / "broad-ran"
+        broad = [sys.executable, "-c", "from pathlib import Path; Path('broad-ran').touch()"]
+        for prerequisite, timeout, expected in (
+            ([sys.executable, "-c", "raise SystemExit(17)"], "10", 17),
+            ([sys.executable, "-c", "import time; time.sleep(3)"], "0.1", 124),
+            ([str(cwd / "missing-executable")], "10", 126),
+            ([], "10", 2),
+            (broad, "10", 2),
+        ):
+            result = subprocess.run([*command, "--timeout", timeout],
+                                    input=json.dumps({"preflight": prerequisite, "broad": broad}).encode(),
+                                    cwd=cwd, env=gate_env, capture_output=True, timeout=15)
+            assert result.returncode == expected, (result.returncode, result.stderr)
+            assert not sentinel.exists()
+        result = subprocess.run(command,
+                                input=json.dumps({"preflight": [sys.executable, "-c", "print('identity')"],
+                                                  "broad": broad}).encode(),
+                                cwd=cwd, env=gate_env, capture_output=True, timeout=15)
+        assert result.returncode == 0 and sentinel.exists()
+        assert b"identity" in result.stdout
+        result = subprocess.run(command,
+                                input=json.dumps({"preflight": [sys.executable, "-c", "pass"],
+                                                  "broad": [sys.executable, "-c", "raise SystemExit(23)"]}).encode(),
+                                cwd=cwd, env=gate_env, capture_output=True, timeout=15)
+        assert result.returncode == 23
+        sentinel.unlink()
 print("Recovery gate blocked failure, timeout, launch error and malformed input; preserved broad status.")
+
+
+def verify(kind, packet, expected, reason):
+    result = subprocess.run([binary, "verify", kind, "--request", "-"],
+                            input=json.dumps(packet).encode(), capture_output=True, env=env, timeout=10)
+    assert result.returncode == expected, (result.stdout, result.stderr)
+    data = json.loads(result.stdout)
+    assert data["status"] == ["verified", "failed", "invalid"][expected] and data["reason"] == reason, data
+    return data
+
+
+with tempfile.TemporaryDirectory() as temp:
+    import hashlib
+    game = Path(temp) / "game"
+    launcher = Path(temp) / "launcher"
+    game.write_bytes(b"abc")
+    launcher.write_bytes(b"abc")
+    packet = dict(expected_path=str(game), observed_path=str(game),
+                  expected_sha256=hashlib.sha256(b"abc").hexdigest())
+    verify("artifact", packet, 0, "path_and_digest_match")
+    verify("artifact", dict(packet, observed_path=str(launcher)), 1, "path_mismatch")
+    verify("artifact", dict(packet, expected_sha256="xyz"), 2, "invalid_expectation")
+    # A file mismatch must stop broad QA even when both files have identical bytes.
+    request = Path(temp) / "identity.json"
+    plan = dict(preflight=[str(binary), "verify", "artifact", "--request", str(request)],
+                broad=[str(binary), "--version"])
+    for observed, code in [(launcher, 1), (game, 0)]:
+        request.write_text(json.dumps(dict(packet, observed_path=str(observed))), encoding="utf8")
+        result = subprocess.run([binary, "guard", "--request", "-"], cwd=temp, env=env,
+                                input=json.dumps(plan).encode(), capture_output=True, timeout=10)
+        assert result.returncode == code and (b"amp " in result.stdout) == (code == 0)
+    game.write_bytes(b"changed")
+    verify("artifact", packet, 1, "digest_mismatch")
+    game.unlink()
+    verify("artifact", packet, 1, "path_unavailable")
+
+for runner, output in [
+    ("cargo", "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"),
+    ("unittest", "Ran 1 test in 0.001s\n\nOK"),
+]:
+    packet = dict(runner=runner, exit_code=0, output=output)
+    assert verify("tests", packet, 0, "tests_passed")["passed"] == 1
+    verify("tests", dict(packet, exit_code=1), 1, "runner_failed")
+    verify("tests", dict(packet, output="OK"), 1, "invalid_or_failed_summary")
+    empty = output.replace("1 passed", "0 passed").replace("1 test in", "0 tests in")
+    verify("tests", dict(packet, output=empty), 1, "no_tests_executed")
+print("Native artifact and test checks passed.")

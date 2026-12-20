@@ -1,5 +1,7 @@
 # Find a test that can disprove the fix
 
+Use the native artifact and test checks in [amp](../SKILL.md) where applicable. Compare the expected build with the actual target before review and repeat after a replacement.
+
 State the invariant and the smallest failing input. Run a focused reproducer first. If a local syntax check, type check or failing assertion identifies the repair, fix it within scope and rerun before requesting anything.
 
 For an unresolved case, include the relevant branch or contract, observed failure and proposed repair. Ask for one counterexample that separates a correct implementation from a plausible shortcut. For a small authorized code excerpt use --attach with a sanitized UTF-8 source file. Avoid sending the whole repository.
@@ -8,7 +10,7 @@ Check the baseline fails for the intended reason, the repair passes and a delibe
 
 ## Offline example
 
-Validate one sanitized packet via `babyastra validate --request -` on stdin if available. Use --provider codex only with an enabled build and explicit authorization for all supplied data. Never use fake output as advice or retry automatically.
+Validate one sanitized packet via `amp validate --request -` on stdin if available. Use --provider codex only with an enabled build and explicit authorization for all supplied data. Never use fake output as advice or retry automatically.
 
 ```json
 {

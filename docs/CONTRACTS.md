@@ -1,13 +1,13 @@
 # CLI contracts v1
 
 ```sh
-babyastra --help
-babyastra run --help
-babyastra --version
-babyastra config resolve --profile compact-v1 --operation improve
-babyastra validate --request tests/fixtures/decide.json
-babyastra run --request tests/fixtures/decide.json --provider fake --receipt-file events.jsonl
-babyastra decide "Choose" --options A,B,C --why --provider fake --json
+amp --help
+amp run --help
+amp --version
+amp config resolve --profile compact-v1 --operation improve
+amp validate --request tests/fixtures/decide.json
+amp run --request tests/fixtures/decide.json --provider fake --receipt-file events.jsonl
+amp decide "Choose" --options A,B,C --why --provider fake --json
 ```
 
 Help exits successfully with local, human-readable usage. Use `-h`, `help`, or a command followed by `--help` for command-specific details. Help never reads a request or dispatches a provider.

@@ -8,7 +8,7 @@ Return the time range, observation, confidence and one reversible A/B check. Use
 
 ## Offline example
 
-Validate one sanitized packet via `babyastra validate --request -` on stdin if available. Use --provider codex only with an enabled build and explicit authorization for all supplied data. Never use fake output as advice or retry automatically.
+Validate one sanitized packet via `amp validate --request -` on stdin if available. Use --provider codex only with an enabled build and explicit authorization for all supplied data. Never use fake output as advice or retry automatically.
 
 ```json
 {

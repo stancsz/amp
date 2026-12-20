@@ -3,10 +3,12 @@ mod attachments;
 mod codex;
 mod config;
 mod contract;
+mod execution;
 mod help;
 mod provider;
 #[cfg(test)]
 mod schemas;
+mod verification;
 use config::{Flags, Profile, Result};
 use contract::*;
 use std::{
@@ -261,13 +263,13 @@ fn inspect(args: &[String]) -> Result<serde_json::Value> {
 fn run(args: Vec<String>) -> u8 {
     let Some(cmd) = args.first() else {
         println!(
-            "Baby Astra {} | No provider selected. Inference is unavailable.",
+            "amp {} | No provider selected. Inference is unavailable.",
             env!("CARGO_PKG_VERSION")
         );
         return 0;
     };
     if args.len() == 1 && cmd == "--version" {
-        println!("babyastra {}", env!("CARGO_PKG_VERSION"));
+        println!("amp {}", env!("CARGO_PKG_VERSION"));
         return 0;
     }
     if let Some(topic) = help::requested(&args) {
@@ -280,6 +282,12 @@ fn run(args: Vec<String>) -> u8 {
         } else {
             9
         };
+    }
+    if cmd == "verify" {
+        return verification::run(&args[1..]);
+    }
+    if cmd == "guard" {
+        return execution::recovery::run(&args[1..]);
     }
     if matches!(cmd.as_str(), "config" | "validate") {
         return match inspect(&args) {

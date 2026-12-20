@@ -1,6 +1,15 @@
 #[test]
-fn identifies_pre_alpha() {
-    let output = std::process::Command::new(env!("CARGO_BIN_EXE_babyastra"))
+fn identifies_amp() {
+    let version = std::process::Command::new(env!("CARGO_BIN_EXE_amp"))
+        .arg("--version")
+        .output()
+        .unwrap();
+    assert!(version.status.success());
+    assert_eq!(
+        String::from_utf8(version.stdout).unwrap().trim(),
+        concat!("amp ", env!("CARGO_PKG_VERSION"))
+    );
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_amp"))
         .output()
         .unwrap();
     assert!(output.status.success());
@@ -16,7 +25,7 @@ fn help_is_local_and_examples_validate() {
     use std::io::Write;
     use std::process::{Command, Stdio};
 
-    let binary = env!("CARGO_BIN_EXE_babyastra");
+    let binary = env!("CARGO_BIN_EXE_amp");
     let help = |args: &[&str]| {
         let output = Command::new(binary)
             .args(args)
@@ -33,7 +42,7 @@ fn help_is_local_and_examples_validate() {
     assert_eq!(root, help(&["-h"]));
     assert_eq!(root, help(&["help"]));
     for command in ["validate", "run", "decide", "config"] {
-        assert!(help(&[command, "--help"]).contains(&format!("Usage: babyastra {command}")));
+        assert!(help(&[command, "--help"]).contains(&format!("Usage: amp {command}")));
         assert_eq!(help(&[command, "-h"]), help(&["help", command]));
     }
     assert_eq!(
@@ -77,7 +86,7 @@ fn help_is_local_and_examples_validate() {
 #[test]
 fn help_does_not_intercept_other_arguments() {
     use std::process::Command;
-    let binary = env!("CARGO_BIN_EXE_babyastra");
+    let binary = env!("CARGO_BIN_EXE_amp");
     let output = Command::new(binary)
         .args(["--help", "--json"])
         .output()

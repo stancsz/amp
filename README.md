@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/baby-astra.jpg" width="610" alt="amp: baby astra — a star holding a sleeping moon">
+  <img src="assets/baby-astra.jpg" width="610" alt="amp — a star holding a sleeping moon">
 </p>
 
-<h1 align="center">amp: baby astra</h1>
+<h1 align="center">amp</h1>
 
 <p align="center">
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a>
@@ -50,6 +50,10 @@ A delayed hint beat a matched retry by one task. On inspection, task 2 was missi
 | Second retry with local syntax correction (retrospective) | 38 | 0 |
 
 These workflows used different numbers of attempts. Astra tokens exclude Luna usage. The local correction was identified after seeing the results. This study establishes neither model parity nor billing savings. [Read the study](docs/research/2026-12-19-r56/README.md) · [Browse all experiments](docs/RESEARCH.md)
+
+## v0.2 — Reliable Execution (in development)
+
+The [local Rust commands](docs/reference/EXECUTION.md) verify file identity and captured test results and run a prerequisite before broad QA. They work offline without Python or provider credentials. The [amp workflow](skills/README.md) uses these checks to verify delivery.
 
 ## How it works
 

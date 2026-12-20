@@ -1,5 +1,18 @@
 # Roadmap
 
+## Engineering releases
+
+| Release | Deliverable | Exit check |
+|---|---|---|
+| v0.2 · Reliable Execution (in development) | [Native verification and guard](reference/EXECUTION.md), amp workflow and compatibility wrapper | Offline Windows and Linux regressions reject wrong artifacts, empty tests and unsafe recovery ordering |
+| v0.3 · Task Continuity | Persistent task state and resume | Pending outcomes survive handoff |
+| v0.4 · Observability | Local outcome and cost measurement | Advice can be reconciled with results without retaining private conversations |
+| v0.5 · Distribution | Installation and upgrades | Fresh install and rollback verified |
+
+Adaptive consultation and parallel execution remain conditional on evaluation. Offline regression results establish tool behavior only.
+
+## Project milestones and research
+
 | Milestone | Deliverable | Exit check |
 |---|---|---|
 | M0 · Complete | Scaffold and historical archive | Offline archive verified |
@@ -9,10 +22,11 @@
 | M4 · In evaluation | PNG, JPEG, WAV, text, mixed input and local video grids | Natural media and capability validation |
 | M5 · Retrospective | Local checks first, matched controls and transfer probes | Independently verified downstream benefit |
 | M6 · Distribution | Additional providers, installation, upgrades and economic controls | Reproducible installation and compatibility checks |
-| [M7A–D · Next](M7-LUNA.md) | Follow amp guidance, verify evidence and recognize the same problem independently | Improve recognition in two held-out rounds without increased misuse, false acceptance or lost outcomes |
+| [M7A · Offline complete](research/2026-12-20-m7a/README.md) | Frozen policy and scorer | 24 synthetic records checked against independent expectations |
+| [M7B–D · Next](M7-LUNA.md) | Follow amp guidance, verify evidence and recognize the same problem independently | Improve recognition in two held-out rounds without increased misuse, false acceptance or lost outcomes |
 | [M7E · Conditional](M7E-PARALLEL.md) | Scale the accepted policy to parallel Luna workers | Repeatable throughput gain over solo and unaided parallel Luna with no lost outcomes |
 
-Start with [M7A’s offline scorer](M7-LUNA.md). The [conversation audit](research/2026-12-20-luna-guidance/README.md) explains the ordering.
+The next research step is to track obligations across handoffs in [M7B](M7-LUNA.md). The [conversation audit](research/2026-12-20-luna-guidance/README.md) explains the ordering.
 
 ## Research maturity
 
