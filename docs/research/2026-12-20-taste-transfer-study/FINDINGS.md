@@ -1,5 +1,11 @@
 # Development run findings
 
+## Follow-up Astra audit
+
+Four additional Astra calls reviewed three binding outputs each (+33% over 12 references) in binding-review-001. Copy cleared. Audio lacked signal and mix evidence, onboarding omitted the reason for an explicit button mapping, and visual results lacked proof of viewport and metadata visibility. Hold those three batches. A held batch can contain good individual answers. Only two initial choices differed and ordinary advice also resolved both. We observed no incremental advantage for mandatory wording. These unblinded text reviews included alternative outputs and cannot establish rendered quality or replace independent ratings.
+
+## Original sample
+
 Run `bible-dev-002` completed the 12-case development split on 2026-12-20 with non-synthetic Codex receipts. The served models matched the pinned profiles: `gpt-6.3-astra` and `gpt-6-luna`. It made 12 Astra baseline calls, 12 solo Luna calls, and 36 randomized Luna follow-up calls (60 total). Every receipt recorded one dispatch. There were 58 completed responses, one Luna abstention, and one Luna insufficient response; both non-completed responses were in the principle-card condition. Neither was retried.
 
 | Condition | Astra option match | Completed responses | Other outcomes |

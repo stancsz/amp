@@ -85,6 +85,14 @@ For discretionary advice, identify two possible actions and the evidence that wo
 
 ## Follow Astra's creative judgment
 
+Require Astra for each material choice. Deliver only the selected wording after required checks. Block uncertainty and require a trusted host to enforce the release path.
+
+For delegated creative work under the user's standing Astra-first mandate, Luna must obtain a fresh Astra decision for every material delegated creative choice before delivery. This takes precedence over local shortcuts. Freeze the brief, alternatives, constraints and initial choice. Never substitute a principle card, previous answer or personal judgment. Block every unresolved concern, missing decision or hold. Never reroll.
+
+Only when explicitly authorized, plan N distinct primary decisions and 30–50% extra grouped reviews capped at floor(N/2). Count consumed markers across resumes against the original budget. This scoped exception supersedes the ordinary one-consultation limit for these authorized calls. Each packet still requires authorized inputs, validation and its own one-use marker. For N=1 use the primary call and hold any residual doubt.
+
+For exact text use `python "<amp-skill-dir>/scripts/astra_release.py" plan.json NEW_PRIVATE_RUN_DIR`. A plan looks like `[{"brief":"Direct users to verify","texts":["Open email","Check your inbox for the verification link"],"constraints":["Under ten words"],"initial":"0"}]`. Use zero-based string indices. Submit the complete plan once. Require exit zero and use only this invocation's released.json strings verbatim. For rendered work require the artifact check below and submit the actual render for any uncertain judgment. Missing evidence or exhausted review capacity blocks unresolved delivery.
+
 When a user delegates a creative choice and Astra returns one determinate option, record Luna's initial option before consultation and use Astra's option for the delivered result. Luna's own preference, confidence or “better taste” is not a valid reason to change Astra's choice or blend in a compromise.
 
 Save the exact structured JSON response from Astra's `amp run` beside the decision record. Record its relative path and SHA-256 in `astra_evidence`, alongside the option IDs, user goal, audience, hard constraints, Astra's choice and criteria, Luna's initial choice, final choice, and any override reason with evidence. Bind the candidate artifact to its relative path, final option ID, and SHA-256. Then run `python "<amp-skill-dir>/scripts/taste_gate.py" decision.json`. The gate requires a completed `decide` response with one non-synthetic dispatch, an Astra-served model, and the same selected option; it verifies response and artifact bytes and their declared choices. Exit 0 is required to call the record complete. A mismatch without a documented, approved exception fails. Missing or malformed evidence, unreviewed exceptions, and unresolved policy return nonzero and leave the outcome open.
