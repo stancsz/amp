@@ -2,7 +2,9 @@
   <img src="assets/baby-astra.jpg" width="138" alt="amp — a star holding a sleeping moon">
 </p>
 
-<h1 align="center">Luna + amp = Mini Astra</h1>
+<h1 align="center">amp</h1>
+
+<p align="center"><strong>Luna + amp = Mini Astra</strong></p>
 
 <p align="center">Luna builds the game. With amp, she can borrow Astra’s eyes, ears, and taste.</p>
 

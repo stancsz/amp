@@ -2,7 +2,9 @@
   <img src="assets/baby-astra.jpg" width="138" alt="amp — 星星抱着熟睡的月亮">
 </p>
 
-<h1 align="center">Luna + amp = Mini Astra</h1>
+<h1 align="center">amp</h1>
+
+<p align="center"><strong>Luna + amp = Mini Astra</strong></p>
 
 <p align="center">Luna 动手做游戏，amp 让她借用 Astra 的眼睛、耳朵和审美。</p>
 
