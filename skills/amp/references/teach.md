@@ -1,5 +1,7 @@
 # Check what transfers
 
+Consult when several misconceptions explain the same attempt. Skip advice for a known gap with a clear practice task.
+
 Identify the missing concept from an actual attempt. If the learner already succeeds independently, stop. For a one-off blocked task, focus on the next check instead of starting a lesson.
 
 Choose either one hint targeting the misconception or a small worked example when the learner needs the method demonstrated. Use a different example from the assessment. Ask for a brief that explains the decisive observation and when the method does not apply. Keep the unseen test and answer key private.
@@ -7,8 +9,6 @@ Choose either one hint targeting the misconception or a small worked example whe
 Have the learner solve a fresh case without help, then try a similar-looking case where the rule would be wrong. Record independent success, misuse and remaining gaps separately. A copied solution proves no transfer. Do not save, activate or claim a learned skill from a single example.
 
 ## Offline example
-
-Validate one sanitized packet via `amp validate --request -` on stdin if available. Use --provider codex only with an enabled build and explicit authorization for all supplied data. Never use fake output as advice or retry automatically.
 
 ```json
 {

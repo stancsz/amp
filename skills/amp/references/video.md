@@ -1,5 +1,7 @@
 # Sampling a video as an N×N contact sheet
 
+Consult when the order of events is ambiguous and changes the decision. Skip advice for a state proven by one frame. For continuity inspect the entire claimed interval locally.
+
 Use a local, authorized video and a reviewed time window. Run the helper from the amp installation directory with Python 3.10+, NumPy and OpenCV (opencv-python-headless is sufficient). No video service or upload is needed.
 
 ```sh

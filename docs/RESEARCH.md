@@ -4,6 +4,7 @@ Start with the [Luna guidance audit](research/2026-12-20-luna-guidance/README.md
 
 | Question and evidence | What happened | What remains open |
 |---|---|---|
+| [Decision ownership](research/2026-12-20-ownership64/FINDINGS.md) · 64 assignments on eight upstream tasks | Returning test design to Luna raised joint passes from 1/8 to 4/8 on identical patches. Both reviewers missed both cases where every candidate failed. | Tests did not guide repairs. The [workflow](NORTH_STAR.md) needs fresh trials. |
 | [M7A scorer](research/2026-12-20-m7a/README.md) · 12 synthetic pairs | Checks delivery, reporting, harmful advice and evidence freshness independently. | Live follow-through and transfer remain unmeasured. |
 | [Luna guidance audit](research/2026-12-20-luna-guidance/README.md) · two histories | A review prompted full-frame verification. A written identity rule was overlooked elsewhere. | Independent transfer remains unmeasured. |
 | [Recovery pilot](research/2026-12-20-luna-path-change/README.md) · 30 sessions | 29 deliveries accepted. All three final guarded runs verified identity first. | Small fixture cohorts, production benefit unknown. |

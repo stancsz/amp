@@ -37,6 +37,38 @@ with tempfile.TemporaryDirectory() as temp:
     entry = folder / "SKILL.md"
     main = entry.read_text(encoding="utf8")
     assert main.startswith('---\nname: amp\ndescription: "amp')
+    # Exercise the published first-match policy offline. No inference or model scoring.
+    policy = main.split("| Condition | Action |", 1)[1].split("## Execute", 1)[0]
+    rows = re.findall(r"^\| ([^|]+?) \| ([^|]+?) \|$", policy, re.M)
+    cases = [
+        ({"Paused or complete", "Available and material"}, "Stop"),
+        ({"Settled by evidence", "Available and material"}, "Execute locally"),
+        ({"Missing input or permission", "Available and material"}, "Gather authorized evidence locally"),
+        ({"Spent or unknown", "Explicit authorized consultation", "Available and material"}, "Diagnose locally"),
+        ({"Known deciding check", "Available and material"}, "Run it and reassess"),
+        ({"Required final judgment pending", "Available and material"}, "Reserve for final judgment"),
+        ({"Required final judgment pending", "Explicit authorized consultation"}, "Reserve for final judgment"),
+        ({"No material choice"}, "Execute locally"),
+        ({"Explicit authorized consultation", "Settled by evidence"}, "Consult once"),
+        ({"Missing input or permission", "Explicit authorized consultation"}, "Gather authorized evidence locally"),
+        ({"Paused or complete", "Explicit authorized consultation"}, "Stop"),
+        ({"Available and material"}, "Consult once"),
+    ]
+    def decision(conditions):
+        return next(action for condition, action in rows if condition in conditions)
+
+    for conditions, expected in cases:
+        assert decision(conditions) == expected
+    for rule in ("Compare consequence of error first", "earliest decision",
+                 "unknown in the handoff", "Mark spent on dispatch or uncertain dispatch",
+                 "reject conflicting or unauthorized actions", "regression of a prior pass",
+                 "retest changed outputs and their dependents", "saved baseline"):
+        assert rule in main, rule
+    judgments = main.split("| Unresolved judgment", 1)[1].split("## One consultation", 1)[0]
+    assert set(re.findall(r"^\| (\w+) \|", judgments, re.M)) == {
+        "Goal", "Decomposition", "Method", "Product", "Architecture", "Verification",
+        "Diagnosis", "Recovery", "Media", "Teaching", "Delivery",
+    }
     for doc in ("README.md", "README.zh-CN.md", "skills/README.md"):
         title = "# amp" if doc.startswith("skills/") else '<h1 align="center">amp</h1>'
         assert title in (root / doc).read_text(encoding="utf8").splitlines()
@@ -48,6 +80,8 @@ with tempfile.TemporaryDirectory() as temp:
         for link in re.findall(r"\]\(([^)]+)\)", body):
             target = (path.parent / link).resolve()
             assert target.is_relative_to(folder.resolve()) and target.is_file(), target
+        if path in guides:
+            assert "Consult when " in body and "Skip advice " in body
         if path.stem == "video":
             assert (folder / "scripts/grid.py").is_file()
             continue
@@ -56,6 +90,25 @@ with tempfile.TemporaryDirectory() as temp:
         assert invoke(cwd, request)["valid"]
         r = invoke(cwd, request, command="run", provider="fake")
         assert r["receipt"]["dispatch_count"] == 1 and r["receipt"]["synthetic"]
+
+    # Reproduce the transition from an inconclusive local check to an
+    # authorized consultation and resume. Only the fake provider is reachable.
+    packet = json.loads(re.search(r"`{3}json\n(.*?)\n`{3}",
+                                 (folder / "references/engineering.md").read_text(encoding="utf8"), re.S)[1])
+    trace = []
+    spent = False
+    for conditions in ({"Known deciding check"}, set(), {"Explicit authorized consultation"}):
+        conditions.add("Available and material")
+        if spent:
+            conditions.add("Spent or unknown")
+        action = decision(conditions)
+        trace.append(action)
+        if action == "Consult once":
+            assert invoke(cwd, packet)["valid"]
+            spent = True
+            receipt = invoke(cwd, packet, command="run", provider="fake")["receipt"]
+            assert receipt["synthetic"] and receipt["dispatch_count"] == 1
+    assert trace == ["Run it and reassess", "Consult once", "Diagnose locally"]
 
 with tempfile.TemporaryDirectory() as temp:
     cwd = Path(temp)

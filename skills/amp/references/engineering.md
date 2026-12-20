@@ -1,6 +1,16 @@
 # Find a test that can disprove the fix
 
-Use the native artifact and test checks in [amp](../SKILL.md) where applicable. Compare the expected build with the actual target before review and repeat after a replacement.
+Consult when a consequential choice between methods or causes survives local checks. Trace one input from producer to consumer first. Skip advice when the contract and a local reproducer settle the repair.
+
+Luna writes one focused test for the requested change. Separately check the behavior at risk. For example, two iterators can yield identical values while consuming the first input at different times. Use a counting source and compare reads at construction and after the first yield. If the requirement is to preserve timing, match the old behavior locally. A tie on output alone is no reason to consult.
+
+Run the focused test before relying on it. Confirm the old version fails for the intended reason and the repair passes. A preservation check may correctly pass on both. If a trusted reference fails, isolate the disputed assertion. A width limit of two and a mandatory three-dot suffix cannot both hold. Follow the controlling requirement and report the conflict. Keep speculative cases separate from required checks.
+
+When following an advisor's method, turn each recommendation into a checkable action. For a ranking problem, write down the objective order and test a feasible but inferior candidate. For a retry, identify which downstream outputs depended on the old version. When practical, use a separate implementation for verification. If one check fails, keep independent passing outputs fixed, isolate the smallest counterexample and change the failed method. Recheck the repaired output and its dependents before acceptance.
+
+Use `amp verify artifact --request -` with independent expected_path and observed_path plus expected_sha256 for version checks. Obtain a running target's path from its process. A launcher hash proves only launcher identity.
+
+Use `amp verify tests --request -` with runner (cargo or unittest), exit_code and complete output. Independently compare exact test names in verbose output against the intended selection. A positive count alone cannot establish which tests ran. Verify runner identity, intended selection and a failing control before broad execution. Missing or unsupported evidence leaves the claim open. Compare the expected build with the actual target before review and repeat after a replacement.
 
 State the invariant and the smallest failing input. Run a focused reproducer first. If a local syntax check, type check or failing assertion identifies the repair, fix it within scope and rerun before requesting anything.
 
@@ -10,19 +20,18 @@ Check the baseline fails for the intended reason, the repair passes and a delibe
 
 ## Offline example
 
-Validate one sanitized packet via `amp validate --request -` on stdin if available. Use --provider codex only with an enabled build and explicit authorization for all supplied data. Never use fake output as advice or retry automatically.
-
 ```json
 {
   "schema_version": 1,
   "operation": "ask",
-  "goal": "Which single negative control would catch a false pass?",
+  "goal": "Where should retries be owned to prevent duplicate writes? Give one failure sequence that distinguishes the designs and its expected result.",
   "evidence": [
-    "The runner exits zero when a test filter selects no tests.",
-    "The patch only checks process exit status."
+    "Client retries and queue redelivery each passed isolated timeout tests. In combination we observed two writes for one job.",
+    "The client preserves a request ID across retries. Redelivery preserves the job ID but creates a new request ID. The service deduplicates by request ID.",
+    "Luna proposes queue-only retries. The competing design keeps client retries and changes how IDs are assigned."
   ],
   "constraints": [
-    "Use a disposable fixture."
+    "Preserve eventual delivery after worker restart. The service API is fixed. Use a disposable local simulation."
   ],
   "payload": {}
 }

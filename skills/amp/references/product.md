@@ -1,5 +1,7 @@
 # Test one product assumption
 
+Consult when a disputed default risks an existing commitment. Skip advice when a documented promise already decides it.
+
 Draft a recommendation before asking for review. Identify the affected user, their current workflow, the proposed change and the cost of getting it wrong. If usage evidence or a documented promise decides the issue, cite it and stop.
 
 Keep the disputed default, opt-in behavior and rollback path in the packet. Preserve the strongest rejected alternative when omitting it would change the decision. Ask for the most consequential correction or PASS. Skip full rewrites and requests for general approval.
@@ -7,8 +9,6 @@ Keep the disputed default, opt-in behavior and rollback path in the packet. Pres
 Return the original decision, any justified change and one observable acceptance test. Replay the existing user journey and the new one. Reject a correction that silently broadens scope. Treat PASS as a review opinion, never as evidence that either journey works.
 
 ## Offline example
-
-Validate one sanitized packet via `amp validate --request -` on stdin if available. Use --provider codex only with an enabled build and explicit authorization for all supplied data. Never use fake output as advice or retry automatically.
 
 ```json
 {
