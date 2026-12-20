@@ -1,0 +1,10 @@
+{
+  "input": "df5cf72f79a4d953c8571d4e9922f808a1795c0f8f3a1a86df418e3b68c8a819",
+  "started": 1797753446.2212944,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "0f0a508c50dea0ce0aad8ea1acb59ed4",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "def naturalsize(\n    value: float | str,\n    binary: bool = False,\n    gnu: bool = False,\n    format: str = \"%.1f\",\n) -> str:\n    \"\"\"Format a number of bytes as a human-readable filesize.\"\"\"\n    if gnu:\n        suffix = suffixes[\"gnu\"]\n    elif binary:\n        suffix = suffixes[\"binary\"]\n    else:\n        suffix = suffixes[\"decimal\"]\n\n    base = 1024 if (gnu or binary) else 1000\n    bytes_ = float(value)\n    abs_bytes = abs(bytes_)\n\n    if abs_bytes == 1 and not gnu:\n        return _(\"%d Byte\") % int(bytes_)\n\n    if abs_bytes < base:\n        return f\"{int(bytes_)}B\" if gnu else _(\"%d Bytes\") % int(bytes_)\n\n    exp = int(min(log(abs_bytes, base), len(suffix)))\n    space = \"\" if gnu else \" \"\n    scaled = bytes_ / (base**exp)\n    rendered = format % scaled\n\n    if exp < len(suffix):\n        try:\n            rounded = float(rendered)\n        except ValueError:\n            pass\n        else:\n            if abs(rounded) >= base:\n                exp += 1\n                rendered = format % (bytes_ / (base**exp))\n\n    return rendered + space + _(suffix[exp - 1])"
+}

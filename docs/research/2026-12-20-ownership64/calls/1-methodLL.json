@@ -1,0 +1,10 @@
+{
+  "input": "89f430cb11605fdd0dd809de360fb2659aaba1018ec3ae2458cd207199739542",
+  "started": 1797753564.5950022,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "0aa818edf5e42ff5903190624d26e46a",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Use a lazy iterator over `seq`, read its first item once, and return an empty iterator if it is exhausted. Otherwise, yield that first item, then lazily yield `el` followed by each remaining item. This preserves the existing order and works with single-pass iterators without materializing or eagerly consuming the input. The separator is yielded only when a subsequent input item exists."
+}

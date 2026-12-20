@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 2,
+  "detail": "FF                                                                       [100%]\n=================================== FAILURES ===================================\n_ test_intword_promotes_large_value_after_rounding[999999999999999999999999999999999-1.0 decillion] _\ntest_probe.py:14: in test_intword_promotes_large_value_after_rounding\n    assert intword(value) == expected\nE   AssertionError: assert '1000.0 nonillion' == '1.0 decillion'\nE     \nE     - 1.0 decillion\nE     + 1000.0 nonillion\n_ test_intword_promotes_large_value_after_rounding[-999999999999999999999999999999999--1.0 decillion] _\ntest_probe.py:14: in test_intword_promotes_large_value_after_rounding\n    assert intword(value) == expected\nE   AssertionError: assert '-1000.0 nonillion' == '-1.0 decillion'\nE     \nE     - -1.0 decillion\nE     + -1000.0 nonillion\n=========================== short test summary info ============================\nFAILED test_probe.py::test_intword_promotes_large_value_after_rounding[999999999999999999999999999999999-1.0 decillion]\nFAILED test_probe.py::test_intword_promotes_large_value_after_rounding[-999999999999999999999999999999999--1.0 decillion]\n2 failed",
+  "record": "8-c438f46563344687522c3d2abddcc27abc241ba178516f40562458da502e6dac"
+}

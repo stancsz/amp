@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_______________ test_interpose_empty_and_lazy_single_pass_input ________________\ntest_probe.py:15: in test_interpose_empty_and_lazy_single_pass_input\n    assert consumed == [1]\nE   assert [] == [1]\nE     \nE     Right contains one more item: 1\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED test_probe.py::test_interpose_empty_and_lazy_single_pass_input - asser...\n1 failed",
+  "record": "1-4aa7431d29c28fc703d43cb46c1995a172bec8480e6b6b2585a1a6229d875780"
+}

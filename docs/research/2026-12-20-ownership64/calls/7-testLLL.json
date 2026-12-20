@@ -1,0 +1,10 @@
+{
+  "input": "c8e163be11e958cc0fa9d99e0aebf40da04aa042ec46ab33f46e828cf5b0ca52",
+  "started": 1797753745.1353855,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "134b41ff7ea1554730e9038290f42e1d",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "import pytest\n\nfrom humanize import naturalsize\n\n\n@pytest.mark.parametrize(\n    (\"value\", \"binary\", \"gnu\", \"fmt\", \"expected\"),\n    [\n        (999_999, False, False, \"%.1f\", \"1.0 MB\"),\n        (999_995, False, False, \"%.0f\", \"1 MB\"),\n        (-999_999, False, False, \"%.1f\", \"-1.0 MB\"),\n        (1024**2 - 1, True, False, \"%.1f\", \"1.0 MiB\"),\n        (1024**2 - 1, False, True, \"%.1f\", \"1.0M\"),\n    ],\n)\ndef test_naturalsize_promotes_when_rounded_value_reaches_base(\n    value, binary, gnu, fmt, expected\n):\n    assert naturalsize(value, binary=binary, gnu=gnu, format=fmt) == expected"
+}

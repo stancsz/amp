@@ -1,0 +1,10 @@
+{
+  "input": "8a00341b1b6b37e531f4c8b65600892f337895d880ffc920f0cb6684e4d66bae",
+  "started": 1797753760.91685,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "9bcfaaada7c5ece624202e1402cc98eb",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "1. Show environment-variable names in option help, including the automatic prefix fallback when no explicit name is set and auto-env is enabled.\n2. Format missing-option hints for both a single name and a sequence, quoting each name separately.\n3. Handle empty values correctly without omitting or misformatting the hint.\n\nHighest-risk assumption: that `self.envvar` can be interpolated directly into an error hint. The supplied `get_error_hint` does this, so a sequence won\u2019t be formatted as individually quoted names."
+}

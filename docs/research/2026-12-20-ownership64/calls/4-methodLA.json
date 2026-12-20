@@ -1,0 +1,10 @@
+{
+  "input": "87c7e5a391e625a1b989c29ba9074334dbebf142e91302667ab1fe054eba99e6",
+  "started": 1797753559.568734,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "906f96d4567867c5194340480e5d7301",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Add a single guard after the existing rounded c2 check and immediately before computing k.\n\n- If round(c0, precision) == 0, return 1 (Type I) when c2 < 0; otherwise return 6 (Type VI).\n- Otherwise, compute k and classify it exactly as before.\n\nPreserve all coefficient calculations, configured precision, existing rounding checks, branch ordering, return values, and fallback exception. Do not introduce a separate tolerance or substitute denominator.\n\nInterpret zero c0 using the existing precision policy, not exact floating-point equality. Use the unrounded c2 for the sign comparison. This preserves the precedence of symmetric and Gamma classifications while avoiding division by zero."
+}

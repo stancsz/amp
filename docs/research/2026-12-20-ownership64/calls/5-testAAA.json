@@ -1,0 +1,10 @@
+{
+  "input": "733147245fa2a4dc034dff7ca52224242e1dea57c9deeb9aeca57601a0c81d08",
+  "started": 1797753449.4881005,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "a9d90773e9a077dbe4bcf6f35375bcab",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "import pytest\n\nfrom click.utils import _make_default_short_help\n\n\n@pytest.mark.parametrize(\n    (\"help_text\", \"max_length\", \"expected\"),\n    [\n        (\"Try e.g. red apples. More details.\", 45, \"Try e.g. red apples.\"),\n        (\"Use i.e. plain text\", 45, \"Use i.e. plain text\"),\n        (\"First sentence. Second sentence.\", 45, \"First sentence.\"),\n        (\"Try e.g. red apples.\\n\\nMore details.\", 45, \"Try e.g. red apples.\"),\n        (\"Try e.g. red apples\\n\\nMore details.\", 45, \"Try e.g. red apples\"),\n        (\"\\b\\n  Try\\te.g.\\n red   apples. More details.\", 45, \"Try e.g. red apples.\"),\n        (\"\\b\\n\\nMore details.\", 45, \"\"),\n        (\"\", 45, \"\"),\n        (\" \\t\\n \", 45, \"\"),\n        (\"Try e.g. red apples. More details.\", 20, \"Try e.g. red apples.\"),\n        (\"Try e.g. red apples. More details.\", 19, \"Try e.g. red...\"),\n        (\"Try e.g. red apples.\", 15, \"Try e.g. red...\"),\n        (\"Try e.g. red apples.\", 12, \"Try e.g....\"),\n        (\"Try e.g. red apples.\", 8, \"Try...\"),\n        (\"Try e.g. red apples\", 19, \"Try e.g. red apples\"),\n        (\"Oversized word\", 5, \"...\"),\n        (\"Oversized word\", 3, \"...\"),\n        (\"Oversized word\", 2, \"..\"),\n        (\"Oversized word\", 1, \".\"),\n        (\"Oversized word\", 0, \"\"),\n    ],\n)\ndef test_make_default_short_help_abbreviation_boundaries(\n    help_text: str, max_length: int, expected: str\n) -> None:\n    result = _make_default_short_help(help_text, max_length=max_length)\n\n    assert result == expected\n    assert len(result) <= max_length"
+}

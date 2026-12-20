@@ -1,0 +1,10 @@
+{
+  "input": "a1862075c4aa835ec34560671a2ed568b73a0f50b8d757b48498a17f9d040a0f",
+  "started": 1797753879.6318748,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "b88a8ad252fb524b37db4cd4fcf0bd9b",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "X\n\nX handles `envvar` as either a string or a sequence, filters empty names, and quotes each name separately in error hints. It also falls back to the automatic prefix in help when no explicit names are available. Y does not support sequences correctly in error hints and misses fallback for an explicitly empty value. Z covers the requested cases, but relies on an unshown `_normalize_envvars` method, so its availability cannot be verified from the supplied replacement."
+}

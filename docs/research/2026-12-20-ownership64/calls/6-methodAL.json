@@ -1,0 +1,10 @@
+{
+  "input": "1616b55a4298702f774bd080e93756095b6bcbd2baf7c0987e6fd54bc14ef928",
+  "started": 1797753956.9205353,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "ef1e8f847a452273663b17d1aa148fdb",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Normalize envvar names into an ordered sequence: wrap a non-empty string as one name, preserve non-empty sequence entries as strings, and discard empty values. Keep the `show_envvar` gate. For missing-option hints, quote each remaining name individually and omit the envvar suffix if none remain.\n\nFor help, use the same normalized explicit names; if none remain, compute the automatic name only when `allow_from_autoenv`, `ctx.auto_envvar_prefix`, and `self.name` satisfy the existing eligibility checks. Preserve unrelated help metadata and default handling.\n\nTest explicit strings, sequences, empty values, disabled visibility, and automatic-prefix fallback. One semantic ambiguity: whether empty explicit values should permit automatic fallback is not specified; this algorithm treats them as absent."
+}

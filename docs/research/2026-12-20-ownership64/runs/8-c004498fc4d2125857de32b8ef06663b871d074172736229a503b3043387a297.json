@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 4,
+  "failed": 4,
+  "detail": "FFF..F..                                                                 [100%]\n=================================== FAILURES ===================================\n_ test_intword_large_number_rounding_carry[999999999999999999999999999999999-%.1f-1.0 decillion] _\ntest_probe.py:20: in test_intword_large_number_rounding_carry\n    assert intword(value, format=fmt) == expected\nE   AssertionError: assert '1000.0 nonillion' == '1.0 decillion'\nE     \nE     - 1.0 decillion\nE     + 1000.0 nonillion\n_ test_intword_large_number_rounding_carry[-999999999999999999999999999999999-%.1f--1.0 decillion] _\ntest_probe.py:20: in test_intword_large_number_rounding_carry\n    assert intword(value, format=fmt) == expected\nE   AssertionError: assert '-1000.0 nonillion' == '-1.0 decillion'\nE     \nE     - -1.0 decillion\n...\nng_carry[999999999999999999999999999999999-%.1f-1.0 decillion]\nFAILED test_probe.py::test_intword_large_number_rounding_carry[-999999999999999999999999999999999-%.1f--1.0 decillion]\nFAILED test_probe.py::test_intword_large_number_rounding_carry[999999900000000000000000000000000-%.3f-1.000 decillion]\nFAILED test_probe.py::test_intword_large_number_rounding_carry[9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999-%.1f-1.0 googol]\n4 failed, 4 passed",
+  "record": "8-c004498fc4d2125857de32b8ef06663b871d074172736229a503b3043387a297"
+}

@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_______________ test_intword_rounds_up_to_googol_from_decillion ________________\ntest_probe.py:5: in test_intword_rounds_up_to_googol_from_decillion\n    assert intword(10**100 - 1, \"%.0f\") == \"1 googol\"\nE   AssertionError: assert '999999999999...336 decillion' == '1 googol'\nE     \nE     - 1 googol\nE     + 9999999999999999827367757839185598317239782875580932278577147150336 decillion\n=========================== short test summary info ============================\nFAILED test_probe.py::test_intword_rounds_up_to_googol_from_decillion - Asser...\n1 failed",
+  "record": "8-339a70c1c7adde4bc17c1ae6fb60e23bc513f01a6aa35af002b5f953e444b080"
+}

@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 3,
+  "failed": 3,
+  "detail": "..FFF.                                                                   [100%]\n=================================== FAILURES ===================================\n_ test_show_envvar_help_and_missing_option_hint[envvar2-expected_envvars2-'--token' (env var: 'A', '', 'B')] _\ntest_probe.py:22: in test_show_envvar_help_and_missing_option_hint\n    assert option.get_help_extra(ctx).get(\"envvars\", ()) == expected_envvars\nE   AssertionError: assert ('A', 'B') == ('A', '', 'B')\nE     \nE     At index 1 diff: 'B' != ''\nE     Right contains one more item: 'B'\nE     Use -v to get more diff\n_ test_show_envvar_help_and_missing_option_hint[-expected_envvars3-'--token' (env var: '')] _\ntest_probe.py:22: in test_show_envvar_help_and_missing_option_hint\n    assert option.get_help_extra(ctx).get(\"envvars\", ()) \n...\ne more item: 'APP_TOKEN'\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED test_probe.py::test_show_envvar_help_and_missing_option_hint[envvar2-expected_envvars2-'--token' (env var: 'A', '', 'B')]\nFAILED test_probe.py::test_show_envvar_help_and_missing_option_hint[-expected_envvars3-'--token' (env var: '')]\nFAILED test_probe.py::test_show_envvar_help_and_missing_option_hint[envvar4-expected_envvars4-'--token']\n3 failed, 3 passed",
+  "record": "6-21db6474c7d1bd3f9caccecd4e9e301f8a08d6e6b8239ac765ecd4e884d533d2"
+}

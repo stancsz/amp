@@ -1,0 +1,30 @@
+{
+  "reference": [
+    "red",
+    "5-a85887c3aa1663c069b868fc829288f98c94920502c0f4947860c08235d6ef34"
+  ],
+  "repairAAAA": [
+    "red",
+    "5-134520679d3a1cf80f2b95102179ba063d38d43fadbfc69811cf3fc5a391c5fa"
+  ],
+  "repairAALA": [
+    "green",
+    "5-677fa01ea9e24f8cd660086c75635f88cc64353a52945c83ad2112aa1ef15e9b"
+  ],
+  "repairAALL": [
+    "green",
+    "5-bd699bd2b989ee8e6f3a6fd5d3644ae3bbecc1a92387e74512ae72238aeec7f8"
+  ],
+  "repairALLA": [
+    "red",
+    "5-7a2651b7b10b9882f59b5d4f73f23f8cba194725d87902ebeafc82a609f43f40"
+  ],
+  "repairLALA": [
+    "red",
+    "5-7469eaf87d8a68cf0602d30f32a0f907311297ccf33acb75ed9f897dffbc7215"
+  ],
+  "repairLLLL": [
+    "red",
+    "5-4a0732da0d513ff197eef5b18db4daa693ebae4d322e975f947648344d2836f8"
+  ]
+}

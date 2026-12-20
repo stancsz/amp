@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n________ test_interpose_handles_empty_and_preserves_iteration_behavior _________\ntest_probe.py:17: in test_interpose_handles_empty_and_preserves_iteration_behavior\n    assert consumed == [1]\nE   assert [] == [1]\nE     \nE     Right contains one more item: 1\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED test_probe.py::test_interpose_handles_empty_and_preserves_iteration_behavior\n1 failed",
+  "record": "1-3938434068c9e62ef62c7af612d72250086105e8b3674dab8348ad3f67daee71"
+}

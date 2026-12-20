@@ -1,0 +1,10 @@
+{
+  "input": "450777927a6bae7e32beb73e219807a6042b0006232d1abc53e6dd552f73c927",
+  "started": 1797753922.8373692,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "bd2de1f60815e82826438fd6f0676733",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "def _make_default_short_help(help: str, max_length: int = 45) -> str:\n    \"\"\"Return a condensed version of the help string.\"\"\"\n    paragraph_end = help.find(\"\\n\\n\")\n\n    if paragraph_end != -1:\n        help = help[:paragraph_end]\n\n    words = help.split()\n\n    if not words:\n        return \"\"\n\n    if words[0] == \"\\b\":\n        words = words[1:]\n\n    if not words:\n        return \"\"\n\n    total_length = 0\n    last_index = len(words) - 1\n\n    for i, word in enumerate(words):\n        total_length += len(word) + (i > 0)\n\n        if total_length > max_length:\n            break\n\n        if word.endswith(\".\") and (\n            i == last_index or not words[i + 1][0].islower()\n        ):\n            return \" \".join(words[: i + 1])\n\n        if total_length == max_length and i != last_index:\n            break\n    else:\n        return \" \".join(words)\n\n    suffix = \"...\"\n    end = i\n\n    while end > 0 and len(\" \".join(words[:end])) + len(suffix) > max_length:\n        end -= 1\n\n    return \" \".join(words[:end]) + suffix"
+}

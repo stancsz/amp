@@ -1,0 +1,8 @@
+{
+  "status": "green",
+  "rc": 0,
+  "passed": 1,
+  "failed": 0,
+  "detail": ".                                                                        [100%]\n1 passed, 49 deselected",
+  "record": "2-49ed7e5f7b553947fc4b16e26212e9afdd99b5280cb9ef05af4b835cb5d5f657"
+}

@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 1,
+  "failed": 1,
+  "detail": ".F                                                                       [100%]\n=================================== FAILURES ===================================\n_____________________________ test_interpose_empty _____________________________\ntoolz/tests/test_itertoolz.py:260: in test_interpose_empty\n    assert list(interpose(\"a\", [])) == []\n                ^^^^^^^^^^^^^^^^^^\ntoolz/itertoolz.py:527: in interpose\n    next(inposed)\nE   StopIteration\n=========================== short test summary info ============================\nFAILED toolz/tests/test_itertoolz.py::test_interpose_empty - StopIteration\n1 failed, 1 passed, 49 deselected",
+  "record": "1-5acbb2622ff3ee0bae0efbc5b0f22fde9a3528ca90a13b2b7f5e9e5173a3b6ec"
+}

@@ -1,0 +1,10 @@
+{
+  "input": "123c4a83a972df162bfb92aec7ca7c13e3628d51bb74008e02d035f25796f163",
+  "started": 1797753385.7119837,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "d92378d6630249966c7e98e396d72d26",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "1. Make width calculation safe for empty tables and account for data rows wider than headers.\n2. Distinguish absent headers from present but short headers; pad only the latter with None.\n3. Convert headers to text before measuring and centering, consistently applying maxlen.\n4. Handle empty width calculations and suppress both header and separator lines when headers are absent or disabled.\n5. Verify empty tables, None and numeric headers, padding, ordinary formatting, and truncation.\n\nHighest-risk assumption: Changing width calculation to accommodate wider data preserves existing table semantics. The supplied evidence does not establish how cached widths or ragged rows are managed elsewhere."
+}

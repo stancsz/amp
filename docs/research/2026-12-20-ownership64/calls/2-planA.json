@@ -1,0 +1,10 @@
+{
+  "input": "23ad5f9c2ff5ba5dc62d66164003bcb095ad64c3efdaab88f0fa29b2c242278a",
+  "started": 1797753385.7147682,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "55db87a9d8d0c1d2947fe96a055c13b4",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "1. Preserve lazy iteration, existing buffering, empty inputs, and complete final groups.\n2. Determine the actual padding boundary using sentinel identity, not equality.\n3. For sized inputs, compare the reported length modulo the partition size against that boundary.\n4. Raise LookupError before yielding a corrupted final group if they disagree.\n5. Preserve the TypeError fallback for unsized inputs.\n6. Test accurate lengths, overstated and understated lengths, zero remainders, unsized iterators, and streaming behavior.\n\nHighest-risk assumption: Sentinel identity reliably distinguishes padding from legitimate input elements. The supplied evidence does not establish that the sentinel cannot occur in the input."
+}

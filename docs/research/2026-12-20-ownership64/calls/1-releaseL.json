@@ -1,0 +1,10 @@
+{
+  "input": "b7a38703461913257c39e93064e5649017d8bbf08b8d4440dd51edee4672cd0b",
+  "started": 1797753759.7510972,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "6e4f66274618717e88dadf987ccbb1c4",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Y\n\nIt matches X\u2019s behavior: `next(inposed, None)` safely handles empty input, and the returned iterator remains lazy. Its example also documents the expected output. Z calls `next` without a default, so empty input raises `StopIteration`."
+}

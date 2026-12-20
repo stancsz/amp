@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 18,
+  "failed": 1,
+  "detail": "...............F...                                                      [100%]\n=================================== FAILURES ===================================\n_ test_naturalsize_rounding_across_unit_boundaries[non-numeric-format-preserves-output] _\ntest_probe.py:73: in test_naturalsize_rounding_across_unit_boundaries\n    assert naturalsize(value, **kwargs) == expected\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/humanize/filesize.py:104: in naturalsize\n    if exp < len(suffix) and abs(float(format % (abs_bytes / (base**exp)))) >= base:\n                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   ValueError: could not convert string to float: '1000.0!'\n=========================== short test summary info ============================\nFAILED test_probe.py::test_naturalsize_rounding_across_unit_boundaries[non-numeric-format-preserves-output]\n1 failed, 18 passed",
+  "record": "7-11db62f561c187bf59614e1d810639d3f2430e00998c40e974fb57ec1595b839"
+}

@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 7,
+  "failed": 1,
+  "detail": ".....F..                                                                 [100%]\n=================================== FAILURES ===================================\n_ test_intword_large_number_rounding_carry[9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999-%.1f-1.0 googol] _\ntest_probe.py:20: in test_intword_large_number_rounding_carry\n    assert intword(value, format=fmt) == expected\nE   AssertionError: assert '999999999999...6.0 decillion' == '1.0 googol'\nE     \nE     - 1.0 googol\nE     + 9999999999999999827367757839185598317239782875580932278577147150336.0 decillion\n=========================== short test summary info ============================\nFAILED test_probe.py::test_intword_large_number_rounding_carry[9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999-%.1f-1.0 googol]\n1 failed, 7 passed",
+  "record": "8-b468e3f37a611ec7198bf9602dcd4aed42ca8cb7a618c3ce86ec8de29bf64884"
+}

@@ -1,0 +1,10 @@
+{
+  "input": "10fbd1bd169f263b01a4fb5d22e14be18eb7360f75e42cb16e39114426679b91",
+  "started": 1797753410.9366121,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "ef2d3b44a41fe7bb19e3127f77705f2d",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "import pytest\n\nfrom toolz.itertoolz import no_pad, partition_all\n\n\n@pytest.mark.parametrize(\n    \"values, reported_length, should_raise\",\n    [\n        pytest.param(tuple(range(10)), 10, False, id=\"accurate\"),\n        pytest.param(tuple(range(10)), 11, True, id=\"overstated\"),\n        pytest.param(tuple(range(10)), 9, True, id=\"understated\"),\n        pytest.param(tuple(range(10)), 12, True, id=\"zero-remainder\"),\n        pytest.param(tuple(range(10)), None, False, id=\"unsized\"),\n        pytest.param((), 1, False, id=\"empty\"),\n        pytest.param(tuple(range(8)), 9, False, id=\"complete-final-group\"),\n        pytest.param((1, no_pad), 2, False, id=\"sentinel-as-data\"),\n        pytest.param((1, no_pad), None, False, id=\"unsized-sentinel-as-data\"),\n    ],\n)\ndef test_partition_all_validates_only_padded_final_group(\n    values, reported_length, should_raise\n):\n    consumed = []\n\n    def stream():\n        for value in values:\n            consumed.append(value)\n            yield value\n\n    class SizedStream:\n        def __iter__(self):\n            return stream()\n\n        def __len__(self):\n            return reported_length\n\n    source = stream() if reported_length is None else SizedStream()\n    groups = partition_all(4, source)\n    assert consumed == []\n\n    for start in range(0, len(values) - len(values) % 4, 4):\n        assert next(groups) == values[start:start + 4]\n        assert consumed == list(values[:start + 8])\n\n    if should_raise:\n        with pytest.raises(LookupError):\n            next(groups)\n    else:\n        if len(values) % 4:\n            assert next(groups) == values[-(len(values) % 4):]\n        with pytest.raises(StopIteration):\n            next(groups)\n\n    assert consumed == list(values)"
+}

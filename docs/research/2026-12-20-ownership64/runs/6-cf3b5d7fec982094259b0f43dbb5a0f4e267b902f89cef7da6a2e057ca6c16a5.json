@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 158,
+  "failed": 5,
+  "detail": "........................................................................ [ 44%]\nFF.FF......F............................................................ [ 88%]\n...................                                                      [100%]\n=================================== FAILURES ===================================\n____________ test_show_envvar_empty[None-  --units TEXT\\n-envvar1] _____________\ntests/test_options.py:892: in test_show_envvar_empty\n    assert expected in result.output\nE   AssertionError: assert '  --units TEXT\\n' in 'Usage: cli [OPTIONS]\\n\\nOptions:\\n  --units TEXT  [env var: ]\\n  --help        Show this message and exit.\\n'\nE    +  where 'Usage: cli [OPTIONS]\\n\\nOptions:\\n  --units TEXT  [env var: ]\\n  --help        Show this message and exit.\\n' = <Result okay>.output\n\n...\n==\nFAILED tests/test_options.py::test_show_envvar_empty[None-  --units TEXT\\n-envvar1]\nFAILED tests/test_options.py::test_show_envvar_empty[None-  --units TEXT\\n-]\nFAILED tests/test_options.py::test_show_envvar_empty[WEATHER-  --units TEXT  [env var: WEATHER_UNITS]\\n-envvar1]\nFAILED tests/test_options.py::test_show_envvar_empty[WEATHER-  --units TEXT  [env var: WEATHER_UNITS]\\n-]\nFAILED tests/test_options.py::test_missing_envvar_sequence[-'--units'] - asse...\n5 failed, 158 passed, 513 deselected",
+  "record": "6-cf3b5d7fec982094259b0f43dbb5a0f4e267b902f89cef7da6a2e057ca6c16a5"
+}

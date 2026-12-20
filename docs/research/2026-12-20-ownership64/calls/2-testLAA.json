@@ -1,0 +1,10 @@
+{
+  "input": "8cc54d44a89b3659f0d63f84765d538eb089803e5ab547695e769c15caa8fd1d",
+  "started": 1797753591.7741232,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "17ffadf36ca3bab0f78f66d932b26555",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "import pytest\n\nfrom toolz.itertoolz import partition_all\n\n\n@pytest.mark.parametrize(\"reported_length\", [8, 9, 11])\ndef test_partition_all_rejects_inconsistent_padded_group_length(reported_length):\n    class LyingSequence:\n        def __iter__(self):\n            return iter(range(10))\n\n        def __len__(self):\n            return reported_length\n\n    groups = partition_all(4, LyingSequence())\n\n    assert next(groups) == (0, 1, 2, 3)\n    assert next(groups) == (4, 5, 6, 7)\n\n    with pytest.raises(LookupError):\n        next(groups)"
+}

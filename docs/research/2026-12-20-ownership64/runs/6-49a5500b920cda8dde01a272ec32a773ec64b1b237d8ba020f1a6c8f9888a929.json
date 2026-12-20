@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n__________________ test_show_envvar_normalizes_hints_and_help __________________\ntest_probe.py:20: in test_show_envvar_normalizes_hints_and_help\n    assert sequence.get_error_hint(None).endswith(\"(env var: 'FOO', 'BAR')\")\nE   assert False\nE    +  where False = <built-in method endswith of str object at ADDR>(\"(env var: 'FOO', 'BAR')\")\nE    +    where <built-in method endswith of str object at ADDR> = \"'--foo' (env var: '['FOO', '', 'BAR']')\".endswith\nE    +      where \"'--foo' (env var: '['FOO', '', 'BAR']')\" = get_error_hint(None)\nE    +        where get_error_hint = <Option foo>.get_error_hint\n=========================== short test summary info ============================\nFAILED test_probe.py::test_show_envvar_normalizes_hints_and_help - assert False\n1 failed",
+  "record": "6-49a5500b920cda8dde01a272ec32a773ec64b1b237d8ba020f1a6c8f9888a929"
+}

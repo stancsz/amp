@@ -1,0 +1,10 @@
+{
+  "input": "f99a5c2e108c99fb71813ddcfc1d16a881846295d71b526ed155207f9e6a845c",
+  "started": 1797753713.813483,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "0076d8e9d97d1d1bbac2b488c150b550",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "from click.utils import _make_default_short_help\n\n\ndef test_make_default_short_help_abbreviation_followed_by_lowercase():\n    help_text = \"\\b\\nUse\\t e.g.  red\\nblue. Next sentence.\\n\\nAnother paragraph.\"\n\n    assert _make_default_short_help(help_text) == \"Use e.g. red blue.\"\n    assert _make_default_short_help(help_text, max_length=18) == \"Use e.g. red blue.\"\n    assert _make_default_short_help(help_text, max_length=17) == \"Use e.g. red...\"\n    assert _make_default_short_help(help_text, max_length=15) == \"Use e.g. red...\"\n\n    assert _make_default_short_help(\"Use e.g. red\\n\\nMore details.\") == \"Use e.g. red\"\n    assert _make_default_short_help(\"Done. Next sentence.\") == \"Done.\"\n    assert _make_default_short_help(\"Use e.g. red\", max_length=12) == \"Use e.g. red\"\n    assert _make_default_short_help(\" \\t\\n \") == \"\"\n\n    for limit in range(4):\n        result = _make_default_short_help(help_text, max_length=limit)\n        assert len(result) <= limit\n        assert result == \".\" * len(result)"
+}

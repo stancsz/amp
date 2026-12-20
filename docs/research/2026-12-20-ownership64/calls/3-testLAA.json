@@ -1,0 +1,10 @@
+{
+  "input": "467d03f3a0709f3462e4ca201e765535588187c8bd8ec8e9e3244398956ba0ed",
+  "started": 1797753584.9159257,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "ce16e024d5c96c1aad8da08c582c3b2c",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "from boltons.tableutils import Table, to_text\n\n\ndef test_table_to_text_empty_and_incomplete_headers():\n    def make_table(rows, headers):\n        table = Table.__new__(Table)\n        table._data = rows\n        table.headers = headers\n        table._set_width(reset=True)\n        return table\n\n    empty = make_table([], [])\n    assert empty._width == 0\n    assert empty.to_text() == \"\"\n    assert empty.to_text(with_headers=False) == \"\"\n\n    for headers in (None, []):\n        table = make_table([[\"a\", \"bb\"], [\"ccc\", \"d\"]], headers)\n        assert table._width == 2\n        assert table.to_text() == \" a  | bb\\nccc | d \"\n        assert table.to_text(with_headers=False) == \" a  | bb\\nccc | d \"\n\n    headers = [42, None]\n    table = make_table([[\"ab\", \"wxyz\", \"1234\"]], headers)\n    assert table._width == 3\n    assert table.to_text() == (\n        \"42 | None | None\\n\"\n        \"---|------|-----\\n\"\n        \"ab | wxyz | 1234\"\n    )\n    assert table.to_text(with_headers=False) == \"ab | wxyz | 1234\"\n    assert table.headers == [42, None]\n\n    header_only = make_table([], [42, None])\n    assert header_only._width == 2\n    assert header_only.to_text() == \"42 | None\\n---|-----\"\n    assert header_only.to_text(with_headers=False) == \"\"\n\n    normal = make_table([[\"abc\", \"xy\"]], [\"A\", \"B\"])\n    assert normal.to_text() == \" A  | B \\n----|---\\nabc | xy\"\n\n    limited = make_table([[\"abcdefgh\"]], [\"ABCDEFGH\"])\n    header = to_text(\"ABCDEFGH\", maxlen=5)\n    cell = to_text(\"abcdefgh\", maxlen=5)\n    width = max(len(header), len(cell))\n    assert limited.to_text(maxlen=5) == \"\\n\".join(\n        [header.center(width), \"-\" * width, cell.center(width)]\n    )\n    assert limited.to_text(with_headers=False, maxlen=5) == cell"
+}

@@ -1,0 +1,10 @@
+{
+  "input": "ae7d111e84e3ab70fd39c1a6506f4a37ee8f89e03c37cc3dc5496f9f981bfe4b",
+  "started": 1797753670.9306543,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "e2dcbf811352ab70a3f84886ea9d0510",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "from toolz.itertoolz import interpose\n\n\ndef test_interpose_handles_empty_and_preserves_iteration_behavior():\n    assert list(interpose(\"-\", [])) == []\n    assert list(interpose(\"-\", [1])) == [1]\n    assert list(interpose(\"-\", [1, 2, 3])) == [1, \"-\", 2, \"-\", 3]\n\n    consumed = []\n\n    def values():\n        for value in (1, 2, 3):\n            consumed.append(value)\n            yield value\n\n    result = interpose(\"-\", values())\n    assert consumed == [1]\n    assert list(result) == [1, \"-\", 2, \"-\", 3]\n    assert consumed == [1, 2, 3]"
+}

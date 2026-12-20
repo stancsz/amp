@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n______________________________ test_partition_all ______________________________\ntoolz/tests/test_itertoolz.py:368: in test_partition_all\n    assert raises(LookupError, lambda: list(partition_all(5, too_long_list)))\nE   assert False\nE    +  where False = raises(LookupError, <function test_partition_all.<locals>.<lambda> at ADDR>)\n=========================== short test summary info ============================\nFAILED toolz/tests/test_itertoolz.py::test_partition_all - assert False\n1 failed, 49 deselected",
+  "record": "2-a6b5ead6d45e4be84fa01f7ab7c916e30c4aea2faf4516e138cfe8bb8c87f75f"
+}

@@ -1,0 +1,10 @@
+{
+  "input": "814d74319a6e0eea2e70cfecb09154d1db50692706de50790dfb60e1cf0d26de",
+  "started": 1797753422.6511083,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "00c6eaec2cb71162edc9d48bf77a88a8",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Keep first-paragraph extraction, whitespace splitting, empty-input handling, and leading no-rewrap marker removal unchanged.\n\nUse one-word lookahead: treat a trailing period as a sentence boundary unless the next word starts with a lowercase character. This minimal heuristic may merge genuine sentences beginning with lowercase words.\n\nCount words and intervening spaces. Check overflow before sentence boundaries. Return a fitting sentence without ellipsis, including at the exact limit. Return complete text unchanged if it fits.\n\nWhen truncation is necessary, retain the longest whole-word prefix that fits with \u201c...\u201d. For limits below three, return only as many dots as fit.\n\nTest abbreviations followed by lowercase words, genuine sentence endings, paragraph boundaries, marker-only input, whitespace normalization, exact-fit and overflow cases, oversized first words, and limits zero through three."
+}

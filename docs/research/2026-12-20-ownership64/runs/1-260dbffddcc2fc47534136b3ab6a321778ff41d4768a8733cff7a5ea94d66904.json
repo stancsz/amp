@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_______________ test_interpose_empty_and_lazy_single_pass_input ________________\ntest_probe.py:5: in test_interpose_empty_and_lazy_single_pass_input\n    assert list(interpose(\",\", iter(()))) == []\n                ^^^^^^^^^^^^^^^^^^^^^^^^\ntoolz/itertoolz.py:527: in interpose\n    next(inposed)\nE   StopIteration\n=========================== short test summary info ============================\nFAILED test_probe.py::test_interpose_empty_and_lazy_single_pass_input - StopI...\n1 failed",
+  "record": "1-260dbffddcc2fc47534136b3ab6a321778ff41d4768a8733cff7a5ea94d66904"
+}

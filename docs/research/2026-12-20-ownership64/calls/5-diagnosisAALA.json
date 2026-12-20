@@ -1,0 +1,10 @@
+{
+  "input": "b414440bd4ebb7d49629f034e13ea69f7eef529fe990d50b67f05a7e3a440e1b",
+  "started": 1797753523.3913429,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "684f75a52ddf989cc4134b4093795169",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Diagnosis: The implementation incorrectly reserves and inserts a space before the ellipsis, shortening valid prefixes and changing expected output. Failures also indicate incompatible handling of narrow and negative widths.\n\nChanged method: Preserve preprocessing and lowercase lookahead. Count spaces only between words. On overflow, retain the longest whole-word prefix fitting the suffix budget and append the ellipsis directly, without a separator. Preserve exact-fit sentence returns and complete-text returns. Check expected narrow and negative width behavior before changing those cases; the report omits their assertion details.\n\nPreservation check: Rerun all 36 cases, with and without the no-rewrap marker. Verify abbreviation handling, genuine sentence endings, paragraph boundaries, whitespace normalization, exact limits, overflow, and suffix formatting, including `123 567...` and `123...`."
+}

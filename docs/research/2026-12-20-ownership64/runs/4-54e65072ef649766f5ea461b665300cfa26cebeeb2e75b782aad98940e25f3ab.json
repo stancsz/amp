@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n______________ test_pearson_type_handles_zero_c0_without_dividing ______________\ntest_probe.py:12: in test_pearson_type_handles_zero_c0_without_dividing\n    assert Stats._calc_pearson_type(Moments()) == 1\n           ^^^^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: type object 'Stats' has no attribute '_calc_pearson_type'\n=========================== short test summary info ============================\nFAILED test_probe.py::test_pearson_type_handles_zero_c0_without_dividing - At...\n1 failed",
+  "record": "4-54e65072ef649766f5ea461b665300cfa26cebeeb2e75b782aad98940e25f3ab"
+}

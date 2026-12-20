@@ -1,0 +1,10 @@
+{
+  "input": "53d30a8f17ffaad116637247568424d3ff945e3d32c152ba770b03fe28a97d9a",
+  "started": 1797753863.4625466,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "8a97c421abba64eda77d5256bffe3aa9",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Diagnosis: The implementation exceeded the permitted change scope by introducing `_normalize_envvars`. The report expects changes only to `Option.get_error_hint` and `Option.get_help_extra`.\n\nChanged method: Inline normalization within both permitted methods, retaining the `show_envvar` gate. Preserve name order, discard empty names, and quote each name separately in hints. Apply eligible automatic-prefix fallback only in help when no explicit names remain. Do not introduce another method.\n\nPreservation check: Confirm the diff modifies only the two expected methods. Verify unchanged superclass hints, unrelated help metadata, default formatting, and resilient-parsing restoration. Test single names, sequences, empty values, disabled visibility, exact quoting, and eligible and ineligible automatic fallback."
+}

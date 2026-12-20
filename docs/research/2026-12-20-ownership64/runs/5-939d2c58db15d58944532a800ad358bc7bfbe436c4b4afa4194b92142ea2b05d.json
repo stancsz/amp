@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_________ test_abbreviation_before_lowercase_word_is_not_sentence_end __________\ntest_probe.py:5: in test_abbreviation_before_lowercase_word_is_not_sentence_end\n    assert (\nE   AssertionError: assert 'Use e.g.' == 'Use e.g. thi... description.'\nE     \nE     - Use e.g. this example for the description.\nE     + Use e.g.\n=========================== short test summary info ============================\nFAILED test_probe.py::test_abbreviation_before_lowercase_word_is_not_sentence_end\n1 failed",
+  "record": "5-939d2c58db15d58944532a800ad358bc7bfbe436c4b4afa4194b92142ea2b05d"
+}

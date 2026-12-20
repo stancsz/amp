@@ -1,0 +1,10 @@
+{
+  "input": "b414440bd4ebb7d49629f034e13ea69f7eef529fe990d50b67f05a7e3a440e1b",
+  "started": 1797753776.5735695,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "d4d903a1cef8c49bf7c47a29d9561db6",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "The main regression is in truncation formatting: the implementation reserves a space before the ellipsis and inserts one in the result. The expected output appends `...` directly to the retained prefix, so this both loses words that should fit (`123 567...`) and produces the wrong form (`123 ...` instead of `123...`).\n\nChange the truncation step to find the longest whole-word prefix whose joined text plus `...` fits, then append the ellipsis without a space. Keep the existing preprocessing and sentence-boundary logic; ensure short limits still never exceed `max_length`.\n\nPreserve behavior with tests for exact-fit and overflow truncation, abbreviation and sentence boundaries, paragraph and marker handling, and limits below the ellipsis length."
+}

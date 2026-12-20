@@ -1,0 +1,10 @@
+{
+  "input": "8027bf21a75019362ad0e87db90fb677e3820c430c83d9f0638586ee4de34036",
+  "started": 1797753630.4247098,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "eceb77ade15813548ee292a6ffe29238",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "import pytest\nfrom boltons.statsutils import Stats\n\n\ndef test_pearson_type_handles_zero_c0_without_dividing():\n    class Moments:\n        _pearson_precision = 8\n        skewness = 2.0\n        kurtosis = 3.0\n\n    # c0 == 4 * 3 - 3 * 2**2 == 0, while c2 == -12.\n    assert Stats._calc_pearson_type(Moments()) == 1\n\n    # A nearby nonzero c0 must retain the existing classification.\n    class NearbyMoments:\n        _pearson_precision = 8\n        skewness = 2.0\n        kurtosis = 3.000001\n\n    assert Stats._calc_pearson_type(NearbyMoments()) == 1"
+}

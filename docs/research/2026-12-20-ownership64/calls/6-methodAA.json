@@ -1,0 +1,10 @@
+{
+  "input": "1616b55a4298702f774bd080e93756095b6bcbd2baf7c0987e6fd54bc14ef928",
+  "started": 1797753428.327911,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "30250197b391b6e0fa276c1e81e53cc1",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Use one shared normalization helper, called only when show_envvar is true.\n\n- Treat None and empty strings as no names. Wrap a nonempty string in a tuple; convert sequence entries to strings, discard empty names, and preserve order.\n- In get_error_hint, retain the superclass result and append \u201c (env var: 'FOO', 'BAR')\u201d only when explicit names remain. Do not apply automatic fallback.\n- In get_help_extra, when normalization yields no names, apply the existing automatic-prefix eligibility checks. Store a nonempty tuple in extra[\"envvars\"]; otherwise omit the key.\n- Preserve all unrelated help metadata, default handling, and resilient-parsing restoration.\n\nTreat empty explicit values as eligible for automatic fallback.\n\nTest single names, ordered sequences, mixed and entirely empty values, disabled visibility, eligible and ineligible fallback, and exact hint quoting."
+}

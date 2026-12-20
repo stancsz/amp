@@ -1,0 +1,10 @@
+{
+  "input": "d0c0f8b39d6fe76222d0428c083a674c47252e8f959a15dbfff1982debfe886d",
+  "started": 1797753731.737754,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "ff81318c342f584b5e079c499195bf17",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "def _make_default_short_help(help: str, max_length: int = 45) -> str:\n    \"\"\"Return a condensed version of the first paragraph of help.\"\"\"\n    paragraph_end = help.find(\"\\n\\n\")\n\n    if paragraph_end != -1:\n        help = help[:paragraph_end]\n\n    words = help.split()\n\n    if not words:\n        return \"\"\n\n    if words[0] == \"\\b\":\n        words = words[1:]\n\n    if not words:\n        return \"\"\n\n    for i, word in enumerate(words):\n        length = len(\" \".join(words[: i + 1]))\n\n        if length > max_length:\n            break\n\n        followed_by_lowercase = (\n            i + 1 < len(words)\n            and words[i + 1]\n            and words[i + 1][0].islower()\n        )\n\n        if word.endswith(\".\") and not followed_by_lowercase:\n            return \" \".join(words[: i + 1])\n\n    full_text = \" \".join(words)\n\n    if len(full_text) <= max_length:\n        return full_text\n\n    best = \"\"\n\n    for i in range(len(words)):\n        candidate = \" \".join(words[: i + 1])\n\n        if len(candidate) + len(\"...\") > max_length:\n            break\n\n        best = candidate\n\n    return f\"{best}...\""
+}

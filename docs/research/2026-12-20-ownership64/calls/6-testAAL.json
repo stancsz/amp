@@ -1,0 +1,10 @@
+{
+  "input": "e89c1e7a55231cbc46796531b42d0db258901da1e053d463f51ec9e5bcc75c20",
+  "started": 1797753718.6922345,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "3d163bb0ee5ecd10cb1c7224b1e57a9a",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "import click\n\n\ndef test_show_envvar_normalizes_hints_and_help():\n    def option(envvar=None, *, show_envvar=True):\n        return click.Option(\n            [\"--foo\"],\n            envvar=envvar,\n            show_envvar=show_envvar,\n            allow_from_autoenv=True,\n        )\n\n    ctx = click.Context(click.Command(\"cmd\"), auto_envvar_prefix=\"APP\")\n\n    single = option(\"FOO\")\n    assert single.get_error_hint(None).endswith(\"(env var: 'FOO')\")\n    assert single.get_help_extra(ctx)[\"envvars\"] == (\"FOO\",)\n\n    sequence = option([\"FOO\", \"\", \"BAR\"])\n    assert sequence.get_error_hint(None).endswith(\"(env var: 'FOO', 'BAR')\")\n    assert sequence.get_help_extra(ctx)[\"envvars\"] == (\"FOO\", \"BAR\")\n\n    empty = option([\"\", \"\"])\n    baseline = option()\n    assert empty.get_error_hint(None) == baseline.get_error_hint(None)\n    assert empty.get_help_extra(ctx)[\"envvars\"] == (\"APP_FOO\",)\n\n    disabled = option(\"FOO\", show_envvar=False)\n    assert disabled.get_error_hint(None) == baseline.get_error_hint(None)\n    assert \"envvars\" not in disabled.get_help_extra(ctx)\n\n    ineligible_ctx = click.Context(click.Command(\"cmd\"))\n    assert \"envvars\" not in option(\"\").get_help_extra(ineligible_ctx)"
+}

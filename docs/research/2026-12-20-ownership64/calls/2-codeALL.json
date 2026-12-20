@@ -1,0 +1,10 @@
+{
+  "input": "f3175c6329513014040298400551b31ec3fd19a71bcb59ff6e1649b6e661e8a1",
+  "started": 1797753623.4262092,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "60f05f080e7adbe776cda6ae31e8fbf2",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "def partition_all(n, seq):\n    \"\"\"Partition a sequence into tuples of length at most n.\"\"\"\n    args = [iter(seq)] * n\n    it = zip_longest(*args, fillvalue=no_pad)\n    try:\n        prev = next(it)\n    except StopIteration:\n        return\n\n    for item in it:\n        yield prev\n        prev = item\n\n    if prev[-1] is no_pad:\n        # Find the padding boundary using identity, not equality.\n        lo, hi = 0, n\n        while lo < hi:\n            mid = (lo + hi) // 2\n            if prev[mid] is no_pad:\n                hi = mid\n            else:\n                lo = mid + 1\n\n        boundary = lo\n        try:\n            expected = len(seq) % n\n        except TypeError:\n            yield prev[:boundary]\n        else:\n            if expected != boundary:\n                raise LookupError(\"Sequence length does not match its contents\")\n            yield prev[:boundary]\n    else:\n        yield prev"
+}

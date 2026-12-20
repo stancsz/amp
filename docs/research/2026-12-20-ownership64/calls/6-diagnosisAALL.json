@@ -1,0 +1,10 @@
+{
+  "input": "1ed785580f4e7c8cdd91e0c86d62ac10c99c68419653baf42bd3cb4768a4c07a",
+  "started": 1797753739.6852489,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "2941d1a5afae3bb1351599e12d55306c",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Change only `Option.get_error_hint` and `Option.get_help_extra`. In each, normalize a string to one name or a sequence to ordered string names, dropping empty values. Keep the `show_envvar` gate. Format each hint name separately in quotes and omit the hint suffix if none remain. In help, use automatic-prefix fallback when no names remain and the existing eligibility checks pass; omit `envvars` otherwise. Preserve the existing default handling, resilient-parsing restoration, and unrelated help metadata.\n\nCheck single strings, ordered sequences, empty and mixed-empty values, disabled visibility, eligible and ineligible fallback, exact per-name hint quoting, and preservation of other help metadata."
+}

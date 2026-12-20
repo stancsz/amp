@@ -1,0 +1,10 @@
+{
+  "input": "c42f462e423c3e22dda22c7d75de29f36077330a9c64cdb833f5b6d223f37042",
+  "started": 1797753391.8366547,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "0eba62350bbd95dbb21ab0e218144cf7",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Use an exact-zero check for c0 immediately after the existing symmetric and Gamma branches, before computing k.\n\nAlgorithm:\n- If c0 == 0, return 1 (Type I) when c2 < 0; otherwise return 6 (Type VI).\n- For nonzero c0, retain the existing k calculation and classification logic unchanged.\n\nPreservation constraints:\n- Keep all coefficient calculations and configured precision unchanged.\n- Preserve symmetric and Gamma branch precedence.\n- Do not round c0 or introduce a tolerance; either could reclassify valid nonzero-denominator cases.\n- Preserve all existing return values and fallback behavior.\n\nTests:\n- Exact zero c0 with negative and positive c2.\n- Symmetric and Gamma precedence.\n- Near-zero but nonzero coefficients.\n- Regression coverage for existing classifications and configured precision."
+}

@@ -1,0 +1,10 @@
+{
+  "input": "cca4643683641b4c1fffa8e039418729e16a48d6158b743863a968734587615b",
+  "started": 1797753399.8107548,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "4136b1175dfa772b569ceb223e2e03ea",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "def partition_all(n, seq):\n    \"\"\"Partition a sequence into tuples of at most n elements.\"\"\"\n    from itertools import zip_longest\n\n    no_pad = object()\n    args = [iter(seq)] * n\n    it = zip_longest(*args, fillvalue=no_pad)\n    try:\n        prev = next(it)\n    except StopIteration:\n        return\n\n    for item in it:\n        yield prev\n        prev = item\n\n    if prev[-1] is no_pad:\n        lo, hi = 0, n\n        while lo < hi:\n            mid = (lo + hi) // 2\n            if prev[mid] is no_pad:\n                hi = mid\n            else:\n                lo = mid + 1\n\n        try:\n            length = len(seq)\n        except TypeError:\n            pass\n        else:\n            if length % n != lo:\n                raise LookupError(\"sequence length does not match its contents\")\n\n        yield prev[:lo]\n    else:\n        yield prev"
+}

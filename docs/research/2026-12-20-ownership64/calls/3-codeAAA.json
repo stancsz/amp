@@ -1,0 +1,10 @@
+{
+  "input": "f37291abe32826a46043fb7432cc5cd13138ba237f4786f2f8fa49e3ee22afc7",
+  "started": 1797753752.0778203,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "f8e7f432ca4578dd5d39cc623e432c3e",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "def _set_width(self, reset=False):\n    if reset:\n        self._width = 0\n    if self._width:\n        return\n    self._width = max(len(self.headers) if self.headers else 0,\n                      max((len(row) for row in self._data), default=0))\n\n\ndef to_text(self, with_headers=True, maxlen=None):\n    \"\"\"Get the Table's textual representation for non-recursive data.\"\"\"\n    lines = []\n    widths = []\n    headers = []\n    if with_headers and self.headers:\n        headers = list(self.headers)\n        headers.extend([None] * (self._width - len(headers)))\n        headers = [to_text(header, maxlen=maxlen) for header in headers]\n\n    text_data = [[to_text(cell, maxlen=maxlen) for cell in row]\n                 for row in self._data]\n    for idx in range(self._width):\n        cur_widths = [len(row[idx]) for row in text_data if idx < len(row)]\n        if headers:\n            cur_widths.append(len(headers[idx]))\n        widths.append(max(cur_widths, default=0))\n\n    if headers:\n        lines.append(' | '.join(h.center(widths[i])\n                                for i, h in enumerate(headers)))\n        lines.append('-|-'.join('-' * w for w in widths))\n    for row in text_data:\n        lines.append(' | '.join(cell.center(widths[j])\n                                for j, cell in enumerate(row)))\n    return '\\n'.join(lines)"
+}

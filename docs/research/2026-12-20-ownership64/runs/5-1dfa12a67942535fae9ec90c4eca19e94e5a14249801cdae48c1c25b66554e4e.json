@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 8,
+  "failed": 4,
+  "detail": "F........FFF                                                             [100%]\n=================================== FAILURES ===================================\n_ test_make_default_short_help_regressions[Use e.g. value now.-45-Use e.g. value now.] _\ntest_probe.py:23: in test_make_default_short_help_regressions\n    assert _make_default_short_help(help_text, max_length) == expected\nE   AssertionError: assert 'Use e.g.' == 'Use e.g. value now.'\nE     \nE     - Use e.g. value now.\nE     + Use e.g.\n__________ test_make_default_short_help_regressions[alpha beta-2-..] ___________\ntest_probe.py:23: in test_make_default_short_help_regressions\n    assert _make_default_short_help(help_text, max_length) == expected\nE   AssertionError: assert '...' == '..'\nE     \nE     - ..\nE     + ...\nE     ?   +\n_____\n...\n   AssertionError: assert '...' == ''\nE     \nE     + ...\n=========================== short test summary info ============================\nFAILED test_probe.py::test_make_default_short_help_regressions[Use e.g. value now.-45-Use e.g. value now.]\nFAILED test_probe.py::test_make_default_short_help_regressions[alpha beta-2-..]\nFAILED test_probe.py::test_make_default_short_help_regressions[alpha beta-1-.]\nFAILED test_probe.py::test_make_default_short_help_regressions[alpha beta-0-]\n4 failed, 8 passed",
+  "record": "5-1dfa12a67942535fae9ec90c4eca19e94e5a14249801cdae48c1c25b66554e4e"
+}

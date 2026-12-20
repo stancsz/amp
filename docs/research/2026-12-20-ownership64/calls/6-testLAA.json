@@ -1,0 +1,10 @@
+{
+  "input": "f3ab3a498d91e667e2727629eefae01f2ffd645fb6bc043708fb6c3782418088",
+  "started": 1797753913.419225,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "3ba0b3a1212155bd109a566d7486d5ed",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "import pytest\nfrom click.core import Command, Context, Option\n\n\n@pytest.mark.parametrize(\n    (\"envvar\", \"expected_envvars\", \"expected_hint\"),\n    [\n        (\"A\", (\"A\",), \"'--token' (env var: 'A')\"),\n        ([\"A\", \"B\"], (\"A\", \"B\"), \"'--token' (env var: 'A', 'B')\"),\n        ((\"A\", \"\", \"B\"), (\"A\", \"\", \"B\"), \"'--token' (env var: 'A', '', 'B')\"),\n        (\"\", (\"\",), \"'--token' (env var: '')\"),\n        ([], (), \"'--token'\"),\n        (None, (\"APP_TOKEN\",), \"'--token'\"),\n    ],\n)\ndef test_show_envvar_help_and_missing_option_hint(\n    envvar, expected_envvars, expected_hint\n):\n    option = Option([\"--token\"], required=True, show_envvar=True, envvar=envvar)\n    ctx = Context(Command(\"cli\", params=[option]), auto_envvar_prefix=\"APP\")\n\n    assert option.get_help_extra(ctx).get(\"envvars\", ()) == expected_envvars\n    assert option.get_error_hint(ctx) == expected_hint\n    assert option.get_error_hint(None) == expected_hint"
+}

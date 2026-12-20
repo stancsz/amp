@@ -1,0 +1,10 @@
+{
+  "input": "cca4643683641b4c1fffa8e039418729e16a48d6158b743863a968734587615b",
+  "started": 1797753556.4364424,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "d6f63026c55de2a045258d84cb1cc288",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "def partition_all(n, seq):\n    \"\"\"Partition all elements of sequence into tuples of length at most n.\n\n    The final tuple may be shorter to accommodate extra elements.\n    \"\"\"\n    no_pad = object()\n    args = [iter(seq)] * n\n    it = zip_longest(*args, fillvalue=no_pad)\n    try:\n        prev = next(it)\n    except StopIteration:\n        return\n    for item in it:\n        yield prev\n        prev = item\n    if prev[-1] is no_pad:\n        lo, hi = 0, n\n        while lo < hi:\n            mid = (lo + hi) // 2\n            if prev[mid] is no_pad:\n                hi = mid\n            else:\n                lo = mid + 1\n        try:\n            length = len(seq)\n        except TypeError:\n            pass\n        else:\n            if length % n != lo:\n                raise LookupError(\n                    \"Reported sequence length is inconsistent with the final partition\"\n                )\n        yield prev[:lo]\n    else:\n        yield prev"
+}

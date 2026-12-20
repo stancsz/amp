@@ -1,0 +1,10 @@
+{
+  "input": "a1862075c4aa835ec34560671a2ed568b73a0f50b8d757b48498a17f9d040a0f",
+  "started": 1797753875.406126,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "cdd77ad9dc215bd68bf8d80c2c25fc33",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Z\n\nZ consistently normalizes environment variable names for both help and missing-option hints, filters empty strings and None entries, quotes each name separately, and supports automatic prefix fallback when no usable names remain. Its shared instance helper keeps the behavior centralized and maintainable. X is close but converts None sequence entries into the literal name \"None\", potentially preventing fallback. Y incorrectly quotes entire sequences and retains empty values."
+}

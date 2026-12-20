@@ -1,0 +1,10 @@
+{
+  "input": "a6a60150792bc4897466289d7c7a3fc4bbd466e87879fc76f420b1be20a9a0e5",
+  "started": 1797753696.8412216,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "165b4b6245eee3fd2bba71ff796179f7",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "In `_set_width`, retain the existing header-derived width when headers are present; otherwise use the maximum row length, defaulting to `0` when there are no rows.\n\nIn `to_text`, normalize present headers to the table width by padding with `None`, then convert each header with the existing `to_text(..., maxlen=maxlen)` path before measuring or centering it. Compute column widths from available data and, when headers are requested and present, the normalized header text. If there are no columns, return an empty string. Emit header and separator lines only when headers are present; otherwise render data rows alone.\n\nPreserve existing cell conversion, alignment, separators, `with_headers` behavior, and `maxlen` handling."
+}

@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_______ test_make_default_short_help_abbreviation_followed_by_lowercase ________\ntest_probe.py:7: in test_make_default_short_help_abbreviation_followed_by_lowercase\n    assert _make_default_short_help(help_text) == \"Use e.g. red blue.\"\nE   AssertionError: assert 'Use e.g.' == 'Use e.g. red blue.'\nE     \nE     - Use e.g. red blue.\nE     + Use e.g.\n=========================== short test summary info ============================\nFAILED test_probe.py::test_make_default_short_help_abbreviation_followed_by_lowercase\n1 failed",
+  "record": "5-a7e4dc7a63558591287fff438bf56e5d41e32b0d49a3b292e17366c9508371b1"
+}

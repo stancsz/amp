@@ -1,0 +1,10 @@
+{
+  "input": "da9f2026f4004d296d87d951be0ea00ead9ab5732619950177a42a16efee015b",
+  "started": 1797753556.431332,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "a51660c495e39a50ef846110504a06c4",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "1. Preserve the existing coefficient calculations and precision-based classification checks.\n2. Before computing \\(k\\), handle the case where \\(c0\\) is zero at the configured precision, avoiding division by zero.\n3. For that case, return Type I when \\(c2 < 0\\); otherwise return Type VI.\n4. Leave all other classification branches and outcomes unchanged.\n\nHighest-risk assumption: \u201czero \\(c0\\)\u201d means zero under the existing precision policy (rather than exact zero), and the limiting-type rule applies to that same near-zero condition."
+}

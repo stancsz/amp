@@ -1,0 +1,10 @@
+{
+  "input": "70c286dfa81a45bc30878fb1fc80fe95f90c8e0f0b02398c7b05855ddc07e582",
+  "started": 1797753681.0302536,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "d43e60617cb560af7ded13f431b602f6",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "from boltons.statsutils import Stats\n\n\ndef test_pearson_type_with_zero_c0_uses_type_i_limit():\n    class FixedStats(Stats):\n        @property\n        def skewness(self):\n            return (4.0 / 3.0) ** 0.5\n\n        @property\n        def kurtosis(self):\n            return 1.0\n\n        @property\n        def _pearson_precision(self):\n            return 12\n\n    stats = object.__new__(FixedStats)\n\n    assert stats._calc_pearson_type() == 1"
+}

@@ -1,0 +1,10 @@
+{
+  "input": "3e995f280826b427bae7670928730a8c25489c0ce42fc244e4d44fe73c9abe2f",
+  "started": 1797753725.753149,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "38424c8e375637a75ce48dd6e6042864",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Diagnosis: All four failures stem from returning an empty string when max_length is below three, including negative widths. Existing tests require \"...\" instead, both with and without the no-rewrap marker. This exposes a conflict between strict length enforcement and backward compatibility.\n\nChanged method: Restore the legacy ellipsis-only fallback when truncation is necessary and the suffix cannot fit. Treat this as an explicit exception to the length limit. Retain lowercase-aware period detection and enforce the length budget, including spaces and ellipsis, otherwise.\n\nPreservation check: Rerun all 36 tests. Verify the four failing cases now return \"...\", the other 32 remain passing, and abbreviation handling, genuine sentence endings, paragraph extraction, whitespace normalization, marker removal, and exact-length boundaries remain intact."
+}

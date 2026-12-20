@@ -1,0 +1,10 @@
+{
+  "input": "f7d2d62df26fce5624accf267ffe42b01f614f9776ef6bea6af1af49a2fb1248",
+  "started": 1797753428.316486,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "d1e5f7fe1d750aa0bc9d77db3e1c8891",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Ordered obligations:\n1. Preserve existing byte handling, mode precedence, bases, suffixes, and spacing.\n2. Select the initial unit and scale the original signed value.\n3. Detect whether custom formatting rounds the absolute magnitude to or beyond the mode\u2019s base.\n4. Promote to the next unit when available, rescaling from the original value to avoid double rounding.\n5. Preserve formatting, sign, localization, and largest-unit behavior.\n6. Test boundary cases across precisions, signs, decimal, binary, GNU, and maximum units.\n\nHighest-risk assumption: Custom format strings always produce parseable numeric output. The formatter contract does not guarantee this; relying on float conversion could break previously supported formats."
+}

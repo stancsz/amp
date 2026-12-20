@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 4,
+  "failed": 3,
+  "detail": ".FFF...                                                                  [100%]\n=================================== FAILURES ===================================\n_____ test_partition_all_validates_padded_final_group[understated-length] ______\ntest_probe.py:55: in test_partition_all_validates_padded_final_group\n    with pytest.raises(LookupError):\nE   Failed: DID NOT RAISE <class 'LookupError'>\n______ test_partition_all_validates_padded_final_group[overstated-length] ______\ntest_probe.py:55: in test_partition_all_validates_padded_final_group\n    with pytest.raises(LookupError):\nE   Failed: DID NOT RAISE <class 'LookupError'>\n_______ test_partition_all_validates_padded_final_group[zero-remainder] ________\ntest_probe.py:55: in test_partition_all_validates_padded_final_group\n    with pytest.raises(LookupError):\nE   Failed: DID NOT RAISE <class 'LookupError'>\n=========================== short test summary info ============================\nFAILED test_probe.py::test_partition_all_validates_padded_final_group[understated-length]\nFAILED test_probe.py::test_partition_all_validates_padded_final_group[overstated-length]\nFAILED test_probe.py::test_partition_all_validates_padded_final_group[zero-remainder]\n3 failed, 4 passed",
+  "record": "2-1f80c50e7def2215e46dbb2338433fd8b47192c204e406abda43132359428495"
+}

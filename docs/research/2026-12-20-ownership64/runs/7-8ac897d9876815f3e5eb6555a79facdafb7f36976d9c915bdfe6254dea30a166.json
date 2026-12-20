@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 10,
+  "failed": 9,
+  "detail": ".FFF.FF.FF.FF......                                                      [100%]\n=================================== FAILURES ===================================\n__ test_naturalsize_rounding_across_unit_boundaries[decimal-above-threshold] ___\ntest_probe.py:73: in test_naturalsize_rounding_across_unit_boundaries\n    assert naturalsize(value, **kwargs) == expected\nE   AssertionError: assert '1000.0 kB' == '1.0 MB'\nE     \nE     - 1.0 MB\nE     + 1000.0 kB\n_______ test_naturalsize_rounding_across_unit_boundaries[decimal-carry] ________\ntest_probe.py:73: in test_naturalsize_rounding_across_unit_boundaries\n    assert naturalsize(value, **kwargs) == expected\nE   AssertionError: assert '1000.0 kB' == '1.0 MB'\nE     \nE     - 1.0 MB\nE     + 1000.0 kB\n___ test_naturalsize_rounding_across_unit_boundarie\n...\nion-allows-carry]\nFAILED test_probe.py::test_naturalsize_rounding_across_unit_boundaries[integer-precision-carry]\nFAILED test_probe.py::test_naturalsize_rounding_across_unit_boundaries[binary-above-threshold]\nFAILED test_probe.py::test_naturalsize_rounding_across_unit_boundaries[negative-binary-carry]\nFAILED test_probe.py::test_naturalsize_rounding_across_unit_boundaries[gnu-carry]\nFAILED test_probe.py::test_naturalsize_rounding_across_unit_boundaries[negative-gnu-precedence]\n9 failed, 10 passed",
+  "record": "7-8ac897d9876815f3e5eb6555a79facdafb7f36976d9c915bdfe6254dea30a166"
+}

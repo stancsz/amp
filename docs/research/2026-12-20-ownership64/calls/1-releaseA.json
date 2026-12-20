@@ -1,0 +1,10 @@
+{
+  "input": "b7a38703461913257c39e93064e5649017d8bbf08b8d4440dd51edee4672cd0b",
+  "started": 1797753755.431126,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "bf67b9d133b8287f26ae38401b1798a7",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Y\n\nY handles empty inputs safely with next(inposed, None), returning an exhausted iterator instead of raising StopIteration. It preserves lazy separator generation through repeat, zip, and concat. X is behaviorally equivalent but removes the useful doctest, making Y preferable for maintainability. Z retains the unguarded next(inposed), which raises StopIteration on empty inputs."
+}

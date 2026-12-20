@@ -1,0 +1,10 @@
+{
+  "input": "a699f9c12a3326cca905713b97d30dc878a720c1f482a58960376d24fff42bf0",
+  "started": 1797753634.7899437,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "1311d9ffb01592086659b1db0698438e",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "import pytest\n\nfrom toolz.itertoolz import partition_all\n\n\n@pytest.mark.parametrize(\n    \"actual_length, reported_length, should_raise\",\n    [\n        pytest.param(10, 10, False, id=\"accurate-length\"),\n        pytest.param(10, 9, True, id=\"understated-length\"),\n        pytest.param(10, 11, True, id=\"overstated-length\"),\n        pytest.param(10, 12, True, id=\"zero-remainder\"),\n        pytest.param(10, None, False, id=\"unsized-iterator\"),\n        pytest.param(8, 9, False, id=\"complete-final-group\"),\n        pytest.param(0, 1, False, id=\"empty-input\"),\n    ],\n)\ndef test_partition_all_validates_padded_final_group(\n    actual_length, reported_length, should_raise\n):\n    class EqualityTrap:\n        def __eq__(self, other):\n            raise AssertionError(\"Padding must be detected by identity\")\n\n    values = [EqualityTrap() for _ in range(actual_length)]\n    consumed = []\n\n    def stream():\n        for value in values:\n            consumed.append(value)\n            yield value\n\n    class SizedStream:\n        def __iter__(self):\n            return stream()\n\n        def __len__(self):\n            return reported_length\n\n    seq = stream() if reported_length is None else SizedStream()\n    groups = partition_all(4, seq)\n\n    assert not consumed\n\n    if actual_length == 0:\n        assert list(groups) == []\n        return\n\n    assert next(groups) == tuple(values[:4])\n    assert len(consumed) == 8\n\n    assert next(groups) == tuple(values[4:8])\n\n    if should_raise:\n        with pytest.raises(LookupError):\n            next(groups)\n    elif actual_length > 8:\n        assert next(groups) == tuple(values[8:])\n\n    with pytest.raises(StopIteration):\n        next(groups)"
+}

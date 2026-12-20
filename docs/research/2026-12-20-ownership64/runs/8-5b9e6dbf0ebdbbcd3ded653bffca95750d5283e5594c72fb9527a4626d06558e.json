@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 7,
+  "failed": 4,
+  "detail": "...FF.F.F..                                                              [100%]\n=================================== FAILURES ===================================\n_ test_intword_rounding_carry_at_scale_boundaries[999990000000000000000000000000000-%.1f-1.0 decillion] _\ntest_probe.py:23: in test_intword_rounding_carry_at_scale_boundaries\n    assert intword(value, format=fmt) == expected\nE   AssertionError: assert '1000.0 nonillion' == '1.0 decillion'\nE     \nE     - 1.0 decillion\nE     + 1000.0 nonillion\n_ test_intword_rounding_carry_at_scale_boundaries[-999990000000000000000000000000000-%.1f--1.0 decillion] _\ntest_probe.py:23: in test_intword_rounding_carry_at_scale_boundaries\n    assert intword(value, format=fmt) == expected\nE   AssertionError: assert '-1000.0 nonillion' == '-1.0 decillion'\nE\n...\n000000000000000000000-%.1f-1.0 decillion]\nFAILED test_probe.py::test_intword_rounding_carry_at_scale_boundaries[-999990000000000000000000000000000-%.1f--1.0 decillion]\nFAILED test_probe.py::test_intword_rounding_carry_at_scale_boundaries[999999600000000000000000000000000-%.3f-1.000 decillion]\nFAILED test_probe.py::test_intword_rounding_carry_at_scale_boundaries[9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999-%.1f-1.0 googol]\n4 failed, 7 passed",
+  "record": "8-5b9e6dbf0ebdbbcd3ded653bffca95750d5283e5594c72fb9527a4626d06558e"
+}

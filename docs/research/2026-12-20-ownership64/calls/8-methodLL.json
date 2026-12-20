@@ -1,0 +1,10 @@
+{
+  "input": "7696493bea744e897e8524f37af93186feceaad0da92407133df3dd22f78d2cd",
+  "started": 1797753773.796249,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "c4c3a8c156fce6810d6cd9b0d9c14944",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "After formatting the quotient, detect carry by comparing its formatted value with the exact ratio `powers[ordinal + 1] / powers[ordinal]` using decimal arithmetic (parse the formatted quotient as `Decimal`; compute the ratio from the integer powers). If it reaches or exceeds that ratio, promote the ordinal and set the displayed value to `1.0`. Skip this check at the largest ordinal.\n\nKeep the existing input coercion, sign handling, below-threshold return, unit selection, localization, and caller-provided formatting. Use each adjacent pair of `powers` for the ratio\u2014do not assume every scale jump is 1,000, especially the jump to googol."
+}

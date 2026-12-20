@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 12,
+  "failed": 1,
+  "detail": ".....F.......                                                            [100%]\n=================================== FAILURES ===================================\n_ test_naturalsize_promotes_rounded_unit_boundaries[999999-kwargs5-size=1.00 MB] _\ntest_probe.py:29: in test_naturalsize_promotes_rounded_unit_boundaries\n    assert naturalsize(value, **kwargs) == expected\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/humanize/filesize.py:104: in naturalsize\n    if exp < len(suffix) and abs(float(format % (abs_bytes / (base**exp)))) >= base:\n                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   ValueError: could not convert string to float: 'size=1000.00'\n=========================== short test summary info ============================\nFAILED test_probe.py::test_naturalsize_promotes_rounded_unit_boundaries[999999-kwargs5-size=1.00 MB]\n1 failed, 12 passed",
+  "record": "7-25ce29f38081d20b4a4c45920c53137324dde57baff3a06346c57a3509cc262a"
+}

@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 32,
+  "failed": 4,
+  "detail": "...............F.F...............F.F                                     [100%]\n=================================== FAILURES ===================================\n____________ test_make_default_short_help[-width below the suffix] _____________\ntests/test_utils/test_make_default_short_help.py:63: in test_make_default_short_help\n    assert out == expect\nE   AssertionError: assert '' == '...'\nE     \nE     - ...\n________________ test_make_default_short_help[-negative width] _________________\ntests/test_utils/test_make_default_short_help.py:63: in test_make_default_short_help\n    assert out == expect\nE   AssertionError: assert '' == '...'\nE     \nE     - ...\n______ test_make_default_short_help[no-wrap mark-width below the suffix] _______\ntests/test_utils/test_make_default_short_help.py:63: in test\n...\n============================\nFAILED tests/test_utils/test_make_default_short_help.py::test_make_default_short_help[-width below the suffix]\nFAILED tests/test_utils/test_make_default_short_help.py::test_make_default_short_help[-negative width]\nFAILED tests/test_utils/test_make_default_short_help.py::test_make_default_short_help[no-wrap mark-width below the suffix]\nFAILED tests/test_utils/test_make_default_short_help.py::test_make_default_short_help[no-wrap mark-negative width]\n4 failed, 32 passed",
+  "record": "5-59c8f808e6f6429f7ff72ed699b90f011e82f48bde819f15da7cdfc262242d4d"
+}

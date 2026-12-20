@@ -1,0 +1,10 @@
+{
+  "input": "7e3ff00a6ca0127ed3595ca55e7e40d1562da5b8b758c26e9108cca2857fec30",
+  "started": 1797753885.0506818,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "be339139bfc48c8b6cbbefc0920d8405",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Keep the existing word-based loop. Change the sentence-end check so a period terminates the summary only if the word is last or the next word\u2019s first character is not lowercase (`.islower()`). Otherwise, continue scanning. This deliberately uses a lowercase-following-word heuristic rather than an abbreviation dictionary.\n\nPreserve first-paragraph extraction, whitespace collapsing, leading no-rewrap marker removal, empty-input behavior, and untruncated output.\n\nKeep length checks before sentence-end detection and preserve exact-limit handling. When truncating, remove whole words until the retained prefix plus `...` fits within `max_length`. For limits below three characters, shorten the ellipsis to fit. Never append an ellipsis to a summary ending at a recognized sentence boundary."
+}

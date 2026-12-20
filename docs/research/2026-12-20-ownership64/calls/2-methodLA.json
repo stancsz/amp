@@ -1,0 +1,10 @@
+{
+  "input": "210247bbd8f4cca146378037b27cf0eacb8ea2f381928adfa405b60c0d8783ea",
+  "started": 1797753575.9969885,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "c44e22467caaf674251c04158c7dda29",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Keep the existing streaming loop and one-group lookahead unchanged. Only validate when the final group is padded.\n\nFor sized inputs, compute r = len(seq) % n. Before yielding prev[:r], require all three conditions:\n\n- r > 0\n- prev[r - 1] is not no_pad\n- prev[r] is no_pad\n\nRaise LookupError if any condition fails. This verifies the exact padding boundary in constant time without counting or consuming additional elements.\n\nPreserve the existing TypeError fallback and identity-based binary search for unsized inputs. Leave empty inputs and unpadded final groups unchanged.\n\nDo not require exact total-length agreement: discrepancies by multiples of n cannot corrupt the final slice. Preserve sentinel identity comparisons, tuple output, laziness, and existing chunking behavior."
+}

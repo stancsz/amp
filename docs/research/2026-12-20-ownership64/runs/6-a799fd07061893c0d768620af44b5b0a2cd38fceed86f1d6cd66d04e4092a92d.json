@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n______ test_option_envvar_help_and_missing_hint_for_names_and_empty_value ______\ntest_probe.py:23: in test_option_envvar_help_and_missing_hint_for_names_and_empty_value\n    assert empty_option.get_error_hint(None) == \"'--empty' (env var: '')\"\nE   assert \"'--empty'\" == \"'--empty' (env var: '')\"\nE     \nE     - '--empty' (env var: '')\nE     + '--empty'\n=========================== short test summary info ============================\nFAILED test_probe.py::test_option_envvar_help_and_missing_hint_for_names_and_empty_value\n1 failed",
+  "record": "6-a799fd07061893c0d768620af44b5b0a2cd38fceed86f1d6cd66d04e4092a92d"
+}

@@ -1,0 +1,10 @@
+{
+  "input": "a570a0d7a00797d98c9ecbaccc4776edb3888383cff50f7a656055c4d8069eb5",
+  "started": 1797753459.4711347,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "2259d7832dc8729add0daa0217f1569b",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "import pytest\n\nfrom humanize.number import intword\n\n\n@pytest.mark.parametrize(\n    (\"value\", \"fmt\", \"expected\"),\n    [\n        (999_949_999 * 10**15, \"%.1f\", \"999.9 sextillion\"),\n        (999_950_000 * 10**15, \"%.1f\", \"1.0 septillion\"),\n        (10**24 - 1, \"%.1f\", \"1.0 septillion\"),\n        (-(10**24 - 1), \"%.1f\", \"-1.0 septillion\"),\n        (999_999_400 * 10**15, \"%.3f\", \"999.999 sextillion\"),\n        (999_999_600 * 10**15, \"%.3f\", \"1.000 septillion\"),\n        (10**33 - 1, \"%.1f\", \"1.0 decillion\"),\n        (10**36, \"%.1f\", \"1000.0 decillion\"),\n        (10**100 - 1, \"%.1f\", \"1.0 googol\"),\n        (10**100, \"%.1f\", \"1.0 googol\"),\n        (10**103, \"%.1f\", \"1000.0 googol\"),\n    ],\n)\ndef test_intword_large_number_rounding_carry(value, fmt, expected):\n    assert intword(value, format=fmt) == expected"
+}

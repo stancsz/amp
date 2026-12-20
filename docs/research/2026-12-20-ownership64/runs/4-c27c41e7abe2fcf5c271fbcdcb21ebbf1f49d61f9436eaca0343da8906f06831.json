@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 16,
+  "detail": "FFFFFFFFFFFFFFFF                                                         [100%]\n=================================== FAILURES ===================================\n_ test_pearson_type_zero_denominator_and_classification_precedence[zero-c0-negative-c2] _\ntest_probe.py:49: in test_pearson_type_zero_denominator_and_classification_precedence\n    assert Stats._calc_pearson_type(stats) == expected\n           ^^^^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: type object 'Stats' has no attribute '_calc_pearson_type'\n_ test_pearson_type_zero_denominator_and_classification_precedence[zero-c0-positive-c2] _\ntest_probe.py:49: in test_pearson_type_zero_denominator_and_classification_precedence\n    assert Stats._calc_pearson_type(stats) == expected\n           ^^^^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: type ob\n...\nero_denominator_and_classification_precedence[tiny-positive-c0-not-zero]\nFAILED test_probe.py::test_pearson_type_zero_denominator_and_classification_precedence[ordinary-type-I]\nFAILED test_probe.py::test_pearson_type_zero_denominator_and_classification_precedence[ordinary-type-IV]\nFAILED test_probe.py::test_pearson_type_zero_denominator_and_classification_precedence[ordinary-type-V]\nFAILED test_probe.py::test_pearson_type_zero_denominator_and_classification_precedence[ordinary-type-VI]\n16 failed",
+  "record": "4-c27c41e7abe2fcf5c271fbcdcb21ebbf1f49d61f9436eaca0343da8906f06831"
+}

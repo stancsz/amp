@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n__________ test_default_short_help_abbreviation_followed_by_lowercase __________\ntest_probe.py:7: in test_default_short_help_abbreviation_followed_by_lowercase\n    assert _make_default_short_help(help_text) == \"Try e.g. apples and pears\"\nE   AssertionError: assert 'Try e.g.' == 'Try e.g. apples and pears'\nE     \nE     - Try e.g. apples and pears\nE     + Try e.g.\n=========================== short test summary info ============================\nFAILED test_probe.py::test_default_short_help_abbreviation_followed_by_lowercase\n1 failed",
+  "record": "5-5805ed84ac50a8b1dae7b7e84ae69dc3f369dc16e91b1ec778673c8a35d492a8"
+}

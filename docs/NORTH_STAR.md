@@ -19,6 +19,9 @@ method, acceptance examples, recovery decision and release judgment while
 Luna implements. Then return one decision at a time to Luna to determine
 where Astra adds value. Keep mechanical acceptance independent of both models.
 Start with the [Rust verifier comparison](research/2026-12-20-workflow/FINDINGS.md).
+The [64 assignments on eight upstream fixes](research/2026-12-20-ownership64/FINDINGS.md)
+show where returning a decision to Luna helped and where apparent gains
+depended on the acceptance criteria.
 
 Judge progress by which obligations the implementation satisfies, what defects
 the caller discovers, what the repair fixes and what it breaks. Record cases

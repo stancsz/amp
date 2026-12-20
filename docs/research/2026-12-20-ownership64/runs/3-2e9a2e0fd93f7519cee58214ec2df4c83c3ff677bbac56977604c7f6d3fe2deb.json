@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n________________ test_table_to_text_empty_and_variable_headers _________________\ntest_probe.py:11: in test_table_to_text_empty_and_variable_headers\n    assert Table(rows, headers=[\"First\", \"Second\"]).to_text(\nE   AssertionError: assert '  a   |   b ... c   |   d   ' == 'a | b\\nc | d'\nE     \nE     - a | b\nE     - c | d\nE     +   a   |   b   \nE     +   c   |   d\n=========================== short test summary info ============================\nFAILED test_probe.py::test_table_to_text_empty_and_variable_headers - Asserti...\n1 failed",
+  "record": "3-2e9a2e0fd93f7519cee58214ec2df4c83c3ff677bbac56977604c7f6d3fe2deb"
+}

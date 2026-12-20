@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n___________________ test_interpose_empty_and_lazy_iteration ____________________\ntest_probe.py:5: in test_interpose_empty_and_lazy_iteration\n    assert list(interpose(\"-\", [])) == []\n                ^^^^^^^^^^^^^^^^^^\ntoolz/itertoolz.py:527: in interpose\n    next(inposed)\nE   StopIteration\n=========================== short test summary info ============================\nFAILED test_probe.py::test_interpose_empty_and_lazy_iteration - StopIteration\n1 failed",
+  "record": "1-e52a7e594ce0f1c0fc2142e3116d77f57ef55ed03b2fe1779a40903763bff6ed"
+}

@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_______ test_make_default_short_help_abbreviation_followed_by_lowercase ________\ntest_probe.py:19: in test_make_default_short_help_abbreviation_followed_by_lowercase\n    assert len(result) <= limit\nE   AssertionError: assert 3 <= 0\nE    +  where 3 = len('...')\n=========================== short test summary info ============================\nFAILED test_probe.py::test_make_default_short_help_abbreviation_followed_by_lowercase\n1 failed",
+  "record": "5-83e87b03cd2d63c73427b2cda2dd467d0551b345d977d00eb6a79685b7821af6"
+}

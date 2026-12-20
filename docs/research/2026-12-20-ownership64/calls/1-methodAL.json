@@ -1,0 +1,10 @@
+{
+  "input": "ae713c9d4d2435d93c138149cc5d5ffa0cd6e26c0385309f45b722f8d50f9937",
+  "started": 1797753644.326115,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "7c6ae9e6927a4f519bc2d2649488ca34",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Catch `StopIteration` from the initial `next(inposed)` and return the exhausted iterator when `seq` is empty; otherwise return `inposed` unchanged. This preserves the existing interleave order and avoids materializing the input. Preserve lazy separator behavior: do not consume the first input element earlier or later than the current implementation. Verify empty, singleton, multi-element, and generator inputs."
+}

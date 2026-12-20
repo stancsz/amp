@@ -1,0 +1,10 @@
+{
+  "input": "7e3ff00a6ca0127ed3595ca55e7e40d1562da5b8b758c26e9108cca2857fec30",
+  "started": 1797753807.3076644,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "6371141f388bbfb2257e4c732e28e5ef",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Update sentence-end detection: do not treat a period as a sentence boundary when the following word begins with a lowercase letter. Keep the existing first-paragraph, whitespace-collapse, and leading no-rewrap marker behavior, along with empty-input and no-truncation handling. Preserve truncation behavior otherwise, and ensure the ellipsis is included within `max_length`.\n\nHighest-risk assumption: a period followed by a lowercase word indicates an abbreviation rather than a sentence boundary."
+}

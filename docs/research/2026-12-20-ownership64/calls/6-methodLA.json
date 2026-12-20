@@ -1,0 +1,10 @@
+{
+  "input": "ab6ca3ad5ce1b8a25ad129d7f22daafb7dba1e89fab90008792355cdc86c7ce0",
+  "started": 1797753890.6225038,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "4e2c01898b228023fabdcf77ae0ec34c",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Normalize explicit envvars consistently in both methods: treat a string as a singleton tuple, otherwise convert sequence elements to strings, preserving order and empty strings.\n\nIn get_error_hint, retain the superclass result. When show_envvar is enabled and explicit names exist, append \u201c (env var: 'A', 'B')\u201d, quoting each name separately. Preserve an empty string as '' and omit the suffix for an empty sequence.\n\nIn get_help_extra, use the normalized tuple. Only when self.envvar is None, apply the existing automatic-prefix fallback, preserving its eligibility checks.\n\nKeep automatic fallback limited to help. Preserve show_envvar gating, optional error-hint context, existing single-name formatting, and all unrelated default, resilient-parsing, range, and required behavior."
+}

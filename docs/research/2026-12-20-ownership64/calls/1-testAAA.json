@@ -1,0 +1,10 @@
+{
+  "input": "ae7d111e84e3ab70fd39c1a6506f4a37ee8f89e03c37cc3dc5496f9f981bfe4b",
+  "started": 1797753408.9773145,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "f31c93558995e5a11385389f58566b72",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "from toolz.itertoolz import interpose\n\n\ndef test_interpose_empty_and_lazy_iteration():\n    assert list(interpose(\"-\", [])) == []\n    assert list(interpose(\"-\", iter(()))) == []\n    assert list(interpose(\"-\", [1])) == [1]\n    assert list(interpose(\"-\", [1, 2, 3])) == [1, \"-\", 2, \"-\", 3]\n\n    consumed = []\n\n    def source():\n        for value in (1, 2, 3):\n            consumed.append(value)\n            yield value\n\n    result = interpose(\"-\", source())\n    assert consumed == [1]\n\n    assert next(result) == 1\n    assert consumed == [1]\n\n    assert next(result) == \"-\"\n    assert consumed == [1, 2]\n\n    assert next(result) == 2\n    assert consumed == [1, 2]\n\n    assert list(result) == [\"-\", 3]\n    assert consumed == [1, 2, 3]"
+}

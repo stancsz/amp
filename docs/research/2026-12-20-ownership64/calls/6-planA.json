@@ -1,0 +1,10 @@
+{
+  "input": "8a00341b1b6b37e531f4c8b65600892f337895d880ffc920f0cb6684e4d66bae",
+  "started": 1797753421.9353435,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "f265af3ea5dc858285e63993712d52b5",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Ordered obligations:\n1. Preserve the show_envvar visibility gate.\n2. Normalize explicit strings and sequences into ordered environment-variable names, suppressing empty values.\n3. Format missing-option hints by quoting each name separately; omit the suffix when no names remain.\n4. In help, apply automatic prefix fallback when no explicit names remain, respecting existing eligibility checks.\n5. Preserve unrelated help metadata and default handling.\n6. Test strings, sequences, empty values, disabled visibility, and automatic fallback.\n\nHighest-risk assumption: Empty explicit values should trigger automatic prefix fallback rather than intentionally suppress it. The supplied implementation distinguishes None from empty values, but the intended semantics are unspecified."
+}

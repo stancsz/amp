@@ -1,0 +1,10 @@
+{
+  "input": "1ca98e83d1a250e82df594d6452e7024b4cc023ec2772711fa8900bf33945752",
+  "started": 1797753849.1928012,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "f8eda4f34b4c1bdb8536a944152fda4c",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "import pytest\n\nfrom humanize.number import intword\n\n\n@pytest.mark.parametrize(\n    (\"value\", \"fmt\", \"expected\"),\n    [\n        (999_949, \"%.1f\", \"999.9 thousand\"),\n        (999_951, \"%.1f\", \"1.0 million\"),\n        (10**33 - 6 * 10**28, \"%.1f\", \"999.9 nonillion\"),\n        (10**33 - 10**28, \"%.1f\", \"1.0 decillion\"),\n        (-(10**33 - 10**28), \"%.1f\", \"-1.0 decillion\"),\n        (10**33 - 6 * 10**26, \"%.3f\", \"999.999 nonillion\"),\n        (10**33 - 4 * 10**26, \"%.3f\", \"1.000 decillion\"),\n        (10**36, \"%.1f\", \"1000.0 decillion\"),\n        (10**100 - 1, \"%.1f\", \"1.0 googol\"),\n        (10**100, \"%.1f\", \"1.0 googol\"),\n        (10**103, \"%.1f\", \"1000.0 googol\"),\n    ],\n)\ndef test_intword_rounding_carry_at_scale_boundaries(value, fmt, expected):\n    assert intword(value, format=fmt) == expected"
+}

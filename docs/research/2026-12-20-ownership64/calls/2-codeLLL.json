@@ -1,0 +1,10 @@
+{
+  "input": "d9601124f4ff825bb4ad5fe9ce024d01d3fb6fa4c59e41738a69efe18926fad4",
+  "started": 1797753688.3244042,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "aa9feaa9bab65b8c54bec4b156ba2e2a",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "def partition_all(n, seq):\n    \"\"\"Partition all elements of seq into tuples of length at most n.\"\"\"\n    args = [iter(seq)] * n\n    it = zip_longest(*args, fillvalue=no_pad)\n    try:\n        prev = next(it)\n    except StopIteration:\n        return\n\n    full_length = 0\n    for item in it:\n        yield prev\n        full_length += n\n        prev = item\n\n    if prev[-1] is no_pad:\n        try:\n            reported_length = len(seq)\n        except TypeError:\n            # Find the first padding value using identity testing.\n            lo, hi = 0, n\n            while lo < hi:\n                mid = (lo + hi) // 2\n                if prev[mid] is no_pad:\n                    hi = mid\n                else:\n                    lo = mid + 1\n            yield prev[:lo]\n        else:\n            # Check the reported length against the observed final group\n            # before relying on it to choose the slice.\n            lo, hi = 0, n\n            while lo < hi:\n                mid = (lo + hi) // 2\n                if prev[mid] is no_pad:\n                    hi = mid\n                else:\n                    lo = mid + 1\n            if reported_length != full_length + lo:\n                raise LookupError(\"sequence length does not match its contents\")\n            yield prev[:reported_length % n]\n    else:\n        yield prev"
+}

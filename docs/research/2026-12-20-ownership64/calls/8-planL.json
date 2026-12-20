@@ -1,0 +1,10 @@
+{
+  "input": "4ec08fa8e633be388dab749ce841367f52f3088c8c9ba90f64286f08b5f248f8",
+  "started": 1797753764.675182,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "b62cc671ac8cc3e9d8158199a39a029b",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "1. Keep existing input coercion, sign handling, and below-threshold behavior.\n2. Select the current scale from `powers` and compute the quotient using the caller\u2019s format.\n3. Detect when that formatted quotient rounds up to the *next scale\u2019s actual ratio*; promote the ordinal and use `1.0` for the new scale.\n4. Preserve the existing unit selection, localization, and custom number formatting.\n5. Do not promote beyond the largest supported unit.\n\nHighest-risk assumption: the carry test must handle the nonuniform final jump from 10\u00b3\u00b3 to 10\u00b9\u2070\u2070, without relying on fragile floating-point equality."
+}

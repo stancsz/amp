@@ -1,0 +1,10 @@
+{
+  "input": "8acee0b46bf8e16845726bd38e6c9e07d9c1e66c896a1b101bc8a3ea0106c088",
+  "started": 1797753801.8753433,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "c50fd10fb4962a8caad034b0faf5d264",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "1. Keep only the first paragraph, collapse whitespace, and preserve the leading no-rewrap marker behavior.\n2. Treat a period as a sentence end only when it is not part of an abbreviation followed by a lowercase word; don\u2019t truncate at that abbreviation.\n3. Otherwise retain the existing truncation behavior, ensuring any ellipsis fits within `max_length`.\n4. Preserve the empty-input and no-truncation cases.\n\nHighest-risk assumption: a period followed by a lowercase word indicates an abbreviation, not a sentence boundary."
+}

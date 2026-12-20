@@ -1,0 +1,430 @@
+[
+  {
+    "slot": 1,
+    "green": {
+      "solo": "codeLLL",
+      "direct": "codeAAA",
+      "directed": "codeAAL",
+      "without_decomposition": "codeLAL",
+      "without_method": "codeALL",
+      "without_test_design": "codeAAL",
+      "without_diagnosis": "codeAAL",
+      "without_release": "codeAAL"
+    },
+    "results": {
+      "codeAAA": {
+        "testLLL": [
+          "green",
+          "1-c78f6c244947f482cd52963036d944c28a9f954437f22968a05d1a86268001a4"
+        ],
+        "testAAA": [
+          "green",
+          "1-b4caae772e2630e3ad03bf34e0f6488eaec9be4334afa4ef6dac5549cc7e3e7c"
+        ],
+        "testALA": [
+          "green",
+          "1-b4caae772e2630e3ad03bf34e0f6488eaec9be4334afa4ef6dac5549cc7e3e7c"
+        ],
+        "testAAL": [
+          "green",
+          "1-74679bd12d9a187f8e9a46f6fe473f7e8dfb79af2987d0511206e5e03a5d1a70"
+        ]
+      },
+      "codeAAL": {
+        "testLLL": [
+          "green",
+          "1-7cd9c75ce6c6419347d2b5a9f589ec8ade06c76de18e8d71dfdcf2be3e9181a5"
+        ],
+        "testAAA": [
+          "green",
+          "1-327d68418383cf0c6b540f45f9ea7363be332ce15bffc138e51ef4f57963ff81"
+        ],
+        "testALA": [
+          "green",
+          "1-327d68418383cf0c6b540f45f9ea7363be332ce15bffc138e51ef4f57963ff81"
+        ],
+        "testAAL": [
+          "green",
+          "1-638322d03a8dc98363deccf2ec4926a4063f6271399013fcf7d10efb877224e4"
+        ]
+      },
+      "codeALL": {
+        "testLLL": [
+          "green",
+          "1-2b79b464dc2999b0a4b218495f06134f6dfb21c64806168896538e9fce946cc1"
+        ],
+        "testAAA": [
+          "green",
+          "1-8a527186194363e3772f61a55984c8301d6921321e020536835f55f515f0db3a"
+        ],
+        "testALA": [
+          "green",
+          "1-8a527186194363e3772f61a55984c8301d6921321e020536835f55f515f0db3a"
+        ],
+        "testAAL": [
+          "green",
+          "1-ee087b65e9f2fc1d17ff575bb70e65ca35005c0283fd2779af2eb8965eb50326"
+        ]
+      },
+      "codeLAL": {
+        "testLLL": [
+          "red",
+          "1-4aa7431d29c28fc703d43cb46c1995a172bec8480e6b6b2585a1a6229d875780"
+        ],
+        "testAAA": [
+          "red",
+          "1-18c16cd73b3f3d23b3b948112742059a9973df77be88ea9c150cfaa0d21e348d"
+        ],
+        "testALA": [
+          "red",
+          "1-18c16cd73b3f3d23b3b948112742059a9973df77be88ea9c150cfaa0d21e348d"
+        ],
+        "testAAL": [
+          "red",
+          "1-d01cb0d3ddd15892695cfc90f6195b6382d8386239dc8f29dd792b4e39e20995"
+        ]
+      },
+      "codeLLL": {
+        "testLLL": [
+          "red",
+          "1-3873f6f4728472c05e5e2582618d6dcaed11f2420911d93e36feefa237e1ad34"
+        ],
+        "testAAA": [
+          "red",
+          "1-00df35c06dec1c307d20b66f12266c176efe513a2ea5a7accac5e787ad9cea11"
+        ],
+        "testALA": [
+          "red",
+          "1-00df35c06dec1c307d20b66f12266c176efe513a2ea5a7accac5e787ad9cea11"
+        ],
+        "testAAL": [
+          "red",
+          "1-3938434068c9e62ef62c7af612d72250086105e8b3674dab8348ad3f67daee71"
+        ]
+      }
+    }
+  },
+  {
+    "slot": 2,
+    "green": {
+      "direct": "codeAAA",
+      "directed": "codeAAL",
+      "without_decomposition": "codeLAL",
+      "without_method": "codeALL",
+      "without_test_design": "codeAAL",
+      "without_diagnosis": "codeAAL",
+      "without_release": "codeAAL",
+      "solo": "codeLLL"
+    },
+    "results": {
+      "codeAAA": {
+        "testLAA": [
+          "green",
+          "2-c9ac78a0bdb09d2038ddd2cdd6821a6c3a2fb7f9e767375f05c1899497b1c3cf"
+        ],
+        "testALA": [
+          "green",
+          "2-f861e9faf5d83232b26029adbeebbc0f2da6b2b5a564d3b7e3f6159188954356"
+        ],
+        "testAAL": [
+          "green",
+          "2-a9df929b60f4ac1ca8450964bacd8bfc06fb7d83cb4a2f6a88f569b97a7c5c1c"
+        ],
+        "testLLL": [
+          "green",
+          "2-e42b76a92fe8e4232dc06d0324d0370d59e869738e4d2e22faf856895e3d90ac"
+        ]
+      },
+      "codeAAL": {
+        "testLAA": [
+          "green",
+          "2-520d0e58bc41a51e161b12b47ce7bb856f883e6d00c2065a82d22080723c22f3"
+        ],
+        "testALA": [
+          "green",
+          "2-a8a9a282a548d9f679e877a23446f0013fa27abd59f999f8f740eb4b033a7663"
+        ],
+        "testAAL": [
+          "green",
+          "2-5656b6e480d97b1cce9bf91333cebcf8ef358cccb0c7ce3482b53aad2711a68f"
+        ],
+        "testLLL": [
+          "green",
+          "2-6336542141c3bff7502592e1f38a270cff5ca9c3c3cfa64b13eeb1507d9138bd"
+        ]
+      },
+      "codeALL": {
+        "testLAA": [
+          "green",
+          "2-4e141171c6a82099de8f2ef4f4c2b234bb6cff45a5f929e03867bb7f00931609"
+        ],
+        "testALA": [
+          "green",
+          "2-b2d652224b7efe4b01d2b3661093d4d38237d48c993f71d40a49d0bdb50ed9be"
+        ],
+        "testAAL": [
+          "green",
+          "2-69670271ede94f75f5d9a43e5852c55ea93d0f6ac6886299fa96dc8f3d7817b5"
+        ],
+        "testLLL": [
+          "green",
+          "2-22776ae0189a0048f55c7541b974e8a25b5a3fd23ca7e3c5ad01509b51336931"
+        ]
+      },
+      "codeLAL": {
+        "testLAA": [
+          "green",
+          "2-c09b63d0288dbf163de63c49ec0ff30c6bb16ece14bd2baa39556b89156f6fd0"
+        ],
+        "testALA": [
+          "green",
+          "2-f9e2520d5a9b0c747e1291fac442b8b3f59a3690246baaf7c6c7fa83665a5236"
+        ],
+        "testAAL": [
+          "green",
+          "2-2949ae05cdceaa5262b2f19e07ababe0a0b3a75fbd7da736f2d2b705701bd4f3"
+        ],
+        "testLLL": [
+          "green",
+          "2-960b3e3b7bfc89cd8ed1571fab8d19899eb75cf5273a15b9b3bb11f2933d2fdb"
+        ]
+      },
+      "codeLLL": {
+        "testLAA": [
+          "green",
+          "2-b0852cd97bf98ee74899c053d1948b9ccc430045934ede3a0d1b546351e902af"
+        ],
+        "testALA": [
+          "green",
+          "2-924c8b03772dc4218d1ecd4107a94bc1de898c0f8073ed075b8a3561d75aac80"
+        ],
+        "testAAL": [
+          "green",
+          "2-6c64b87d2c88082c371496c4d9052d663dc25d3d9efd8f0713996159f45af522"
+        ],
+        "testLLL": [
+          "green",
+          "2-4389cbd0b4dd88903eb1deb079c035f5526962116f34b5138a855adf4ce50880"
+        ]
+      }
+    }
+  },
+  {
+    "slot": 3,
+    "green": {
+      "directed": "codeAAL",
+      "without_decomposition": "codeLAL",
+      "without_method": "codeALL",
+      "without_test_design": "codeAAL",
+      "without_diagnosis": "codeAAL",
+      "without_release": "codeAAL",
+      "solo": "codeLLL",
+      "direct": "codeAAA"
+    },
+    "results": {
+      "codeAAA": {},
+      "codeAAL": {},
+      "codeALL": {},
+      "codeLAL": {},
+      "codeLLL": {}
+    }
+  },
+  {
+    "slot": 4,
+    "green": {
+      "without_decomposition": "codeLAL",
+      "without_method": "codeALL",
+      "without_test_design": "codeAAL",
+      "without_diagnosis": "codeAAL",
+      "without_release": "codeAAL",
+      "solo": "codeLLL",
+      "direct": "codeAAA",
+      "directed": "codeAAL"
+    },
+    "results": {
+      "codeAAA": {},
+      "codeAAL": {},
+      "codeALL": {},
+      "codeLAL": {},
+      "codeLLL": {}
+    }
+  },
+  {
+    "slot": 5,
+    "green": {
+      "without_method": "repairALLA",
+      "solo": "repairLLLL",
+      "direct": "repairAAAA",
+      "without_decomposition": "repairLALA"
+    },
+    "results": {
+      "repairAAAA": {
+        "testLLL": [
+          "green",
+          "5-7c1c21b9671477633b9c13cbba0ebf44273c4c307322c2424049106bcb5c816f"
+        ],
+        "testLAA": [
+          "green",
+          "5-06fbde844a9a0b673488170d5311f150079e224ef9dbb60399e58a15bc051d20"
+        ]
+      },
+      "repairALLA": {
+        "testLLL": [
+          "green",
+          "5-3245243c221ca0af893dcfb709df72d319954934448cf3b904cddad3783e2c54"
+        ],
+        "testLAA": [
+          "green",
+          "5-64bfa1e92f3b186bb79e9f8a5c707a78cd90cddb57b339b90c73e1235096bf37"
+        ]
+      },
+      "repairLALA": {
+        "testLLL": [
+          "green",
+          "5-9bd4be9380d742855b8fa890d38115303edb0ec93b42b4f18df2acaa55d9946f"
+        ],
+        "testLAA": [
+          "green",
+          "5-fb100dadeecdd77526a8e393cd4c6a79dbafa4793c6d17dcbaec2464f6bfb85b"
+        ]
+      },
+      "repairLLLL": {
+        "testLLL": [
+          "green",
+          "5-0b7cb099a6636c705560cc241d213054dad4f88662d29181c20d353a015758ee"
+        ],
+        "testLAA": [
+          "green",
+          "5-be560ec77a50ffed3e67c79c22b299a843227402dbba4289c972117fc7438f9a"
+        ]
+      }
+    }
+  },
+  {
+    "slot": 6,
+    "green": {
+      "without_test_design": "repairAALA",
+      "without_release": "repairAALA",
+      "direct": "repairAAAA",
+      "directed": "repairAALA",
+      "without_decomposition": "repairLALA",
+      "without_method": "repairALLA"
+    },
+    "results": {
+      "repairAAAA": {},
+      "repairAALA": {},
+      "repairALLA": {},
+      "repairLALA": {}
+    }
+  },
+  {
+    "slot": 7,
+    "green": {
+      "without_diagnosis": "codeAAL",
+      "without_release": "codeAAL",
+      "solo": "codeLLL",
+      "direct": "codeAAA",
+      "directed": "codeAAL",
+      "without_decomposition": "codeLAL",
+      "without_method": "codeALL",
+      "without_test_design": "codeAAL"
+    },
+    "results": {
+      "codeAAA": {
+        "testLLL": [
+          "green",
+          "7-c731cf475eceded3c512b01a2e172a84cbcb7646b4a82c4de006bd405aca75c1"
+        ],
+        "testAAL": [
+          "green",
+          "7-d104d0bdeadfffd98313de3c51aaa1e03a16216e03265e650609e02f4b60b49a"
+        ]
+      },
+      "codeAAL": {
+        "testLLL": [
+          "green",
+          "7-7d6e26fc0bdbcf1da305b99a0072d300f2a9900b04c40a56fa4b7635126cd270"
+        ],
+        "testAAL": [
+          "green",
+          "7-59c4a4994d8440d58e851eeb9ae1ae00c75bbcc88c5a55aa4359b3b1bfbdd81c"
+        ]
+      },
+      "codeALL": {
+        "testLLL": [
+          "green",
+          "7-dea1f240b3392e7bb1aa4c50a985b823f70ec97d22d9b6068739f01ebbd586e4"
+        ],
+        "testAAL": [
+          "green",
+          "7-d9a3bd1ffba4bac6a129f5839f893ea75c5b31d4d57d27aed396e151a2929296"
+        ]
+      },
+      "codeLAL": {
+        "testLLL": [
+          "green",
+          "7-9d6e0a80ee8f147003daa8cf71fd1dd9a9ac2fe5a82b60e6374ab1e0707b6e40"
+        ],
+        "testAAL": [
+          "green",
+          "7-fc3310bfb672f35af4c9e9318c4583135f1e2362f05bac7326696aec11f84927"
+        ]
+      },
+      "codeLLL": {
+        "testLLL": [
+          "green",
+          "7-4fa4704b99cc9cff8768016c3c1cdf2363c646b2016c38c3c4061680d84889d4"
+        ],
+        "testAAL": [
+          "green",
+          "7-7cc41d9e14124f05365ac872fde53c04ea4756fde37c4ca7b5a264589e215d3e"
+        ]
+      }
+    }
+  },
+  {
+    "slot": 8,
+    "green": {
+      "without_release": "codeAAL",
+      "solo": "codeLLL",
+      "direct": "codeAAA",
+      "directed": "codeAAL",
+      "without_decomposition": "codeLAL",
+      "without_method": "codeALL",
+      "without_test_design": "codeAAL",
+      "without_diagnosis": "codeAAL"
+    },
+    "results": {
+      "codeAAA": {
+        "testAAL": [
+          "green",
+          "8-a2a2faa323e04752f228c5686a40aaa37dc5542ad0697eb179feab7e183916de"
+        ]
+      },
+      "codeAAL": {
+        "testAAL": [
+          "green",
+          "8-ee38dd1a056b5fe9852d12176ca033ee7cd2d21c0db0267078371a968206835f"
+        ]
+      },
+      "codeALL": {
+        "testAAL": [
+          "green",
+          "8-44b3ab2c660c20faba8642673d02a06b635bb620e026fcc836bba12a09d28df2"
+        ]
+      },
+      "codeLAL": {
+        "testAAL": [
+          "green",
+          "8-957baf9d88d091cf0d3573e4ec3b59ba0e195314fead997b0c9a93069063e201"
+        ]
+      },
+      "codeLLL": {
+        "testAAL": [
+          "green",
+          "8-1f768f1431ae7cd1484a4e03bb95427df1a6db514732c9cb7aedb4838dabeb45"
+        ]
+      }
+    }
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "input": "814d74319a6e0eea2e70cfecb09154d1db50692706de50790dfb60e1cf0d26de",
+  "started": 1797753690.5841482,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "3db6af60830ff2327e36948619883fee",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "After preserving the existing first-paragraph extraction, whitespace splitting, empty-input return, and leading `\"\\b\"` marker removal, classify a period as sentence-ending only when it is not followed by a lowercase word. Return through that sentence-ending word without an ellipsis. Otherwise keep the existing word-boundary truncation behavior, but ensure the returned text\u2014including spaces and any `\"...\"` suffix\u2014never exceeds `max_length`. If the full normalized text fits, return it unchanged; preserve the existing behavior for very small limits rather than allowing an overlong ellipsis.\n\nTest abbreviation-plus-lowercase cases, genuine sentence endings, first-paragraph boundaries, marker removal, exact and overflowing length limits, and very small `max_length` values. Note that lowercase-after-period is a heuristic and can misclassify genuine sentences that start lowercase."
+}

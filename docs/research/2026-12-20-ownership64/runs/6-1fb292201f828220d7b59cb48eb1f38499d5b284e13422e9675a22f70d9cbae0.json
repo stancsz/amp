@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 5,
+  "failed": 9,
+  "detail": ".FFFFF.FFF.F..                                                           [100%]\n=================================== FAILURES ===================================\n_ test_option_envvar_help_and_missing_hint[envvar1-True-True-APP-names1- (env var: 'TOKEN', 'API_TOKEN')] _\ntest_probe.py:53: in test_option_envvar_help_and_missing_hint\n    assert option.get_error_hint(ctx) == \"'--api-key'\" + hint_suffix\nE   assert \"'--api-key' ...API_TOKEN']')\" == \"'--api-key' ... 'API_TOKEN')\"\nE     \nE     - '--api-key' (env var: 'TOKEN', 'API_TOKEN')\nE     + '--api-key' (env var: '['TOKEN', 'API_TOKEN']')\nE     ?                       ++                    ++\n_ test_option_envvar_help_and_missing_hint[envvar2-True-True-APP-names2- (env var: 'TOKEN', 'API_TOKEN')] _\ntest_probe.py:53: in test_option_envvar_help_a\n...\nvvar4-True-True-None-None-]\nFAILED test_probe.py::test_option_envvar_help_and_missing_hint[envvar5-True-True-None-None-]\nFAILED test_probe.py::test_option_envvar_help_and_missing_hint[-True-True-APP-names7-]\nFAILED test_probe.py::test_option_envvar_help_and_missing_hint[envvar8-True-True-APP-names8-]\nFAILED test_probe.py::test_option_envvar_help_and_missing_hint[envvar9-True-True-APP-names9-]\nFAILED test_probe.py::test_option_envvar_help_and_missing_hint[-True-False-APP-None-]\n9 failed, 5 passed",
+  "record": "6-1fb292201f828220d7b59cb48eb1f38499d5b284e13422e9675a22f70d9cbae0"
+}

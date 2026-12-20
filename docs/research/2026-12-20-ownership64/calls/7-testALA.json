@@ -1,0 +1,10 @@
+{
+  "input": "0312d505275a1131ceeb557ee2d058fd31b5685a06256d2139e150a288f6ca9f",
+  "started": 1797753853.7111695,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "d054f148685ed532278569ed2326a879",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "import pytest\n\nfrom humanize.filesize import naturalsize\n\n\n@pytest.mark.parametrize(\n    (\"value\", \"kwargs\", \"expected\"),\n    [\n        (999_949, {}, \"999.9 kB\"),\n        (999_999, {}, \"1.0 MB\"),\n        (-999_999, {}, \"-1.0 MB\"),\n        (999_999, {\"format\": \"%.3f\"}, \"999.999 kB\"),\n        (999_999, {\"format\": \"%.2f\"}, \"1.00 MB\"),\n        (999_999, {\"format\": \"size=%.2f\"}, \"size=1.00 MB\"),\n        (999_499, {\"format\": \"%.0f\"}, \"999 kB\"),\n        (999_501, {\"format\": \"%.0f\"}, \"1 MB\"),\n        (1024**2 - 1, {\"binary\": True}, \"1.0 MiB\"),\n        (-(1024**2 - 1), {\"binary\": True}, \"-1.0 MiB\"),\n        (1024**2 - 1, {\"gnu\": True}, \"1.0M\"),\n        (\n            -(1024**2 - 1),\n            {\"binary\": True, \"gnu\": True, \"format\": \"%.2f\"},\n            \"-1.00M\",\n        ),\n        (10**33, {}, \"1000.0 QB\"),\n    ],\n)\ndef test_naturalsize_promotes_rounded_unit_boundaries(value, kwargs, expected):\n    assert naturalsize(value, **kwargs) == expected"
+}

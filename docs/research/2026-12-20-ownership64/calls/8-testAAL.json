@@ -1,0 +1,10 @@
+{
+  "input": "a570a0d7a00797d98c9ecbaccc4776edb3888383cff50f7a656055c4d8069eb5",
+  "started": 1797753895.5774846,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "d2b9aeab58c1a4608c3931842b9a9d95",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "import pytest\n\nfrom humanize import intword\n\n\n@pytest.mark.parametrize(\n    (\"value\", \"expected\"),\n    [\n        (10**33 - 1, \"1.0 decillion\"),\n        (-(10**33 - 1), \"-1.0 decillion\"),\n    ],\n)\ndef test_intword_promotes_large_value_after_rounding(value, expected):\n    assert intword(value) == expected"
+}

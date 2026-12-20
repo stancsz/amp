@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 17,
+  "failed": 3,
+  "detail": ".................FFF                                                     [100%]\n=================================== FAILURES ===================================\n__ test_make_default_short_help_abbreviation_boundaries[Oversized word-2-..] ___\ntest_probe.py:36: in test_make_default_short_help_abbreviation_boundaries\n    assert result == expected\nE   AssertionError: assert '...' == '..'\nE     \nE     - ..\nE     + ...\nE     ?   +\n___ test_make_default_short_help_abbreviation_boundaries[Oversized word-1-.] ___\ntest_probe.py:36: in test_make_default_short_help_abbreviation_boundaries\n    assert result == expected\nE   AssertionError: assert '...' == '.'\nE     \nE     - .\nE     + ...\n___ test_make_default_short_help_abbreviation_boundaries[Oversized word-0-] ____\ntest_probe.py:36: in test_make_default_short_help_abbreviation_boundaries\n    assert result == expected\nE   AssertionError: assert '...' == ''\nE     \nE     + ...\n=========================== short test summary info ============================\nFAILED test_probe.py::test_make_default_short_help_abbreviation_boundaries[Oversized word-2-..]\nFAILED test_probe.py::test_make_default_short_help_abbreviation_boundaries[Oversized word-1-.]\nFAILED test_probe.py::test_make_default_short_help_abbreviation_boundaries[Oversized word-0-]\n3 failed, 17 passed",
+  "record": "5-628f1cad8f09a1ac397a6172222e7328696d853b1acb9a069fddab67a6bdbff4"
+}

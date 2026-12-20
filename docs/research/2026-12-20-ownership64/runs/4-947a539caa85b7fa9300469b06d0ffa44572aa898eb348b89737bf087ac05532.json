@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 3,
+  "detail": "FFF                                                                      [100%]\n=================================== FAILURES ===================================\n_________ test_pearson_type_zero_c0_respects_precision[exact-zero-c0] __________\ntest_probe.py:22: in test_pearson_type_zero_c0_respects_precision\n    assert Stats._calc_pearson_type(stats) == expected_type\n           ^^^^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: type object 'Stats' has no attribute '_calc_pearson_type'\n_______ test_pearson_type_zero_c0_respects_precision[c0-rounds-to-zero] ________\ntest_probe.py:22: in test_pearson_type_zero_c0_respects_precision\n    assert Stats._calc_pearson_type(stats) == expected_type\n           ^^^^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: type object 'Stats' has no attribute '_calc_pearson_typ\n...\ncalc_pearson_type(stats) == expected_type\n           ^^^^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: type object 'Stats' has no attribute '_calc_pearson_type'\n=========================== short test summary info ============================\nFAILED test_probe.py::test_pearson_type_zero_c0_respects_precision[exact-zero-c0]\nFAILED test_probe.py::test_pearson_type_zero_c0_respects_precision[c0-rounds-to-zero]\nFAILED test_probe.py::test_pearson_type_zero_c0_respects_precision[c0-remains-nonzero]\n3 failed",
+  "record": "4-947a539caa85b7fa9300469b06d0ffa44572aa898eb348b89737bf087ac05532"
+}

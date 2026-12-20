@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 4,
+  "failed": 2,
+  "detail": "...FF.                                                                   [100%]\n=================================== FAILURES ===================================\n_ test_show_envvar_help_and_missing_option_hint[-expected_envvars3-'--token' (env var: '')] _\ntest_probe.py:22: in test_show_envvar_help_and_missing_option_hint\n    assert option.get_help_extra(ctx).get(\"envvars\", ()) == expected_envvars\nE   AssertionError: assert ('APP_TOKEN',) == ('',)\nE     \nE     At index 0 diff: 'APP_TOKEN' != ''\nE     Use -v to get more diff\n_ test_show_envvar_help_and_missing_option_hint[envvar4-expected_envvars4-'--token'] _\ntest_probe.py:22: in test_show_envvar_help_and_missing_option_hint\n    assert option.get_help_extra(ctx).get(\"envvars\", ()) == expected_envvars\nE   AssertionError: assert ('APP_TOKEN',) == ()\nE     \nE     Left contains one more item: 'APP_TOKEN'\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED test_probe.py::test_show_envvar_help_and_missing_option_hint[-expected_envvars3-'--token' (env var: '')]\nFAILED test_probe.py::test_show_envvar_help_and_missing_option_hint[envvar4-expected_envvars4-'--token']\n2 failed, 4 passed",
+  "record": "6-36705fedbe6e239307e04b509630c4e99dd3d1c584e6b388bf935cbfeb0893f2"
+}

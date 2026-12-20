@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 70,
+  "failed": 6,
+  "detail": "......................................................................FF [ 94%]\nFFFF                                                                     [100%]\n=================================== FAILURES ===================================\n_____________________ test_naturalsize[test_args70-1.0 MB] _____________________\ntests/test_filesize.py:97: in test_naturalsize\n    assert humanize.naturalsize(*test_args) == expected\nE   AssertionError: assert '1000.0 kB' == '1.0 MB'\nE     \nE     - 1.0 MB\nE     + 1000.0 kB\n_____________________ test_naturalsize[test_args71-1.0 GB] _____________________\ntests/test_filesize.py:97: in test_naturalsize\n    assert humanize.naturalsize(*test_args) == expected\nE   AssertionError: assert '1000.0 MB' == '1.0 GB'\nE     \nE     - 1.0 GB\nE     + 1000.0 MB\n_________\n...\nD tests/test_filesize.py::test_naturalsize[test_args70-1.0 MB] - Asserti...\nFAILED tests/test_filesize.py::test_naturalsize[test_args71-1.0 GB] - Asserti...\nFAILED tests/test_filesize.py::test_naturalsize[test_args72-1.0 TB] - Asserti...\nFAILED tests/test_filesize.py::test_naturalsize[test_args73-1.0 MiB] - Assert...\nFAILED tests/test_filesize.py::test_naturalsize[test_args74-1.0 GiB] - Assert...\nFAILED tests/test_filesize.py::test_naturalsize[test_args75-1.0M] - Assertion...\n6 failed, 70 passed",
+  "record": "7-4259c4fe060fc35d7a9edfe4212a4305211369ebc90c02cce4c3b2ab28d4e416"
+}

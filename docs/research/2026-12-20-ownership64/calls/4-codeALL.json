@@ -1,0 +1,10 @@
+{
+  "input": "6292280531813eee99fe59dd0a887a2225853db13e942a74d39106a7a90ffe47",
+  "started": 1797753595.0276396,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "c4815a6a6d74791c3938375773643fe6",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "def _calc_pearson_type(self):\n    precision = self._pearson_precision\n    skewness = self.skewness\n    kurtosis = self.kurtosis\n    beta1 = skewness ** 2.0\n    beta2 = kurtosis * 1.0\n\n    # TODO: range checks?\n\n    c0 = (4 * beta2) - (3 * beta1)\n    c1 = skewness * (beta2 + 3)\n    c2 = (2 * beta2) - (3 * beta1) - 6\n\n    if round(c1, precision) == 0:\n        if round(beta2, precision) == 3:\n            return 0  # Normal\n        else:\n            if beta2 < 3:\n                return 2  # Symmetric Beta\n            elif beta2 > 3:\n                return 7\n    elif round(c2, precision) == 0:\n        return 3  # Gamma\n    else:\n        if c0 == 0:\n            if c2 < 0:\n                return 1  # Type I\n            else:\n                return 6  # Type VI\n        k = c1 ** 2 / (4 * c0 * c2)\n        if k < 0:\n            return 1  # Beta\n        elif round(k, precision) == 1:\n            return 5  # Type V\n        elif k < 1:\n            return 4  # Type IV\n        else:\n            return 6  # Type VI\n    raise RuntimeError('missed a spot')"
+}

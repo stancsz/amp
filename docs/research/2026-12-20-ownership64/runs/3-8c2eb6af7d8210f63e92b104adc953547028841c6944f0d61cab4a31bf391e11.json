@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_______________ test_table_to_text_empty_and_incomplete_headers ________________\ntest_probe.py:12: in test_table_to_text_empty_and_incomplete_headers\n    empty = make_table([], [])\n            ^^^^^^^^^^^^^^^^^^\ntest_probe.py:9: in make_table\n    table._set_width(reset=True)\nboltons/tableutils.py:293: in _set_width\n    self._width = max([len(d) for d in self._data])\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   ValueError: max() arg is an empty sequence\n=========================== short test summary info ============================\nFAILED test_probe.py::test_table_to_text_empty_and_incomplete_headers - Value...\n1 failed",
+  "record": "3-8c2eb6af7d8210f63e92b104adc953547028841c6944f0d61cab4a31bf391e11"
+}

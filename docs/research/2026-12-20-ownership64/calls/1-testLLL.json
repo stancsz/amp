@@ -1,0 +1,10 @@
+{
+  "input": "ade3c7c2f46e2e97c2b8f5e6ce34dc58e860254a9cacf785acb1e17e3517f0de",
+  "started": 1797753575.9016056,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "4f196eeb6ff934a4ff8355d725946465",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "from toolz.itertoolz import interpose\n\n\ndef test_interpose_empty_and_lazy_single_pass_input():\n    assert list(interpose(\",\", iter(()))) == []\n\n    consumed = []\n\n    def source():\n        for value in (1, 2, 3):\n            consumed.append(value)\n            yield value\n\n    result = interpose(\",\", source())\n    assert consumed == [1]\n\n    assert next(result) == 1\n    assert consumed == [1]\n\n    assert next(result) == \",\"\n    assert consumed == [1, 2]\n\n    assert list(result) == [2, \",\", 3]\n    assert consumed == [1, 2, 3]"
+}

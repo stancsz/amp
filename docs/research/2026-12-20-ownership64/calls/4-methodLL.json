@@ -1,0 +1,10 @@
+{
+  "input": "87c7e5a391e625a1b989c29ba9074334dbebf142e91302667ab1fe054eba99e6",
+  "started": 1797753669.3082933,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "2f535d8da3b366d8f1f6be58b54040fc",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Preserve the coefficient calculations and existing precision-based checks for `c1` and `c2`. In the remaining branch, before calculating `k`, test whether `round(c0, precision) == 0`. If so, return Type I when `c2 < 0`; otherwise return Type VI. If not, keep the existing `k` calculation and classification unchanged.\n\nThis treats \u201czero `c0`\u201d as zero at the configured precision and applies the limiting-type rule only after the existing `c1` and `c2` branches."
+}

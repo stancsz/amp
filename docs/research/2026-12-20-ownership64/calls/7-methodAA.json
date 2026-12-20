@@ -1,0 +1,10 @@
+{
+  "input": "f4ba685258cb172d39281eaba0942d00932e85b040a4c75b59071240e6d552a8",
+  "started": 1797753436.279065,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "e76d9eedd410e4e1234c37443ae5a5bf",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Keep byte handling, GNU precedence, bases, suffix selection, spacing, and initial exponent calculation unchanged.\n\n1. Scale the original signed byte value using the selected exponent.\n2. Render the scaled value using the caller\u2019s `%` format.\n3. If another unit exists, attempt to parse the rendered number with `float()`. Promote one unit when its absolute value is at least the base.\n4. On promotion, rescale from the original signed bytes and reapply the same format to avoid double rounding.\n5. If parsing raises `ValueError`, retain the original rendering without promotion. Do not suppress formatting errors.\n6. Append the existing localized suffix and mode-specific spacing. Never promote beyond the largest unit.\n\nTest both signs, multiple precisions, just-below and rounded boundaries, decimal, binary, GNU, nonnumeric custom formats, and maximum-unit saturation."
+}

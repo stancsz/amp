@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 1,
+  "failed": 1,
+  "detail": ".F                                                                       [100%]\n=================================== FAILURES ===================================\n______________________ test_pearson_type_zero_denominator ______________________\nboltons/statsutils.py:150: in __get__\n    return getattr(obj, self.internal_name)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: 'Stats' object has no attribute '_pearson_type'\n\nDuring handling of the above exception, another exception occurred:\ntests/test_statsutils.py:39: in test_pearson_type_zero_denominator\n    assert stats.pearson_type == expected\n           ^^^^^^^^^^^^^^^^^^\nboltons/statsutils.py:152: in __get__\n    setattr(obj, self.internal_name, self.func(obj))\n                                     ^^^^^^^^^^^^^^\nboltons/statsutils.py:469: in _calc_pearson_type\n    k = c1 ** 2 / (4 * c0 * c2)\n        ^^^^^^^^^^^^^^^^^^^^^^^\nE   ZeroDivisionError: float division by zero\n=========================== short test summary info ============================\nFAILED tests/test_statsutils.py::test_pearson_type_zero_denominator - ZeroDiv...\n1 failed, 1 passed, 3 deselected",
+  "record": "4-30fc85077b9438aaae33330c89b538a5c79b734b3a27681db35c6bb92f46b34c"
+}

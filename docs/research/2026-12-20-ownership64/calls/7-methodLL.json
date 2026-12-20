@@ -1,0 +1,10 @@
+{
+  "input": "341e94b6208ca003e78b58f8219d742825e3ae6e139d2cf47606a8ef6e9a4c88",
+  "started": 1797753729.776543,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "03ac3398f3b483bd0b80a5dbfb64d9c2",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Choose the mode and base as before: GNU uses base 1024 and GNU suffixes; binary uses base 1024 and binary suffixes; otherwise use decimal base 1000 and decimal suffixes. Preserve existing byte-value handling, including singular non-GNU bytes and GNU formatting.\n\nFor larger values, select the unit and scale the signed value as today. Format it with the requested format; if the formatted value rounds to the base, promote once to the next unit and reformat. Preserve sign, spacing, suffix conventions, and custom precision.\n\nAt the largest available suffix, do not index past the suffix list; preserve existing largest-unit behavior. Test promotion boundaries, custom formats, negative values, all modes, and largest-unit inputs."
+}

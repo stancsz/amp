@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n________________ test_table_to_text_empty_and_variable_headers _________________\ntest_probe.py:5: in test_table_to_text_empty_and_variable_headers\n    assert Table([], headers=[]).to_text() == \"\"\nE   AssertionError: assert '\\n' == ''\nE     \nE     Strings contain only whitespace, escaping them using repr()\nE     - ''\nE     + '\\n'\n=========================== short test summary info ============================\nFAILED test_probe.py::test_table_to_text_empty_and_variable_headers - Asserti...\n1 failed",
+  "record": "3-53162dfb73d33a6783fbc9212c76fee3b0d558045b854917c3a66288c78a62bb"
+}

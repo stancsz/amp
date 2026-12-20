@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 45,
+  "failed": 1,
+  "detail": ".............................................F                           [100%]\n=================================== FAILURES ===================================\n________________________ test_intword_rounding_rollover ________________________\ntests/test_number.py:176: in test_intword_rounding_rollover\n    assert humanize.intword(value) == f\"1.0 {units[i]}\"\nE   AssertionError: assert '1000.0 sextillion' == '1.0 septillion'\nE     \nE     - 1.0 septillion\nE     ?       ^\nE     + 1000.0 sextillion\nE     ?  +++     ^\n=========================== short test summary info ============================\nFAILED tests/test_number.py::test_intword_rounding_rollover - AssertionError:...\n1 failed, 45 passed, 195 deselected",
+  "record": "8-3d2e305aaa1eaefa923a57ab50ea4a24bdab91339c61a081ff06fe16f4c44db0"
+}

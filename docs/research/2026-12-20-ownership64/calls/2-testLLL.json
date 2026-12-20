@@ -1,0 +1,10 @@
+{
+  "input": "29dfd3ea9132fede0ccb986e0d78614bafbd43262e17346fefcdb29e41c03e90",
+  "started": 1797753705.7258081,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "9b282dd20142ccf3860461de6d72370d",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "import pytest\nfrom toolz.itertoolz import partition_all\n\n\ndef test_partition_all_raises_when_length_corrupts_padded_final_group():\n    class LyingLength:\n        def __iter__(self):\n            return iter([1, 2, 3])\n\n        def __len__(self):\n            return 2\n\n    with pytest.raises(LookupError):\n        list(partition_all(2, LyingLength()))"
+}

@@ -1,0 +1,10 @@
+{
+  "input": "7501433c9049c76676eb4ddffc99ac1ddf50875785e3c8ba48d0d5e77f4e0e76",
+  "started": 1797753615.1585803,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "3b5c30369585a2513fc0937b3c8c8f41",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Compute the effective column count as the maximum of the header count (if headers are present) and all row lengths, defaulting to zero for an empty table. For present but short headers, pad to that count with `None`; keep absent headers distinct.\n\nConvert every data cell and header with `to_text(..., maxlen=maxlen)` before measuring or rendering. For each column, take the maximum text length across available data and header values, defaulting safely when there are none. Center cells using those widths.\n\nRender header and separator lines only when headers are present and `with_headers=True`; otherwise render data rows only. Preserve existing separators, spacing, ordinary formatting, and `maxlen` behavior. Check empty tables, `None` and numeric headers, short headers, and rows wider than headers."
+}

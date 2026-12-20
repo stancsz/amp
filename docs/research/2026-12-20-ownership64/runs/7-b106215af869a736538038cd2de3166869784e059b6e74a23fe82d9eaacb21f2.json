@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 4,
+  "failed": 9,
+  "detail": ".FF.FF.FFFFF.                                                            [100%]\n=================================== FAILURES ===================================\n___ test_naturalsize_promotes_rounded_unit_boundaries[999999-kwargs1-1.0 MB] ___\ntest_probe.py:29: in test_naturalsize_promotes_rounded_unit_boundaries\n    assert naturalsize(value, **kwargs) == expected\nE   AssertionError: assert '1000.0 kB' == '1.0 MB'\nE     \nE     - 1.0 MB\nE     + 1000.0 kB\n__ test_naturalsize_promotes_rounded_unit_boundaries[-999999-kwargs2--1.0 MB] __\ntest_probe.py:29: in test_naturalsize_promotes_rounded_unit_boundaries\n    assert naturalsize(value, **kwargs) == expected\nE   AssertionError: assert '-1000.0 kB' == '-1.0 MB'\nE     \nE     - -1.0 MB\nE     + -1000.0 kB\n__ test_naturalsize_promotes_rounded_unit_bou\n...\nFAILED test_probe.py::test_naturalsize_promotes_rounded_unit_boundaries[999501-kwargs7-1 MB]\nFAILED test_probe.py::test_naturalsize_promotes_rounded_unit_boundaries[1048575-kwargs8-1.0 MiB]\nFAILED test_probe.py::test_naturalsize_promotes_rounded_unit_boundaries[-1048575-kwargs9--1.0 MiB]\nFAILED test_probe.py::test_naturalsize_promotes_rounded_unit_boundaries[1048575-kwargs10-1.0M]\nFAILED test_probe.py::test_naturalsize_promotes_rounded_unit_boundaries[-1048575-kwargs11--1.00M]\n9 failed, 4 passed",
+  "record": "7-b106215af869a736538038cd2de3166869784e059b6e74a23fe82d9eaacb21f2"
+}

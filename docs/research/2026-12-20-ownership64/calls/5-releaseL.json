@@ -1,0 +1,10 @@
+{
+  "input": "8363c85fa57ec2e653accc6b655504e749181a06fcfe896ffd5fe5d5f8f980a1",
+  "started": 1797753879.1433692,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "0ff963228a6f20f3fff82530cb9682f5",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "X\n\nIt preserves sentence-ending periods only when the next word is not lowercase, avoiding truncation at abbreviations. It also limits the whole-word prefix and ellipsis together to `max_length`, while retaining first-paragraph and no-rewrap-marker handling. Y\u2019s prefix calculation reserves a space before the suffix even when no prefix is present, which can discard a word that would fit alongside the suffix."
+}

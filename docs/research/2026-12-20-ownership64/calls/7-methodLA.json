@@ -1,0 +1,10 @@
+{
+  "input": "341e94b6208ca003e78b58f8219d742825e3ae6e139d2cf47606a8ef6e9a4c88",
+  "started": 1797753777.2377527,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "f6ad3148d8f5bf384f9a0d54af917902",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Keep mode selection, base calculation, byte-level early returns, and initial exponent selection unchanged.\n\nFormat the signed scaled value using the supplied format. If the absolute numeric value of the formatted result is at least the base and another suffix exists, increment the exponent, recompute the scaled value from the original bytes, and format again. If the formatted result is not numerically parseable, retain the original output rather than introducing a new failure.\n\nPreserve GNU precedence, suffix translation, spacing, sign, and byte singular/plural behavior. Never promote beyond the largest suffix or clamp its displayed value.\n\nTest promotion and non-promotion immediately around rounding thresholds, including 999999 \u2192 1.0 MB, custom precision, negative values, GNU and binary modes, and largest-unit overflow."
+}

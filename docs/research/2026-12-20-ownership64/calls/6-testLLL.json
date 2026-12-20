@@ -1,0 +1,10 @@
+{
+  "input": "cdcb19e7dbefa501389746d69ba6786cfd6dbf219e7f46de9a9bc50b6d442761",
+  "started": 1797753800.3235025,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "8718f7054f36795174e06fa5778c309a",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "import click\nfrom click.testing import CliRunner\n\n\ndef test_option_envvar_help_and_missing_hint_for_names_and_empty_value():\n    option = click.Option(\n        [\"--value\"],\n        envvar=[\"FIRST\", \"SECOND\"],\n        show_envvar=True,\n        required=True,\n    )\n\n    assert option.get_error_hint(None) == (\n        \"'--value' (env var: 'FIRST', 'SECOND')\"\n    )\n\n    empty_option = click.Option(\n        [\"--empty\"],\n        envvar=\"\",\n        show_envvar=True,\n        required=True,\n    )\n    assert empty_option.get_error_hint(None) == \"'--empty' (env var: '')\"\n\n    @click.command()\n    @click.option(\"--value\", show_envvar=True, allow_from_autoenv=True)\n    def command(value):\n        pass\n\n    result = CliRunner().invoke(\n        command,\n        [\"--help\"],\n        auto_envvar_prefix=\"APP\",\n    )\n    assert result.exit_code == 0\n    assert \"APP_VALUE\" in result.output"
+}

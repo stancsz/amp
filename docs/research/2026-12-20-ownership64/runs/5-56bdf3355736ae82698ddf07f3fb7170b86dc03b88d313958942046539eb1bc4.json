@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 30,
+  "failed": 6,
+  "detail": "........FFF...............FFF.......                                     [100%]\n=================================== FAILURES ===================================\n_________ test_make_default_short_help[-abbreviation inside sentence] __________\ntests/test_utils/test_make_default_short_help.py:63: in test_make_default_short_help\n    assert out == expect\nE   AssertionError: assert 'Weigh apples vs.' == 'Weigh apples vs. pears.'\nE     \nE     - Weigh apples vs. pears.\nE     ?                 -------\nE     + Weigh apples vs.\n____ test_make_default_short_help[-abbreviation inside truncated sentence] _____\ntests/test_utils/test_make_default_short_help.py:63: in test_make_default_short_help\n    assert out == expect\nE   AssertionError: assert 'Weigh apples vs.' == 'Weigh apples vs....'\nE     \nE     - \n...\nst_utils/test_make_default_short_help.py::test_make_default_short_help[-lowercase after dot]\nFAILED tests/test_utils/test_make_default_short_help.py::test_make_default_short_help[no-wrap mark-abbreviation inside sentence]\nFAILED tests/test_utils/test_make_default_short_help.py::test_make_default_short_help[no-wrap mark-abbreviation inside truncated sentence]\nFAILED tests/test_utils/test_make_default_short_help.py::test_make_default_short_help[no-wrap mark-lowercase after dot]\n6 failed, 30 passed",
+  "record": "5-56bdf3355736ae82698ddf07f3fb7170b86dc03b88d313958942046539eb1bc4"
+}

@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 3,
+  "detail": "FFF                                                                      [100%]\n=================================== FAILURES ===================================\n____ test_partition_all_rejects_incorrect_length_for_padded_final_group[2] _____\ntest_probe.py:18: in test_partition_all_rejects_incorrect_length_for_padded_final_group\n    with pytest.raises(LookupError):\nE   Failed: DID NOT RAISE <class 'LookupError'>\n____ test_partition_all_rejects_incorrect_length_for_padded_final_group[3] _____\ntest_probe.py:18: in test_partition_all_rejects_incorrect_length_for_padded_final_group\n    with pytest.raises(LookupError):\nE   Failed: DID NOT RAISE <class 'LookupError'>\n____ test_partition_all_rejects_incorrect_length_for_padded_final_group[5] _____\ntest_probe.py:18: in test_partition_all_rejects_incorrect_length_for_padded_final_group\n    with pytest.raises(LookupError):\nE   Failed: DID NOT RAISE <class 'LookupError'>\n=========================== short test summary info ============================\nFAILED test_probe.py::test_partition_all_rejects_incorrect_length_for_padded_final_group[2]\nFAILED test_probe.py::test_partition_all_rejects_incorrect_length_for_padded_final_group[3]\nFAILED test_probe.py::test_partition_all_rejects_incorrect_length_for_padded_final_group[5]\n3 failed",
+  "record": "2-6123e16e8b58ab899af4c3b409fd869bf7a78b16222bcf0509c50c26793a2125"
+}

@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 6,
+  "failed": 14,
+  "detail": "FF.FFF...FFFFFF..FFF                                                     [100%]\n=================================== FAILURES ===================================\n_ test_make_default_short_help_abbreviation_boundaries[Try e.g. red apples. More details.-45-Try e.g. red apples.] _\ntest_probe.py:36: in test_make_default_short_help_abbreviation_boundaries\n    assert result == expected\nE   AssertionError: assert 'Try e.g.' == 'Try e.g. red apples.'\nE     \nE     - Try e.g. red apples.\nE     + Try e.g.\n_ test_make_default_short_help_abbreviation_boundaries[Use i.e. plain text-45-Use i.e. plain text] _\ntest_probe.py:36: in test_make_default_short_help_abbreviation_boundaries\n    assert result == expected\nE   AssertionError: assert 'Use i.e.' == 'Use i.e. plain text'\nE     \nE     - Use i.e. plain tex\n...\nke_default_short_help_abbreviation_boundaries[Try e.g. red apples.-8-Try...]\nFAILED test_probe.py::test_make_default_short_help_abbreviation_boundaries[Try e.g. red apples-19-Try e.g. red apples]\nFAILED test_probe.py::test_make_default_short_help_abbreviation_boundaries[Oversized word-2-..]\nFAILED test_probe.py::test_make_default_short_help_abbreviation_boundaries[Oversized word-1-.]\nFAILED test_probe.py::test_make_default_short_help_abbreviation_boundaries[Oversized word-0-]\n14 failed, 6 passed",
+  "record": "5-4c2705d2a3c3c1da1a7be0742685ae66d35ff14cba5a74e0e5f59ea869deebd2"
+}

@@ -1,0 +1,10 @@
+{
+  "input": "ae6804c99b01f5ad51a0628f5bd41347092def295fd6cf343c93e26bb8f9c893",
+  "started": 1797753720.4702375,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "9deb943b98f1225fad702f9b2a9a0453",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "from boltons.tableutils import Table\n\n\ndef test_to_text_handles_empty_and_normalizes_headers():\n    assert Table(headers=[], data=[]).to_text() == \"\"\n\n    table = Table(headers=[1, None], data=[[\"a\", \"b\", \"c\"]])\n    assert table.to_text() == \"1|None|None\\n-|----|----\\na| b  | c  \"\n\n    table = Table(headers=None, data=[[\"a\", \"b\"]])\n    assert table.to_text() == \"a | b\""
+}

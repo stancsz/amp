@@ -1,0 +1,10 @@
+{
+  "input": "7501433c9049c76676eb4ddffc99ac1ddf50875785e3c8ba48d0d5e77f4e0e76",
+  "started": 1797753391.8672802,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "fc0d5a62ec2cd09a0fcaad8f59f6fa58",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "1. In _set_width, preserve reset and cached-width behavior. When recomputing, take the maximum of the header count and all row lengths, defaulting to zero.\n2. In to_text, enable header rendering only when with_headers is true and headers are nonempty. Copy present headers, pad to _width with None, then convert each using to_text with maxlen. Never mutate self.headers.\n3. Measure each column using available converted cells and, when enabled, its converted header. Default empty maxima to zero.\n4. Emit both header and separator lines only when header rendering is enabled. Preserve centering, delimiters, newline joining, and data truncation.\n5. Verify empty and header-only tables, absent and disabled headers, None and numeric headers, short headers, ordinary formatting, and maxlen. Avoid changing unrelated ragged-row or cache semantics."
+}

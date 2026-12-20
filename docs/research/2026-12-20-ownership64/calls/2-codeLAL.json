@@ -1,0 +1,10 @@
+{
+  "input": "1fe93a7b5a48dfbc5c3cfca222b1f538a7574ff5d79dc9bc9fa88f1d2ff0d737",
+  "started": 1797753581.9602675,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "f70a14f6d2638f736025bbe41c429768",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "def partition_all(n, seq):\n    \"\"\"Partition seq into tuples of length at most n.\"\"\"\n    args = [iter(seq)] * n\n    it = zip_longest(*args, fillvalue=no_pad)\n    try:\n        prev = next(it)\n    except StopIteration:\n        return\n    for item in it:\n        yield prev\n        prev = item\n    if prev[-1] is no_pad:\n        try:\n            r = len(seq) % n\n            if r <= 0 or prev[r - 1] is no_pad or prev[r] is not no_pad:\n                raise LookupError(\"sequence length does not match its final padded group\")\n            yield prev[:r]\n        except TypeError:\n            lo, hi = 0, n\n            while lo < hi:\n                mid = (lo + hi) // 2\n                if prev[mid] is no_pad:\n                    hi = mid\n                else:\n                    lo = mid + 1\n            yield prev[:lo]\n    else:\n        yield prev"
+}

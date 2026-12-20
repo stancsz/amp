@@ -1,0 +1,10 @@
+{
+  "input": "036e31a3279489fd21fba1383c9ba0dda740d47810e0dea6a0b64bfc87724096",
+  "started": 1797753910.0721157,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "53641684cecabbec74b9e6da79428637",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "from click.utils import _make_default_short_help\n\n\ndef test_default_short_help_abbreviation_followed_by_lowercase():\n    help_text = \"\\b\\nTry  e.g.\\napples\\tand pears\\n\\nIgnore this paragraph.\"\n\n    assert _make_default_short_help(help_text) == \"Try e.g. apples and pears\"\n\n    expected = \"Try e.g. apples...\"\n    assert _make_default_short_help(help_text, max_length=len(expected)) == expected"
+}

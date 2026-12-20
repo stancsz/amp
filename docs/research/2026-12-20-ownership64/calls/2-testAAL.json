@@ -1,0 +1,10 @@
+{
+  "input": "10fbd1bd169f263b01a4fb5d22e14be18eb7360f75e42cb16e39114426679b91",
+  "started": 1797753666.3573954,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "2e213aa88adb4958e7c82a8c804d3b38",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "import pytest\nfrom toolz.itertoolz import partition_all\n\n\n@pytest.mark.parametrize(\"reported_length\", [2, 3, 5])\ndef test_partition_all_rejects_incorrect_length_for_padded_final_group(\n    reported_length,\n):\n    class LyingLength(list):\n        def __len__(self):\n            return reported_length\n\n    groups = partition_all(3, LyingLength([1, 2, 3, 4]))\n\n    # Earlier complete groups remain available; the mismatch is detected when\n    # the padded final group is reached.\n    assert next(groups) == (1, 2, 3)\n    with pytest.raises(LookupError):\n        next(groups)"
+}

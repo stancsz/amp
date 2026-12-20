@@ -1,0 +1,10 @@
+{
+  "input": "8d64eb863f96499fb2193791a09f7edbf71365f4cf8fccc6815448a9384bbc03",
+  "started": 1797753575.9637837,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "0bc4ca13fee91cebb6dfdb74396f4357",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "from types import SimpleNamespace\n\nimport pytest\n\nfrom boltons.statsutils import Stats\n\n\n@pytest.mark.parametrize(\n    (\"kurtosis\", \"precision\", \"expected_type\"),\n    [\n        pytest.param(3.0, 3, 1, id=\"exact-zero-c0\"),\n        pytest.param(2.99999, 3, 1, id=\"c0-rounds-to-zero\"),\n        pytest.param(2.99999, 5, 6, id=\"c0-remains-nonzero\"),\n    ],\n)\ndef test_pearson_type_zero_c0_respects_precision(kurtosis, precision, expected_type):\n    stats = SimpleNamespace(\n        skewness=2.0,\n        kurtosis=kurtosis,\n        _pearson_precision=precision,\n    )\n    assert Stats._calc_pearson_type(stats) == expected_type"
+}

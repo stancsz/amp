@@ -1,0 +1,10 @@
+{
+  "input": "6191efbb557e5f83df79657c7a2367207c046826ee746fe9d4eeba358192b8d0",
+  "started": 1797753705.7340136,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "792fa538096df21aa13443dd0b084814",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "def _set_width(self, reset=False):\n    if reset:\n        self._width = 0\n    if self._width:\n        return\n    if self.headers:\n        self._width = len(self.headers)\n        return\n    self._width = max((len(row) for row in self._data), default=0)\n\n\ndef to_text(self, with_headers=True, maxlen=None):\n    \"\"\"Get the Table's textual representation.\"\"\"\n    lines = []\n    headers_present = bool(self.headers)\n    headers = list(self.headers) if headers_present else []\n    if headers_present:\n        headers.extend([None] * (self._width - len(headers)))\n    text_headers = [to_text(header, maxlen=maxlen) for header in headers]\n    text_data = [[to_text(cell, maxlen=maxlen) for cell in row]\n                 for row in self._data]\n\n    if not self._width:\n        return ''\n\n    widths = []\n    for idx in range(self._width):\n        cur_widths = [len(row[idx]) for row in text_data if idx < len(row)]\n        if with_headers and headers_present:\n            cur_widths.append(len(text_headers[idx]))\n        widths.append(max(cur_widths, default=0))\n\n    if with_headers and headers_present:\n        lines.append(' | '.join(text_headers[i].center(widths[i])\n                                for i in range(self._width)))\n        lines.append('-|-'.join('-' * width for width in widths))\n\n    for row in text_data:\n        lines.append(' | '.join(cell.center(widths[j])\n                                for j, cell in enumerate(row)))\n    return '\\n'.join(lines)"
+}

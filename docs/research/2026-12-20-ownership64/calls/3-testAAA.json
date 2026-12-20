@@ -1,0 +1,10 @@
+{
+  "input": "8951da38b135db069c05b5749340dd647e31f4488715cf7a6a203b43340ae69a",
+  "started": 1797753417.4417408,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "dc479d7f2f46f3054530a08fdded0932",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "from boltons.tableutils import Table, to_text\n\n\ndef test_table_to_text_empty_and_non_string_headers():\n    empty = Table([], headers=[])\n    assert empty.to_text() == \"\"\n    assert empty.to_text(with_headers=False) == \"\"\n\n    header_only = Table([], headers=[\"Name\", \"Age\"])\n    assert header_only.to_text() == \"Name | Age\\n-----|----\"\n    assert header_only.to_text(with_headers=False) == \"\"\n\n    headerless = Table([[\"Ada\", \"42\"]], headers=[])\n    assert headerless.to_text() == \"Ada | 42\"\n    assert headerless.to_text(with_headers=False) == \"Ada | 42\"\n\n    ordinary = Table([[\"Ada\", \"42\"]], headers=[\"Name\", \"Age\"])\n    assert ordinary.to_text() == \"Name | Age\\n-----|----\\nAda  |  42\"\n    assert ordinary.to_text(with_headers=False) == \"Ada | 42\"\n\n    none_text = to_text(None)\n    width = max(len(none_text), 1)\n    mixed = Table([[\"x\", \"123\"]], headers=[None, 123])\n    assert mixed.to_text() == (\n        f\"{none_text.center(width)} | 123\\n\"\n        f\"{'-' * width}-|----\\n\"\n        f\"{'x'.center(width)} | 123\"\n    )\n\n    short = Table([[\"A\", \"x\"]], headers=[\"A\"])\n    assert short.to_text() == (\n        f\"A | {none_text.center(width)}\\n\"\n        f\"--|-{'-' * width}\\n\"\n        f\"A | {'x'.center(width)}\"\n    )\n    assert list(short.headers) == [\"A\"]\n    assert short.to_text(with_headers=False) == \"A | x\"\n\n    truncated = Table([[\"abcdefghij\"]], headers=[\"ABCDEFGHIJ\"])\n    header = to_text(\"ABCDEFGHIJ\", maxlen=5)\n    cell = to_text(\"abcdefghij\", maxlen=5)\n    assert truncated.to_text(maxlen=5) == (\n        f\"{header}\\n{'-' * len(header)}\\n{cell}\"\n    )"
+}

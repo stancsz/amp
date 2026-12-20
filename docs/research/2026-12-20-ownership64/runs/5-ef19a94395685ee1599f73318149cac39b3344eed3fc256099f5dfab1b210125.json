@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 22,
+  "failed": 14,
+  "detail": ".....FFF.FF....F.F.....FFF.FF....F.F                                     [100%]\n=================================== FAILURES ===================================\n___________________ test_make_default_short_help[-truncate] ____________________\ntests/test_utils/test_make_default_short_help.py:63: in test_make_default_short_help\n    assert out == expect\nE   AssertionError: assert '123 ...' == '123 567...'\nE     \nE     - 123 567...\nE     ?     ---\nE     + 123 ...\n____________ test_make_default_short_help[-length includes suffix] _____________\ntests/test_utils/test_make_default_short_help.py:63: in test_make_default_short_help\n    assert out == expect\nE   AssertionError: assert '123 ...' == '123...'\nE     \nE     - 123...\nE     + 123 ...\nE     ?    +\n______________ test_make_default_short_help[-i\n...\n_utils/test_make_default_short_help.py::test_make_default_short_help[no-wrap mark-abbreviation inside truncated sentence]\nFAILED tests/test_utils/test_make_default_short_help.py::test_make_default_short_help[no-wrap mark-lowercase after dot]\nFAILED tests/test_utils/test_make_default_short_help.py::test_make_default_short_help[no-wrap mark-width below the suffix]\nFAILED tests/test_utils/test_make_default_short_help.py::test_make_default_short_help[no-wrap mark-negative width]\n14 failed, 22 passed",
+  "record": "5-ef19a94395685ee1599f73318149cac39b3344eed3fc256099f5dfab1b210125"
+}

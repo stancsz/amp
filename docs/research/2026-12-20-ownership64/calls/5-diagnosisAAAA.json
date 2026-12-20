@@ -1,0 +1,10 @@
+{
+  "input": "22af5fab13caa9232c289c139d6c4b0d6a458056f6b42e40698d1e8ccf2698e9",
+  "started": 1797753869.5470946,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "5aab394a831cbdfcd99a922a9dbc748c",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Diagnosis: All four failures arise from shortening the ellipsis for small or negative widths. Existing tests require a literal \u201c...\u201d whenever truncation occurs, even when max_length is below three. This conflicts with strict length enforcement.\n\nChanged method: Use a fixed three-character suffix. Retain the longest whole-word prefix that fits alongside it, counting intervening spaces. Return \u201c...\u201d when no prefix fits. Treat widths below three as a compatibility exception. Keep the abbreviation lookahead and sentence-boundary logic unchanged.\n\nPreservation check: Rerun all 36 tests, verifying both marker variants, negative and sub-three widths, exact-fit and overflow boundaries, abbreviation handling, genuine sentence endings, paragraph extraction, whitespace normalization, and empty input."
+}

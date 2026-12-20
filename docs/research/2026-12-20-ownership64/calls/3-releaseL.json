@@ -1,0 +1,10 @@
+{
+  "input": "33cbcdc3226de1ed109f9452d39c145452874a3901c77196c6e72098c2f476f0",
+  "started": 1797753879.8293738,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "dcba5ddb32d81839e8e75301e2ae9ece",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "X\n\nIt handles empty data safely with `default=0`, and computes width from both headers and rows. When headers are enabled, it pads short header lists with `None`; when absent or disabled, it emits no header line. Numeric and `None` headers are converted through `to_text`, and `maxlen` is passed through for headers and cells. Y can put an empty string into `cur_widths` via `row[idx] and len(row[idx])`, potentially mixing strings and integers in `max` or producing a nonnumeric width. Z fails on empty data and assumes headers align with every column."
+}

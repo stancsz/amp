@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n______ test_partition_all_raises_when_length_corrupts_padded_final_group _______\ntest_probe.py:13: in test_partition_all_raises_when_length_corrupts_padded_final_group\n    with pytest.raises(LookupError):\nE   Failed: DID NOT RAISE <class 'LookupError'>\n=========================== short test summary info ============================\nFAILED test_probe.py::test_partition_all_raises_when_length_corrupts_padded_final_group\n1 failed",
+  "record": "2-ad2b317862a8fdbc6c7d38774b6f658ed8d5173748f9fb6523a8cf582fd0c1ef"
+}

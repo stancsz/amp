@@ -1,0 +1,10 @@
+{
+  "input": "91d7ce21cb2ac0db2412a7f0e5f489233ed5eeb8d5f0dc050a12aa40d50ec868",
+  "started": 1797753733.246646,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "a9afa27f68000e7214500b79de970b57",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "def naturalsize(\n    value: float | str,\n    binary: bool = False,\n    gnu: bool = False,\n    format: str = \"%.1f\",\n) -> str:\n    if gnu:\n        suffix = suffixes[\"gnu\"]\n    elif binary:\n        suffix = suffixes[\"binary\"]\n    else:\n        suffix = suffixes[\"decimal\"]\n\n    base = 1024 if (gnu or binary) else 1000\n    bytes_ = float(value)\n    abs_bytes = abs(bytes_)\n\n    if abs_bytes == 1 and not gnu:\n        return _(\"%d Byte\") % int(bytes_)\n\n    if abs_bytes < base:\n        return f\"{int(bytes_)}B\" if gnu else _(\"%d Bytes\") % int(bytes_)\n\n    exp = int(min(log(abs_bytes, base), len(suffix)))\n    space = \"\" if gnu else \" \"\n\n    scaled = bytes_ / (base**exp)\n    formatted = format % scaled\n    if exp < len(suffix) and abs(float(formatted)) >= base:\n        exp += 1\n        formatted = format % (bytes_ / (base**exp))\n\n    return formatted + space + _(suffix[exp - 1])"
+}

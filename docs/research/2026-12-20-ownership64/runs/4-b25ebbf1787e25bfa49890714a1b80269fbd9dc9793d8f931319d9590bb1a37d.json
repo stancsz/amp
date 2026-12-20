@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_______________ test_pearson_type_with_zero_c0_uses_type_i_limit _______________\ntest_probe.py:20: in test_pearson_type_with_zero_c0_uses_type_i_limit\n    assert stats._calc_pearson_type() == 1\n           ^^^^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: 'FixedStats' object has no attribute '_calc_pearson_type'\n=========================== short test summary info ============================\nFAILED test_probe.py::test_pearson_type_with_zero_c0_uses_type_i_limit - Attr...\n1 failed",
+  "record": "4-b25ebbf1787e25bfa49890714a1b80269fbd9dc9793d8f931319d9590bb1a37d"
+}

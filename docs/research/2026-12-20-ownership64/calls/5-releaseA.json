@@ -1,0 +1,10 @@
+{
+  "input": "8363c85fa57ec2e653accc6b655504e749181a06fcfe896ffd5fe5d5f8f980a1",
+  "started": 1797753875.2885642,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "ec287d9cefa11c2cbb56ad242e54f070",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "X\n\nX preserves first-paragraph and leading-marker handling, avoids stopping at periods followed by lowercase words, and tracks the longest whole-word prefix that fits with the ellipsis in a single pass. It also handles limits shorter than three characters. Y introduces an extra space before the ellipsis, unnecessarily reducing usable space, and repeatedly rebuilds candidate strings. Z retains the original abbreviation bug and can exceed max_length when the limit is below three."
+}

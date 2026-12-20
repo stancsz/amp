@@ -1,0 +1,10 @@
+{
+  "input": "a221c63c3e3024f96282459ae1b8588777a00be286c6eef6f2404cd83b2f0156",
+  "started": 1797753840.4141202,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "4afcce8c3230a78610614c10a124702d",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "The failure is caused by changing the suffix to fit within `max_length`. The observed tests expect the legacy `\"...\"` even when the width is below three or negative; returning `\"..\"` or `\"\"` breaks that behavior.\n\nChange truncation to preserve the existing unconditional `\"...\"` suffix and its original width handling. Keep the abbreviation check, first-paragraph and whitespace rules, and no-rewrap marker handling unchanged. Verify the four failing narrow/negative-width cases, including the no-wrap variants, and rerun the full test module."
+}

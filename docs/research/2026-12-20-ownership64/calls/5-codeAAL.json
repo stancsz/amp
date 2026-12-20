@@ -1,0 +1,10 @@
+{
+  "input": "5f9a1418acff595fcf76e88c5b0ed76f3d5760a6dc095ef0643d2e89fbac57c7",
+  "started": 1797753429.4098911,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "eccb9c36a4283f5847cb4addc03ebc99",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "def _make_default_short_help(help: str, max_length: int = 45) -> str:\n    paragraph_end = help.find(\"\\n\\n\")\n\n    if paragraph_end != -1:\n        help = help[:paragraph_end]\n\n    words = help.split()\n\n    if not words:\n        return \"\"\n\n    if words[0] == \"\\b\":\n        words = words[1:]\n\n    if not words:\n        return \"\"\n\n    max_length = max(0, max_length)\n    total_length = 0\n\n    for i, word in enumerate(words):\n        total_length += len(word) + (i > 0)\n\n        if total_length > max_length:\n            break\n\n        if word.endswith(\".\") and (\n            i == len(words) - 1 or not words[i + 1][0].islower()\n        ):\n            return \" \".join(words[: i + 1])\n    else:\n        return \" \".join(words)\n\n    suffix = \".\" * min(3, max_length)\n    prefix = []\n\n    for word in words:\n        candidate = \" \".join((*prefix, word))\n        if len(candidate) + 1 + len(suffix) > max_length:\n            break\n        prefix.append(word)\n\n    if not suffix:\n        return \"\"\n\n    if prefix:\n        return \" \".join(prefix) + \" \" + suffix\n\n    return suffix"
+}

@@ -1,0 +1,10 @@
+{
+  "input": "ede87237c6b0f4a94a64fdf0c410e2c5c519f800fc8ff23e5b1d0e9adc973dd0",
+  "started": 1797754065.2981918,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "bcaa678b955cab29395446b6070e5e84",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Verdict: The comparison supports a workflow hypothesis, not a decision to adopt it. The strongest signal favors Luna owning focused test design. Astra\u2019s value in preservation and recovery remains unproven.\n\nReporting corrections:\n- Report 64 assignment outcomes on eight paired tasks, not 64 independent trials. The 168 stage requests reused prefixes.\n- All arms scored 6/8 first-pass. Direct finished 8/8 versus directed 7/8. Removing Astra test design raised discriminating tests and joint success from 1/8 to 4/8 without changing final upstream success.\n- Report release separately: every arm scored 6/8 on the same blind candidate-selection exercise. This does not measure release quality for each arm\u2019s own patches.\n- Generated tests never informed patches; joint success measures compatibility, not test-driven improvement.\n\nThreats: Eight public historical tasks, possible prior exposure, fixed directed-first ordering and shared prefixes limit generalization and causal attribution. Slot 1 exposes a preservation failure missed by upstream checks. Slot 5 confounds specification compliance with reference compliance. Slot 6 implicates repair execution, not necessarily diagnosis: both diagnoses found the scope issue.\n\nNext experiment: On fresh paired tasks, randomize order and independently vary Astra preservation constraints and targeted recovery against direct Luna. Have Luna write focused tests before repair. Verify reference behavior against the brief, adjudicate conflicts explicitly, and run syntax, upstream and validated generated-test gates before release. Measure incremental joint success, recovery rate, unsafe releases and cost."
+}

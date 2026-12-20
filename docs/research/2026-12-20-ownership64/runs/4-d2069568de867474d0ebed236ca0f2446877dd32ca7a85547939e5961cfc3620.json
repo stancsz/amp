@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 13,
+  "detail": "FFFFFFFFFFFFF                                                            [100%]\n=================================== FAILURES ===================================\n____ test_pearson_type_zero_denominator_and_precedence[zero-c0-negative-c2] ____\ntest_probe.py:58: in test_pearson_type_zero_denominator_and_precedence\n    assert stats._calc_pearson_type() == expected\n           ^^^^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: 'ControlledStats' object has no attribute '_calc_pearson_type'\n____ test_pearson_type_zero_denominator_and_precedence[zero-c0-positive-c2] ____\ntest_probe.py:58: in test_pearson_type_zero_denominator_and_precedence\n    assert stats._calc_pearson_type() == expected\n           ^^^^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: 'ControlledStats' object has no attribute '_calc_pearson_typ\n...\nonzero-negative-near-zero-c0]\nFAILED test_probe.py::test_pearson_type_zero_denominator_and_precedence[nonzero-positive-near-zero-c0]\nFAILED test_probe.py::test_pearson_type_zero_denominator_and_precedence[ordinary-type-i]\nFAILED test_probe.py::test_pearson_type_zero_denominator_and_precedence[ordinary-type-iv]\nFAILED test_probe.py::test_pearson_type_zero_denominator_and_precedence[ordinary-type-v]\nFAILED test_probe.py::test_pearson_type_zero_denominator_and_precedence[ordinary-type-vi]\n13 failed",
+  "record": "4-d2069568de867474d0ebed236ca0f2446877dd32ca7a85547939e5961cfc3620"
+}

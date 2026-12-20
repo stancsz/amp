@@ -1,0 +1,10 @@
+{
+  "input": "8acee0b46bf8e16845726bd38e6c9e07d9c1e66c896a1b101bc8a3ea0106c088",
+  "started": 1797753416.7917287,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "30385bfd2c27c39f7b0202bca2d72de8",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Ordered obligations:\n1. Preserve first-paragraph extraction, whitespace normalization, empty-input handling, and leading no-rewrap marker removal.\n2. Distinguish abbreviation periods followed by lowercase words from sentence-ending periods.\n3. Preserve sentence-boundary truncation without ellipsis and complete-text returns when no truncation is needed.\n4. Enforce max_length, including spaces and ellipsis, at exact and overflow boundaries.\n5. Test abbreviations, genuine sentence endings, paragraph boundaries, markers, and very small length limits.\n\nHighest-risk assumption: A lowercase word following a period reliably indicates an abbreviation. This heuristic may incorrectly merge genuine sentences beginning with lowercase words."
+}

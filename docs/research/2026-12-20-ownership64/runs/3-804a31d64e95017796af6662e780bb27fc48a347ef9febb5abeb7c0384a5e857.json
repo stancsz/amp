@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_________ test_to_text_handles_empty_and_short_headers_with_wider_rows _________\ntest_probe.py:10: in test_to_text_handles_empty_and_short_headers_with_wider_rows\n    assert table.to_text() == \"a | None\\n--|-----\\nx |  yy \"\n           ^^^^^^^^^^^^^^^\nboltons/tableutils.py:582: in to_text\n    lines.append(' | '.join([h.center(widths[i])\nboltons/tableutils.py:582: in <listcomp>\n    lines.append(' | '.join([h.center(widths[i])\n                                      ^^^^^^^^^\nE   IndexError: list index out of range\n=========================== short test summary info ============================\nFAILED test_probe.py::test_to_text_handles_empty_and_short_headers_with_wider_rows\n1 failed",
+  "record": "3-804a31d64e95017796af6662e780bb27fc48a347ef9febb5abeb7c0384a5e857"
+}

@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 3,
+  "failed": 4,
+  "detail": "...FFFF                                                                  [100%]\n=================================== FAILURES ===================================\n___________________________ test_to_text_empty_table ___________________________\ntests/test_tableutils.py:60: in test_to_text_empty_table\n    assert Table([[]]).to_text() == ''\n           ^^^^^^^^^^^\nboltons/tableutils.py:273: in __init__\n    self.extend(data)\nboltons/tableutils.py:282: in extend\n    self._set_width()\nboltons/tableutils.py:293: in _set_width\n    self._width = max([len(d) for d in self._data])\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   ValueError: max() arg is an empty sequence\n__________________________ test_to_text_none_headers ___________________________\ntests/test_tableutils.py:66: in test_to_text_n\n...\n                        ^^^^^^^^^^^^\nE   IndexError: list index out of range\n=========================== short test summary info ============================\nFAILED tests/test_tableutils.py::test_to_text_empty_table - ValueError: max()...\nFAILED tests/test_tableutils.py::test_to_text_none_headers - AttributeError: ...\nFAILED tests/test_tableutils.py::test_to_text_no_headers - IndexError: list i...\nFAILED tests/test_tableutils.py::test_to_text_short_headers_padded - IndexErr...\n4 failed, 3 passed",
+  "record": "3-c4efe55dd04117fac14b38793a882193188811ec362fc9b7c029022493f10018"
+}

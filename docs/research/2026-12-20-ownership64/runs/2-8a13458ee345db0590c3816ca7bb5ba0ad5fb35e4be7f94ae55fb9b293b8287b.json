@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 7,
+  "failed": 2,
+  "detail": ".......FF                                                                [100%]\n=================================== FAILURES ===================================\n____ test_partition_all_validates_only_padded_final_group[sentinel-as-data] ____\ntest_probe.py:50: in test_partition_all_validates_only_padded_final_group\n    assert next(groups) == values[-(len(values) % 4):]\n           ^^^^^^^^^^^^\ntoolz/itertoolz.py:737: in partition_all\n    raise LookupError(\nE   LookupError: The sequence passed to `parition_all` has invalid length\n_ test_partition_all_validates_only_padded_final_group[unsized-sentinel-as-data] _\ntest_probe.py:50: in test_partition_all_validates_only_padded_final_group\n    assert next(groups) == values[-(len(values) % 4):]\nE   AssertionError: assert (1,) == (1, '__no__pad__')\nE     \nE     Right contains one more item: '__no__pad__'\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED test_probe.py::test_partition_all_validates_only_padded_final_group[sentinel-as-data]\nFAILED test_probe.py::test_partition_all_validates_only_padded_final_group[unsized-sentinel-as-data]\n2 failed, 7 passed",
+  "record": "2-8a13458ee345db0590c3816ca7bb5ba0ad5fb35e4be7f94ae55fb9b293b8287b"
+}

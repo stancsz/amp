@@ -1,0 +1,10 @@
+{
+  "input": "8fcca1b622ddfd79fd493b35bcec49778bd98883c991000d20ae6c6f8dff5545",
+  "started": 1797753642.9959598,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "415b76441a0443449898951773f13b74",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "from boltons.tableutils import Table, to_text\n\n\ndef test_table_to_text_empty_and_variable_headers():\n    assert Table([], headers=[]).to_text() == \"\"\n    assert Table([], headers=[\"A\", \"B\"]).to_text() == \"A | B\\n--|--\"\n    assert Table([], headers=[\"A\", \"B\"]).to_text(with_headers=False) == \"\"\n\n    rows = [[\"a\", \"b\"], [\"c\", \"d\"]]\n    assert Table(rows, headers=[]).to_text() == \"a | b\\nc | d\"\n    assert Table(rows, headers=[\"First\", \"Second\"]).to_text(\n        with_headers=False\n    ) == \"a | b\\nc | d\"\n\n    none_text = to_text(None)\n    width = max(1, len(none_text))\n    expected = \"\\n\".join([\n        f\"7 | {none_text.center(width)}\",\n        \"--|-\" + \"-\" * width,\n        f\"a | {'b'.center(width)}\",\n        f\"c | {'d'.center(width)}\",\n    ])\n    assert Table(rows, headers=[7, None]).to_text() == expected\n    assert Table(rows, headers=[7]).to_text() == expected\n\n    assert Table([[\"x\", \"yz\"]], headers=[\"ABC\", \"D\"]).to_text() == (\n        \"ABC | D \\n\"\n        \"----|---\\n\"\n        \" x  | yz\"\n    )\n\n    header = to_text(\"abcdefghij\", maxlen=5)\n    cell = to_text(\"0123456789\", maxlen=5)\n    width = max(len(header), len(cell))\n    assert Table([[\"0123456789\"]], headers=[\"abcdefghij\"]).to_text(\n        maxlen=5\n    ) == \"\\n\".join([header.center(width), \"-\" * width, cell.center(width)])"
+}

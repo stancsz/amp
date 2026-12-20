@@ -1,0 +1,10 @@
+{
+  "input": "c42f462e423c3e22dda22c7d75de29f36077330a9c64cdb833f5b6d223f37042",
+  "started": 1797753591.0248187,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "dc7c33c16286de42e889896a5b95a20d",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Keep the coefficient calculations, configured precision, and existing branch order unchanged. First retain the current symmetric classification (`round(c1, precision) == 0`), then the Gamma classification (`round(c2, precision) == 0`). In the remaining branch, check whether `c0` is exactly zero before calculating `k`: return Type I if `c2 < 0`, and Type VI otherwise. For nonzero `c0`, leave the existing `k` calculation and all its classifications unchanged.\n\nUse exact zero for this denominator guard; rounding `c0` could reclassify valid nonzero-denominator cases. Test both zero-`c0` limits, precedence of the symmetric and Gamma branches, near-zero but nonzero `c0`, and regressions for existing nonzero-denominator classifications."
+}

@@ -1,0 +1,10 @@
+{
+  "input": "f7d2d62df26fce5624accf267ffe42b01f614f9776ef6bea6af1af49a2fb1248",
+  "started": 1797753725.254641,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "b15f52e79555e51351c17eb892b4f969",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "1. Preserve existing mode selection: GNU uses base 1024 and GNU suffixes; binary uses base 1024 and binary suffixes; otherwise use decimal base 1000 and suffixes.\n2. Preserve special handling for byte values below the base, including singular non-GNU bytes and GNU formatting.\n3. Select a unit and scaled value, then account for rounding in the requested format. If formatting rounds the value up to the base, promote it to the next unit and format again.\n4. Keep the sign, spacing, and suffix conventions correct in negative, GNU, binary, and decimal cases.\n5. At the largest available suffix, avoid indexing beyond the suffix list; preserve the existing largest-unit behavior unless requirements specify otherwise.\n6. Test boundary values around promotion thresholds, custom precision, negative inputs, each mode, and the largest unit.\n\nHighest-risk assumption: defining promotion by the formatted rounded value reaching the base, while ensuring this does not incorrectly promote at the largest unit."
+}

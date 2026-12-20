@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_______________ test_table_to_text_empty_and_non_string_headers ________________\ntest_probe.py:10: in test_table_to_text_empty_and_non_string_headers\n    assert header_only.to_text() == \"Name | Age\\n-----|----\"\n           ^^^^^^^^^^^^^^^^^^^^^\nboltons/tableutils.py:575: in to_text\n    lines.append(' | '.join(h.center(widths[i])\nboltons/tableutils.py:575: in <genexpr>\n    lines.append(' | '.join(h.center(widths[i])\n                                     ^^^^^^^^^\nE   IndexError: list index out of range\n=========================== short test summary info ============================\nFAILED test_probe.py::test_table_to_text_empty_and_non_string_headers - Index...\n1 failed",
+  "record": "3-74014d3622e42ee54794e4c3ed9adeb218a6704059225252d7f7d5a416e736f3"
+}

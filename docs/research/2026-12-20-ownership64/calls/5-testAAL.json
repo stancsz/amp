@@ -1,0 +1,10 @@
+{
+  "input": "733147245fa2a4dc034dff7ca52224242e1dea57c9deeb9aeca57601a0c81d08",
+  "started": 1797753756.3901424,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "2ecbadf7dc1a0a61560cab10cd8e507e",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "import pytest\nfrom click.utils import _make_default_short_help\n\n\n@pytest.mark.parametrize(\n    (\"help_text\", \"max_length\", \"expected\"),\n    [\n        (\"Use e.g. value now.\", 45, \"Use e.g. value now.\"),\n        (\"First sentence. Second sentence.\", 45, \"First sentence.\"),\n        (\"First sentence.\\n\\nSecond paragraph.\", 45, \"First sentence.\"),\n        (\"  First\\t sentence.  Second paragraph.\", 45, \"First sentence.\"),\n        (\"\\b\", 45, \"\"),\n        (\"alpha beta\", 10, \"alpha beta\"),\n        (\"alpha beta\", 5, \"...\"),\n        (\"alpha beta\", 4, \"...\"),\n        (\"alpha beta\", 3, \"...\"),\n        (\"alpha beta\", 2, \"..\"),\n        (\"alpha beta\", 1, \".\"),\n        (\"alpha beta\", 0, \"\"),\n    ],\n)\ndef test_make_default_short_help_regressions(help_text, max_length, expected):\n    assert _make_default_short_help(help_text, max_length) == expected"
+}

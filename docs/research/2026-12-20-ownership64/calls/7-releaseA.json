@@ -1,0 +1,10 @@
+{
+  "input": "d89d0facc6ba20247d076439cfeb3c7644f1fe596fdc29482a8c33055fbe2c67",
+  "started": 1797753882.2879791,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "bda193fb6f22fc377614241da86e3421",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Y\n\nY and Z are behaviorally equivalent, but Y\u2019s named `scaled` variable makes the formatting logic clearer. Both detect rounding-induced unit overflow, handle negative values using `abs()`, respect GNU and binary bases, and prevent promotion beyond the largest suffix. Both preserve custom numeric precision, although nonnumeric decorated formats bypass promotion. X never checks the rounded result, so 999999 remains `1000.0 kB` instead of `1.0 MB`."
+}

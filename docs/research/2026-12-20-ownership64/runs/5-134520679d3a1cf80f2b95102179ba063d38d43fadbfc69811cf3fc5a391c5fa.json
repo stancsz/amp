@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n______________________________ test_literal_limit ______________________________\ntest_probe.py:4: in test_literal_limit\n    assert len(_make_default_short_help('ab cd', 2)) <= 2\nE   AssertionError: assert 3 <= 2\nE    +  where 3 = len('...')\nE    +    where '...' = _make_default_short_help('ab cd', 2)\n=========================== short test summary info ============================\nFAILED test_probe.py::test_literal_limit - AssertionError: assert 3 <= 2\n1 failed",
+  "record": "5-134520679d3a1cf80f2b95102179ba063d38d43fadbfc69811cf3fc5a391c5fa"
+}

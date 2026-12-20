@@ -1,0 +1,10 @@
+{
+  "input": "8951da38b135db069c05b5749340dd647e31f4488715cf7a6a203b43340ae69a",
+  "started": 1797753674.3081465,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "23c75cceded74909616a3824fac9590d",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "from boltons.tableutils import Table\n\n\ndef test_to_text_handles_empty_and_short_headers_with_wider_rows():\n    assert Table().to_text() == \"\"\n\n    table = Table(headers=[\"a\"])\n    table._data.append([\"x\", \"yy\"])\n\n    assert table.to_text() == \"a | None\\n--|-----\\nx |  yy \""
+}

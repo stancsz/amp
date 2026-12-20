@@ -1,0 +1,10 @@
+{
+  "input": "f4ba685258cb172d39281eaba0942d00932e85b040a4c75b59071240e6d552a8",
+  "started": 1797753822.920397,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "5a3ad6db081a4b61cc79f23b7b52d3dc",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Keep the existing byte handling, mode precedence, bases, suffix selection, and spacing unchanged. For larger values, select the initial unit as before and scale the original signed value by that unit\u2019s base power. Determine whether the formatted magnitude would round to or beyond the base using the requested precision, without parsing the formatter\u2019s output as a number. If it crosses the boundary and a larger suffix exists, advance one unit and format again from the original value, avoiding double rounding. Preserve the custom format, sign, localization, and current largest-unit behavior. Test values around promotion boundaries with multiple precisions, including negative values, decimal and binary modes, GNU mode, and the largest suffix."
+}

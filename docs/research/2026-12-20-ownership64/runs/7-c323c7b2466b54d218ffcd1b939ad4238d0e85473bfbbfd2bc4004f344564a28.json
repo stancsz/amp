@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 5,
+  "detail": "FFFFF                                                                    [100%]\n=================================== FAILURES ===================================\n_ test_naturalsize_promotes_when_rounded_value_reaches_base[999999-False-False-%.1f-1.0 MB] _\ntest_probe.py:19: in test_naturalsize_promotes_when_rounded_value_reaches_base\n    assert naturalsize(value, binary=binary, gnu=gnu, format=fmt) == expected\nE   AssertionError: assert '1000.0 kB' == '1.0 MB'\nE     \nE     - 1.0 MB\nE     + 1000.0 kB\n_ test_naturalsize_promotes_when_rounded_value_reaches_base[999995-False-False-%.0f-1 MB] _\ntest_probe.py:19: in test_naturalsize_promotes_when_rounded_value_reaches_base\n    assert naturalsize(value, binary=binary, gnu=gnu, format=fmt) == expected\nE   AssertionError: assert '1000 kB' == '1 MB'\nE\n...\nreaches_base[999999-False-False-%.1f-1.0 MB]\nFAILED test_probe.py::test_naturalsize_promotes_when_rounded_value_reaches_base[999995-False-False-%.0f-1 MB]\nFAILED test_probe.py::test_naturalsize_promotes_when_rounded_value_reaches_base[-999999-False-False-%.1f--1.0 MB]\nFAILED test_probe.py::test_naturalsize_promotes_when_rounded_value_reaches_base[1048575-True-False-%.1f-1.0 MiB]\nFAILED test_probe.py::test_naturalsize_promotes_when_rounded_value_reaches_base[1048575-False-True-%.1f-1.0M]\n5 failed",
+  "record": "7-c323c7b2466b54d218ffcd1b939ad4238d0e85473bfbbfd2bc4004f344564a28"
+}

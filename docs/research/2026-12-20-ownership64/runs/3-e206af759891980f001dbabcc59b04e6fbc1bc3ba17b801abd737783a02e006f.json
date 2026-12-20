@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 1,
+  "detail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_______________ test_table_to_text_empty_and_incomplete_headers ________________\ntest_probe.py:20: in test_table_to_text_empty_and_incomplete_headers\n    assert table.to_text() == \" a  | bb\\nccc | d \"\n           ^^^^^^^^^^^^^^^\nboltons/tableutils.py:568: in to_text\n    headers = list(self.headers)\n              ^^^^^^^^^^^^^^^^^^\nE   TypeError: 'NoneType' object is not iterable\n=========================== short test summary info ============================\nFAILED test_probe.py::test_table_to_text_empty_and_incomplete_headers - TypeE...\n1 failed",
+  "record": "3-e206af759891980f001dbabcc59b04e6fbc1bc3ba17b801abd737783a02e006f"
+}

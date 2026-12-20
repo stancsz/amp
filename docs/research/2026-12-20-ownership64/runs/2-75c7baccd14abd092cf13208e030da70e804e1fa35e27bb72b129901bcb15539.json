@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 0,
+  "failed": 3,
+  "detail": "FFF                                                                      [100%]\n=================================== FAILURES ===================================\n________ test_partition_all_rejects_inconsistent_padded_group_length[8] ________\ntest_probe.py:20: in test_partition_all_rejects_inconsistent_padded_group_length\n    with pytest.raises(LookupError):\nE   Failed: DID NOT RAISE <class 'LookupError'>\n________ test_partition_all_rejects_inconsistent_padded_group_length[9] ________\ntest_probe.py:20: in test_partition_all_rejects_inconsistent_padded_group_length\n    with pytest.raises(LookupError):\nE   Failed: DID NOT RAISE <class 'LookupError'>\n_______ test_partition_all_rejects_inconsistent_padded_group_length[11] ________\ntest_probe.py:20: in test_partition_all_rejects_inconsistent_padded_group_length\n    with pytest.raises(LookupError):\nE   Failed: DID NOT RAISE <class 'LookupError'>\n=========================== short test summary info ============================\nFAILED test_probe.py::test_partition_all_rejects_inconsistent_padded_group_length[8]\nFAILED test_probe.py::test_partition_all_rejects_inconsistent_padded_group_length[9]\nFAILED test_probe.py::test_partition_all_rejects_inconsistent_padded_group_length[11]\n3 failed",
+  "record": "2-75c7baccd14abd092cf13208e030da70e804e1fa35e27bb72b129901bcb15539"
+}

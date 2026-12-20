@@ -1,0 +1,10 @@
+{
+  "input": "ab6ca3ad5ce1b8a25ad129d7f22daafb7dba1e89fab90008792355cdc86c7ce0",
+  "started": 1797753769.6882932,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "201669d27f87f0b944620b81acb3cd08",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Normalize `self.envvar` into a tuple of names: treat a string as one name, and convert each item of a sequence to `str`. In `get_error_hint`, when `show_envvar` is true and `self.envvar is not None`, append the existing hint suffix with every name quoted separately; retain the `is not None` check so an empty name is not silently omitted.\n\nIn `get_help_extra`, keep the existing explicit-name handling and automatic prefix fallback when `envvar` is `None`, auto-env is enabled, a prefix exists, and `self.name` is set. Normalize the resulting name or sequence consistently before setting `extra[\"envvars\"]`.\n\nPreserve the existing default, range, required, and resilient-parsing behavior."
+}

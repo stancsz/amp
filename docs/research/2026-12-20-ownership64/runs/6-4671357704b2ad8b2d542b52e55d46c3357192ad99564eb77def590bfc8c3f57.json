@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 3,
+  "failed": 3,
+  "detail": ".FF.F.                                                                   [100%]\n=================================== FAILURES ===================================\n_ test_show_envvar_help_and_missing_option_hint[envvar1-expected_envvars1-'--token' (env var: 'A', 'B')] _\ntest_probe.py:23: in test_show_envvar_help_and_missing_option_hint\n    assert option.get_error_hint(ctx) == expected_hint\nE   assert \"'--token' (e...'['A', 'B']')\" == \"'--token' (e...ar: 'A', 'B')\"\nE     \nE     - '--token' (env var: 'A', 'B')\nE     + '--token' (env var: '['A', 'B']')\nE     ?                     ++        ++\n_ test_show_envvar_help_and_missing_option_hint[envvar2-expected_envvars2-'--token' (env var: 'A', '', 'B')] _\ntest_probe.py:23: in test_show_envvar_help_and_missing_option_hint\n    assert option.get_error_\n...\n-token'\nE     + '--token' (env var: '[]')\n=========================== short test summary info ============================\nFAILED test_probe.py::test_show_envvar_help_and_missing_option_hint[envvar1-expected_envvars1-'--token' (env var: 'A', 'B')]\nFAILED test_probe.py::test_show_envvar_help_and_missing_option_hint[envvar2-expected_envvars2-'--token' (env var: 'A', '', 'B')]\nFAILED test_probe.py::test_show_envvar_help_and_missing_option_hint[envvar4-expected_envvars4-'--token']\n3 failed, 3 passed",
+  "record": "6-4671357704b2ad8b2d542b52e55d46c3357192ad99564eb77def590bfc8c3f57"
+}

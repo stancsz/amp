@@ -1,0 +1,10 @@
+{
+  "input": "d15bf4094f958d9728c5b9b47cdcb95cfe521ae2f558b4dd613cc47169364555",
+  "started": 1797753873.740702,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "a417f7b3d37da03b0f0a7cb4de3e84ad",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "def _make_default_short_help(help: str, max_length: int = 45) -> str:\n    \"\"\"Returns a condensed version of the help string.\"\"\"\n    # Consider only the first paragraph.\n    paragraph_end = help.find(\"\\n\\n\")\n\n    if paragraph_end != -1:\n        help = help[:paragraph_end]\n\n    # Collapse newlines, tabs, and spaces.\n    words = help.split()\n\n    if not words:\n        return \"\"\n\n    # Ignore a leading \"no rewrap\" marker.\n    if words[0] == \"\\b\":\n        words = words[1:]\n\n    total_length = 0\n    last_index = len(words) - 1\n    prefix_end = 0\n    suffix = \"...\"\n\n    for i, word in enumerate(words):\n        total_length += len(word) + (i > 0)\n\n        if total_length > max_length:\n            break\n\n        # A period followed by a lowercase word may be an abbreviation.\n        if word.endswith(\".\") and (\n            i == last_index or not words[i + 1][0].islower()\n        ):\n            return \" \".join(words[: i + 1])\n\n        # Remember the longest whole-word prefix that fits with the suffix.\n        if total_length + len(suffix) <= max_length:\n            prefix_end = i + 1\n    else:\n        return \" \".join(words)\n\n    # Always use the full ellipsis, even for widths below three.\n    return \" \".join(words[:prefix_end]) + suffix"
+}

@@ -1,0 +1,10 @@
+{
+  "input": "895518755187dc01f855ec1e8487ab19dba89c3cba85465232072324b1f7b5b4",
+  "started": 1797753863.7452047,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "4413504268bf08ab13b4ee21629cbba0",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Keep the existing conversion, sign handling, initial `bisect` unit selection, formatting, and localization. After formatting the coefficient, detect a carry by comparing `rounded_value` with `powers[ordinal + 1] / powers[ordinal]`, rather than multiplying the rounded float by the current power. Promote only when the current unit is not the largest; increment the ordinal and set the coefficient to `1.0`.\n\nCompute the threshold from the adjacent powers, not a fixed factor: the scale jumps are nonuniform, including the decillion-to-googol jump. Preserve the largest-unit guard, custom format behavior, pluralization, and decimal localization. Add regression tests around rounding into the next unit, including negative values and custom precision, plus values at the largest supported unit."
+}

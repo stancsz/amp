@@ -1,0 +1,10 @@
+{
+  "input": "aa32639704341df564d2b84c83beed72923caf09231789373edc4392677e7e3a",
+  "started": 1797753883.168015,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "a86de575d6470ac0f2d9ff24a61dddf4",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "import pytest\n\nfrom humanize.number import intword\n\n\n@pytest.mark.parametrize(\n    (\"value\", \"fmt\", \"expected\"),\n    [\n        (10**33 - 1, \"%.1f\", \"1.0 decillion\"),\n        (-(10**33 - 1), \"%.1f\", \"-1.0 decillion\"),\n        (10**33 - 10**26, \"%.3f\", \"1.000 decillion\"),\n        (10**33 - 6 * 10**26, \"%.3f\", \"999.999 nonillion\"),\n        (10**36, \"%.1f\", \"1000.0 decillion\"),\n        (10**100 - 1, \"%.1f\", \"1.0 googol\"),\n        (10**100, \"%.1f\", \"1.0 googol\"),\n        (10**103, \"%.1f\", \"1000.0 googol\"),\n    ],\n)\ndef test_intword_large_number_rounding_carry(value, fmt, expected):\n    assert intword(value, format=fmt) == expected"
+}

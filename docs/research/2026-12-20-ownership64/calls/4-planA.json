@@ -1,0 +1,10 @@
+{
+  "input": "da9f2026f4004d296d87d951be0ea00ead9ab5732619950177a42a16efee015b",
+  "started": 1797753385.7174175,
+  "status": "completed",
+  "model": "gpt-6.3-astra",
+  "id": "6d01693e8ee6f688e9e8d39dcbbb284e",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "Ordered obligations:\n1. Preserve coefficient calculations and configured precision.\n2. Retain existing symmetric and Gamma classification precedence.\n3. Guard against zero c0 before computing k.\n4. Return Type I for negative c2 and Type VI otherwise.\n5. Preserve all existing nonzero-denominator classifications.\n6. Test both limiting cases, branch precedence, near-zero coefficients, and regression behavior.\n\nHighest-risk assumption: Whether zero c0 means exact zero or zero after rounding to configured precision. Rounding could reclassify valid nonzero-denominator cases, violating preservation requirements. Prefer exact zero unless precision semantics explicitly require otherwise."
+}

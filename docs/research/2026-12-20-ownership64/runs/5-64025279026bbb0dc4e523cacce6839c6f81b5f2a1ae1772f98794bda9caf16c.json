@@ -1,0 +1,8 @@
+{
+  "status": "red",
+  "rc": 1,
+  "passed": 9,
+  "failed": 3,
+  "detail": ".........FFF                                                             [100%]\n=================================== FAILURES ===================================\n__________ test_make_default_short_help_regressions[alpha beta-2-..] ___________\ntest_probe.py:23: in test_make_default_short_help_regressions\n    assert _make_default_short_help(help_text, max_length) == expected\nE   AssertionError: assert '...' == '..'\nE     \nE     - ..\nE     + ...\nE     ?   +\n___________ test_make_default_short_help_regressions[alpha beta-1-.] ___________\ntest_probe.py:23: in test_make_default_short_help_regressions\n    assert _make_default_short_help(help_text, max_length) == expected\nE   AssertionError: assert '...' == '.'\nE     \nE     - .\nE     + ...\n___________ test_make_default_short_help_regressions[alpha beta-0-] ____________\ntest_probe.py:23: in test_make_default_short_help_regressions\n    assert _make_default_short_help(help_text, max_length) == expected\nE   AssertionError: assert '...' == ''\nE     \nE     + ...\n=========================== short test summary info ============================\nFAILED test_probe.py::test_make_default_short_help_regressions[alpha beta-2-..]\nFAILED test_probe.py::test_make_default_short_help_regressions[alpha beta-1-.]\nFAILED test_probe.py::test_make_default_short_help_regressions[alpha beta-0-]\n3 failed, 9 passed",
+  "record": "5-64025279026bbb0dc4e523cacce6839c6f81b5f2a1ae1772f98794bda9caf16c"
+}

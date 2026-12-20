@@ -1,0 +1,10 @@
+{
+  "input": "210247bbd8f4cca146378037b27cf0eacb8ea2f381928adfa405b60c0d8783ea",
+  "started": 1797753682.2402573,
+  "status": "completed",
+  "model": "gpt-6-luna",
+  "id": "a5de82fbabd7341e5b0524124eba7834",
+  "dispatches": 1,
+  "synthetic": false,
+  "text": "For sized inputs, validate `len(seq)` against the final padded group before using `len(seq) % n` to slice it. If the reported length would make that slice corrupt the padded final group, raise `LookupError`. Preserve the existing streaming and chunking behavior, and retain the current fallback for inputs without a usable `__len__`.\n\nHighest-risk assumption: the reported length can be checked against the observed elements without consuming or disrupting streaming behavior."
+}
