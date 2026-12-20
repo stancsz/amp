@@ -22,13 +22,51 @@ ALLOWED_OVERRIDES = {
 }
 
 
+def obligations(choice, constraints):
+    def unique(pairs):
+        if len(dict(pairs)) != len(pairs):
+            raise ValueError("duplicate directive field")
+        return dict(pairs)
+
+    directive = json.loads(choice["why"], object_pairs_hook=unique)
+    keys = ("rationale", "requirements", "prohibitions", "acceptance", "uncertainty")
+    if set(directive) != set(keys) or directive["uncertainty"] != []:
+        raise ValueError("missing or uncertain directive")
+    checks = {}
+    for key in (*keys[:-1], "constraints"):
+        values = constraints if key == "constraints" else directive[key]
+        if not isinstance(values, list) or (not values and key not in ("constraints", "prohibitions")):
+            raise ValueError("invalid " + key)
+        for i, value in enumerate(values):
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError("blank obligation")
+            checks[f"{key}-{i}"] = value
+    return checks
+
+
+def verify_proof(root, checks, proof, digest, response_hash):
+    if (proof["artifact_sha256"] != digest or proof["response_sha256"] != response_hash
+            or set(proof["checks"]) != set(checks)):
+        raise ValueError("stale or missing evidence")
+    for key, original in checks.items():
+        row = proof["checks"][key]
+        if (row["source"] != original or row["status"] != "VERIFIED"
+                or not all(isinstance(row[field], str) and row[field].strip()
+                           for field in ("location", "observation", "reviewer"))
+                or row["reviewer"].strip().lower() == "luna"):
+            raise ValueError("unverified " + key)
+        path, error = checked_file(root, row["path"], row["sha256"])
+        if error or not path.is_file() or not path.stat().st_size:
+            raise ValueError("missing evidence for " + key)
+
+
 def evaluate(record: dict[str, Any], *, base_dir: Path | None = None) -> dict[str, str]:
     """Return a stable status and reason for one binding taste decision."""
     required = {"schema_version", "options", "astra_choice", "luna_initial_choice", "final_choice", "astra_evidence", "artifact"}
     missing = sorted(required - record.keys())
     if missing:
         return {"status": "invalid", "reason": "missing:" + ",".join(missing)}
-    if record["schema_version"] != 1:
+    if record["schema_version"] not in (1, 2):
         return {"status": "invalid", "reason": "unsupported_schema"}
     root = (base_dir or Path.cwd()).resolve()
     options = record["options"]
@@ -78,6 +116,17 @@ def evaluate(record: dict[str, Any], *, base_dir: Path | None = None) -> dict[st
     resolved, artifact_error = checked_file(root, artifact["path"], digest)
     if artifact_error:
         return {"status": "invalid", "reason": "artifact_" + artifact_error}
+
+    if record["schema_version"] == 2:
+        try:
+            if (model != "gpt-6.3-astra" or receipt["provider"] != "codex"
+                    or receipt["profile"]["model"] != model or response["receipt_write_failed"] is not False
+                    or record["final_choice"] != record["astra_choice"] or not resolved.stat().st_size):
+                raise ValueError("untrusted or deviating decision")
+            verify_proof(root, obligations(contribution, record["constraints"]), record["proof"],
+                         digest, astra_evidence["sha256"])
+        except (KeyError, TypeError, AttributeError, ValueError, OSError):
+            return {"status": "invalid", "reason": "unverified_requirements"}
 
     override = record.get("override")
     if record["final_choice"] == record["astra_choice"]:
