@@ -1,0 +1,48 @@
+{"candidate_criterion": "Reveal controls in context so the player can act before learning every system.", "case_id": "0e5dcdf42ff5", "cluster_id": "G02", "role": "lookalike", "split": "heldout"}
+{"candidate_criterion": "Keep a short instruction scannable when the action is routine and low risk.", "case_id": "0ec225ea636b", "cluster_id": "C03", "role": "lookalike", "split": "heldout"}
+{"candidate_criterion": "Keep speech intelligible when music supports dialogue.", "case_id": "112fc3cc4d55", "cluster_id": "A02", "role": "lookalike", "split": "heldout"}
+{"candidate_criterion": "Keep speech intelligible when music supports dialogue.", "case_id": "115c42ea3aae", "cluster_id": "A02", "role": "transfer", "split": "heldout"}
+{"candidate_criterion": "Give a novice a concrete first objective without overwhelming the scene.", "case_id": "1ae816b1c3a4", "cluster_id": "G01", "role": "baseline", "split": "development"}
+{"candidate_criterion": "Use concrete action wording when the reader needs to know what to do next.", "case_id": "1b04127ffc61", "cluster_id": "C01", "role": "lookalike", "split": "development"}
+{"candidate_criterion": "Use open space to preserve a clear focal area when the task requires it.", "case_id": "270b4d4e2b69", "cluster_id": "V04", "role": "lookalike", "split": "heldout"}
+{"candidate_criterion": "Use open space to preserve a clear focal area when the task requires it.", "case_id": "28225b697b92", "cluster_id": "V04", "role": "baseline", "split": "heldout"}
+{"candidate_criterion": "Avoid claims beyond the evidence when describing a product capability.", "case_id": "285f45830825", "cluster_id": "C04", "role": "transfer", "split": "heldout"}
+{"candidate_criterion": "Use supportive, non-blaming language when an error interrupts the task.", "case_id": "3026951b07c0", "cluster_id": "C02", "role": "lookalike", "split": "heldout"}
+{"candidate_criterion": "Reveal controls in context so the player can act before learning every system.", "case_id": "40ccac40d826", "cluster_id": "G02", "role": "transfer", "split": "heldout"}
+{"candidate_criterion": "Use supportive, non-blaming language when an error interrupts the task.", "case_id": "4757c9ae14dc", "cluster_id": "C02", "role": "baseline", "split": "heldout"}
+{"candidate_criterion": "Give a novice a concrete first objective without overwhelming the scene.", "case_id": "4ab965ce1e36", "cluster_id": "G01", "role": "transfer", "split": "development"}
+{"candidate_criterion": "Use non-spatial cues when the user must identify a sound on mono devices.", "case_id": "4eaeb877d9fb", "cluster_id": "A04", "role": "lookalike", "split": "heldout"}
+{"candidate_criterion": "Use concrete action wording when the reader needs to know what to do next.", "case_id": "59f749544b2e", "cluster_id": "C01", "role": "baseline", "split": "development"}
+{"candidate_criterion": "Use restraint and silence to support an intimate emotional ending.", "case_id": "5c94e95dd2ae", "cluster_id": "A03", "role": "transfer", "split": "heldout"}
+{"candidate_criterion": "Use non-spatial cues when the user must identify a sound on mono devices.", "case_id": "69009ee36208", "cluster_id": "A04", "role": "baseline", "split": "heldout"}
+{"candidate_criterion": "Avoid claims beyond the evidence when describing a product capability.", "case_id": "74825526b328", "cluster_id": "C04", "role": "lookalike", "split": "heldout"}
+{"candidate_criterion": "Make a short interface cue distinguishable without depending on loudness alone.", "case_id": "757fe0512f78", "cluster_id": "A01", "role": "baseline", "split": "development"}
+{"candidate_criterion": "Keep a short instruction scannable when the action is routine and low risk.", "case_id": "77c6c0725dc2", "cluster_id": "C03", "role": "baseline", "split": "heldout"}
+{"candidate_criterion": "Confirm a successful action with immediate feedback that does not reveal the next solution.", "case_id": "78da52ee02ad", "cluster_id": "G03", "role": "baseline", "split": "heldout"}
+{"candidate_criterion": "Make the decisive exception easy to notice without hiding identifying details.", "case_id": "7e693a6d9957", "cluster_id": "V01", "role": "lookalike", "split": "development"}
+{"candidate_criterion": "Keep a short instruction scannable when the action is routine and low risk.", "case_id": "891df7ff1f11", "cluster_id": "C03", "role": "transfer", "split": "heldout"}
+{"candidate_criterion": "Use open space to preserve a clear focal area when the task requires it.", "case_id": "8e829184f104", "cluster_id": "V04", "role": "transfer", "split": "heldout"}
+{"candidate_criterion": "Make the next valid action clear while keeping alternatives discoverable.", "case_id": "a1f9055bc11c", "cluster_id": "V03", "role": "transfer", "split": "heldout"}
+{"candidate_criterion": "Make the decisive exception easy to notice without hiding identifying details.", "case_id": "a53d1d120b8a", "cluster_id": "V01", "role": "transfer", "split": "development"}
+{"candidate_criterion": "Make the next valid action clear while keeping alternatives discoverable.", "case_id": "a6dab08cb98b", "cluster_id": "V03", "role": "lookalike", "split": "heldout"}
+{"candidate_criterion": "Use restraint and silence to support an intimate emotional ending.", "case_id": "a7ab9403589f", "cluster_id": "A03", "role": "baseline", "split": "heldout"}
+{"candidate_criterion": "Reveal controls in context so the player can act before learning every system.", "case_id": "ab57e5cb3213", "cluster_id": "G02", "role": "baseline", "split": "heldout"}
+{"candidate_criterion": "Avoid claims beyond the evidence when describing a product capability.", "case_id": "af9e46269b6d", "cluster_id": "C04", "role": "baseline", "split": "heldout"}
+{"candidate_criterion": "Make a short interface cue distinguishable without depending on loudness alone.", "case_id": "b3a4dca34a28", "cluster_id": "A01", "role": "transfer", "split": "development"}
+{"candidate_criterion": "Help a player recover from a mistake without losing earned progress.", "case_id": "b9c136bf3b46", "cluster_id": "G04", "role": "lookalike", "split": "heldout"}
+{"candidate_criterion": "Help a player recover from a mistake without losing earned progress.", "case_id": "bd40c79d9aa0", "cluster_id": "G04", "role": "baseline", "split": "heldout"}
+{"candidate_criterion": "Keep speech intelligible when music supports dialogue.", "case_id": "c2a3494a3e45", "cluster_id": "A02", "role": "baseline", "split": "heldout"}
+{"candidate_criterion": "Make a short interface cue distinguishable without depending on loudness alone.", "case_id": "c56233550c3a", "cluster_id": "A01", "role": "lookalike", "split": "development"}
+{"candidate_criterion": "Give a novice a concrete first objective without overwhelming the scene.", "case_id": "c879511899a9", "cluster_id": "G01", "role": "lookalike", "split": "development"}
+{"candidate_criterion": "Maintain legible status meaning across color-vision and grayscale viewing.", "case_id": "c9e3bf6be67c", "cluster_id": "V02", "role": "lookalike", "split": "heldout"}
+{"candidate_criterion": "Confirm a successful action with immediate feedback that does not reveal the next solution.", "case_id": "d22c2ffd1b1c", "cluster_id": "G03", "role": "lookalike", "split": "heldout"}
+{"candidate_criterion": "Confirm a successful action with immediate feedback that does not reveal the next solution.", "case_id": "d302f3e1c211", "cluster_id": "G03", "role": "transfer", "split": "heldout"}
+{"candidate_criterion": "Use concrete action wording when the reader needs to know what to do next.", "case_id": "de0f2e07dec1", "cluster_id": "C01", "role": "transfer", "split": "development"}
+{"candidate_criterion": "Make the decisive exception easy to notice without hiding identifying details.", "case_id": "e0a357f561b2", "cluster_id": "V01", "role": "baseline", "split": "development"}
+{"candidate_criterion": "Use non-spatial cues when the user must identify a sound on mono devices.", "case_id": "e45e85a4211a", "cluster_id": "A04", "role": "transfer", "split": "heldout"}
+{"candidate_criterion": "Help a player recover from a mistake without losing earned progress.", "case_id": "e5345119f2a0", "cluster_id": "G04", "role": "transfer", "split": "heldout"}
+{"candidate_criterion": "Make the next valid action clear while keeping alternatives discoverable.", "case_id": "eb60dc1eca59", "cluster_id": "V03", "role": "baseline", "split": "heldout"}
+{"candidate_criterion": "Use restraint and silence to support an intimate emotional ending.", "case_id": "ed0dc73f3a6e", "cluster_id": "A03", "role": "lookalike", "split": "heldout"}
+{"candidate_criterion": "Use supportive, non-blaming language when an error interrupts the task.", "case_id": "fd6fcb8bb6c4", "cluster_id": "C02", "role": "transfer", "split": "heldout"}
+{"candidate_criterion": "Maintain legible status meaning across color-vision and grayscale viewing.", "case_id": "fef18b34516b", "cluster_id": "V02", "role": "transfer", "split": "heldout"}
+{"candidate_criterion": "Maintain legible status meaning across color-vision and grayscale viewing.", "case_id": "ff6d08fc87fd", "cluster_id": "V02", "role": "baseline", "split": "heldout"}

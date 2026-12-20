@@ -12,6 +12,16 @@ __pycache__/
 !/docs/research/**/LIMITATIONS.md
 !/docs/research/**/METHODOLOGY.md
 !/docs/research/**/RECOMMENDATIONS.md
+# Reproducible source for the Astra-Luna transfer study (run outputs stay ignored)
+!/docs/research/2026-12-20-taste-transfer/case-bank/build_case_bank.py
+!/docs/research/2026-12-20-taste-transfer/case-bank/case_bank_test.py
+!/docs/research/2026-12-20-taste-transfer/case-bank/design-key.jsonl
+!/docs/research/2026-12-20-taste-transfer/case-bank/prompts.jsonl
+!/docs/research/2026-12-20-taste-transfer/PROTOCOL.md
+!/docs/research/2026-12-20-taste-transfer/score_transfer.py
+!/docs/research/2026-12-20-taste-transfer/transfer_test.py
+!/docs/research/2026-12-20-taste-transfer-study/experiment_runner.py
+!/docs/research/2026-12-20-taste-transfer-study/experiment_runner_test.py
 /experiments/rustfall/**
 !/experiments/rustfall/**/
 !/experiments/rustfall/**/README.md
