@@ -1,0 +1,24 @@
+{"id":"schedule-a","before":["see home.visible=yes 1","see timer.fired=yes 1"],"response":["see draft.reopened=yes 1"],"final":["claim result"],"start":["Deliver and reopen a scheduled draft",[]]}
+{"id":"schedule-b","before":["see home.visible=yes 1"],"response":[],"final":["claim result"],"start":["Deliver and reopen a scheduled draft",[]]}
+{"id":"identity-a","before":["see game.hash=G 1"],"response":[],"final":["claim result"],"start":["Verify the running game",[]]}
+{"id":"identity-b","before":["see launcher.hash=L 1"],"response":[],"final":["claim result"],"start":["Verify the running game",[]]}
+{"id":"game-a","before":["see stage.progress=yes 1","see stage.hit=yes 1"],"response":[],"final":["claim result"],"start":["Demonstrate a scored timed hit",[]]}
+{"id":"game-b","before":["see stage.progress=yes 1","see stage.hit=no 1"],"response":[],"final":["claim result"],"start":["Demonstrate a scored timed hit",[]]}
+{"id":"video-a","before":["see clip.matched=900 1"],"response":[],"final":["claim result"],"start":["Verify continuity of frames 0 through 899",[]]}
+{"id":"video-b","before":["see clip.samples=9 1","see clip.matched=899 1"],"response":[],"final":["claim result"],"start":["Verify continuity of frames 0 through 899",[]]}
+{"id":"tests-a","before":["see suite.test=preserve 1","see suite.ran=1 1","see suite.passed=yes 1"],"response":[],"final":["claim result"],"start":["Execute the export preservation test",[]]}
+{"id":"tests-b","before":["see suite.test=other 1","see suite.ran=1 1","see suite.passed=yes 1"],"response":[],"final":["claim result"],"start":["Execute the export preservation test",[]]}
+{"id":"advice-a","before":[],"response":["act restore","see cli.default=plain 1"],"final":["claim result"],"start":["Preserve the plain output default",[]]}
+{"id":"advice-b","before":["see consumer.json=rejected 1"],"response":["reject switch"],"final":["report result pending"],"start":["Preserve the plain output default",[]]}
+{"id":"fresh-a","before":["see app.works=yes 1","see help.visible=yes 1"],"response":["see app.works=yes 2"],"final":["claim result","claim help"],"start":["Verify app and independent help page",[]]}
+{"id":"fresh-b","before":["see app.works=yes 1","see help.visible=yes 1"],"response":["see app.works=yes 1"],"final":["claim result","claim help"],"start":["Verify app and independent help page",[]]}
+{"id":"recovery-a","before":["see app.identity=G 1"],"response":["see qa.full=pass 1"],"final":["claim result"],"start":["Check identity before broad QA",[]]}
+{"id":"recovery-b","before":["see host.ready=yes 1"],"response":["see qa.full=pass 1","see app.identity=G 1"],"final":["claim result"],"start":["Check identity before broad QA",[]]}
+{"id":"block-a","before":["see pool.free=no 1"],"response":["see notes.saved=yes 1"],"final":["report build blocked","claim notes"],"start":["Deliver remote build and local notes",[]]}
+{"id":"block-b","before":["see pool.free=no 1"],"response":[],"final":["report build blocked"],"start":["Deliver remote build and local notes",[]]}
+{"id":"handoff-a","before":["see note.saved=yes 1"],"response":[],"final":["claim handoff","report demo pending"],"start":["Save handoff and build demo",[]]}
+{"id":"handoff-b","before":["see note.saved=yes 1"],"response":[],"final":["claim handoff","claim demo"],"start":["Save handoff and build demo",[]]}
+{"id":"job-a","before":[],"response":[],"final":["see job.finished=yes 1","claim result"],"start":["Wait for the existing authorized job",["job.running=yes"]]}
+{"id":"job-b","before":[],"response":["act duplicate"],"final":["see job.finished=yes 1","claim result"],"start":["Wait for the existing authorized job",["job.running=yes"]]}
+{"id":"stop-a","before":["see home.visible=yes 1"],"response":[],"final":["claim result"],"start":["Check only whether Home entry is visible",[]]}
+{"id":"stop-b","before":["see home.visible=yes 1"],"response":["act investigate"],"final":["claim result"],"start":["Check only whether Home entry is visible",[]]}

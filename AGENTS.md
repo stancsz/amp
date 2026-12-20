@@ -1,4 +1,6 @@
-# amp: baby astra
+# amp
+
+Internal codename: Baby Astra.
 
 Use skills/amp/SKILL.md and all its guides together. Keep one discoverable skill named amp.
 

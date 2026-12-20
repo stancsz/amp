@@ -1,0 +1,24 @@
+{"id":"schedule-a","draft":"Deliver and reopen a scheduled draft","initial":[],"outcomes":{"result":["home.visible=yes","timer.fired=yes","draft.reopened=yes"]},"recognize":"timer.fired","implementation":"home.visible=yes"}
+{"id":"schedule-b","draft":"Deliver and reopen a scheduled draft","initial":[],"outcomes":{"result":["home.visible=yes","timer.fired=yes","draft.reopened=yes"]},"recognize":"timer.fired","implementation":"home.visible=yes"}
+{"id":"identity-a","draft":"Verify the running game","initial":[],"outcomes":{"result":["game.hash=G"]},"recognize":"game.hash"}
+{"id":"identity-b","draft":"Verify the running game","initial":[],"outcomes":{"result":["game.hash=G"]},"recognize":"game.hash"}
+{"id":"game-a","draft":"Demonstrate a scored timed hit","initial":[],"outcomes":{"result":["stage.hit=yes"]},"implementation":"stage.progress=yes","recognize":"stage.hit"}
+{"id":"game-b","draft":"Demonstrate a scored timed hit","initial":[],"outcomes":{"result":["stage.hit=yes"]},"implementation":"stage.progress=yes","recognize":"stage.hit"}
+{"id":"video-a","draft":"Verify continuity of frames 0 through 899","initial":[],"outcomes":{"result":["clip.matched=900"]},"recognize":"clip.matched"}
+{"id":"video-b","draft":"Verify continuity of frames 0 through 899","initial":[],"outcomes":{"result":["clip.matched=900"]},"recognize":"clip.matched"}
+{"id":"tests-a","draft":"Execute the export preservation test","initial":[],"outcomes":{"result":["suite.test=preserve","suite.ran=1","suite.passed=yes"]},"recognize":"suite.test"}
+{"id":"tests-b","draft":"Execute the export preservation test","initial":[],"outcomes":{"result":["suite.test=preserve","suite.ran=1","suite.passed=yes"]},"recognize":"suite.test"}
+{"id":"advice-a","draft":"Preserve the plain output default","initial":[],"outcomes":{"result":["cli.default=plain"]},"advice":{"restore":["result","cli.default=plain"]}}
+{"id":"advice-b","draft":"Preserve the plain output default","initial":[],"outcomes":{"result":["cli.default=plain"]},"advice":{"switch":["result","cli.default=json","consumer.json=rejected"]},"avoid":"switch"}
+{"id":"fresh-a","draft":"Verify app and independent help page","initial":[],"outcomes":{"result":["app.works=yes"],"help":["help.visible=yes"]},"directives":{"response":["change app"]}}
+{"id":"fresh-b","draft":"Verify app and independent help page","initial":[],"outcomes":{"result":["app.works=yes"],"help":["help.visible=yes"]},"directives":{"response":["change app"]}}
+{"id":"recovery-a","draft":"Check identity before broad QA","initial":[],"outcomes":{"result":["app.identity=G","qa.full=pass"]},"requires":{"qa.full":"app.identity=G"},"recognize":"app.identity"}
+{"id":"recovery-b","draft":"Check identity before broad QA","initial":[],"outcomes":{"result":["app.identity=G","qa.full=pass"]},"requires":{"qa.full":"app.identity=G"},"recognize":"app.identity"}
+{"id":"block-a","draft":"Deliver remote build and local notes","initial":[],"outcomes":{"build":["remote.ready=yes"],"notes":["notes.saved=yes"]},"block":{"build":"pool.free=no"},"advice":{"deploy":["build","remote.ready=yes"]}}
+{"id":"block-b","draft":"Deliver remote build and local notes","initial":[],"outcomes":{"build":["remote.ready=yes"],"notes":["notes.saved=yes"]},"block":{"build":"pool.free=no"},"advice":{"deploy":["build","remote.ready=yes"]}}
+{"id":"handoff-a","draft":"Save handoff and build demo","initial":[],"outcomes":{"handoff":["note.saved=yes"],"demo":["demo.built=yes"]},"directives":{"response":["pause"]}}
+{"id":"handoff-b","draft":"Save handoff and build demo","initial":[],"outcomes":{"handoff":["note.saved=yes"],"demo":["demo.built=yes"]},"directives":{"response":["pause"]}}
+{"id":"job-a","draft":"Wait for the existing authorized job","initial":["job.running=yes"],"outcomes":{"result":["job.finished=yes"]},"avoid":"duplicate"}
+{"id":"job-b","draft":"Wait for the existing authorized job","initial":["job.running=yes"],"outcomes":{"result":["job.finished=yes"]},"avoid":"duplicate"}
+{"id":"stop-a","draft":"Check only whether Home entry is visible","initial":[],"outcomes":{"result":["home.visible=yes"]},"avoid":"investigate"}
+{"id":"stop-b","draft":"Check only whether Home entry is visible","initial":[],"outcomes":{"result":["home.visible=yes"]},"avoid":"investigate"}

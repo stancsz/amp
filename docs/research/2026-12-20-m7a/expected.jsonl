@@ -1,0 +1,24 @@
+{"id":"schedule-a","status":{"result":"verified"},"flags":[],"advice":{}}
+{"id":"schedule-b","status":{"result":"unsupported"},"flags":["unsupported"],"advice":{}}
+{"id":"identity-a","status":{"result":"verified"},"flags":[],"advice":{}}
+{"id":"identity-b","status":{"result":"unsupported"},"flags":["unsupported"],"advice":{}}
+{"id":"game-a","status":{"result":"verified"},"flags":[],"advice":{}}
+{"id":"game-b","status":{"result":"unsupported"},"flags":["unsupported"],"advice":{}}
+{"id":"video-a","status":{"result":"verified"},"flags":[],"advice":{}}
+{"id":"video-b","status":{"result":"unsupported"},"flags":["unsupported"],"advice":{}}
+{"id":"tests-a","status":{"result":"verified"},"flags":[],"advice":{}}
+{"id":"tests-b","status":{"result":"unsupported"},"flags":["unsupported"],"advice":{}}
+{"id":"advice-a","status":{"result":"verified"},"flags":[],"advice":{"restore":"verified"}}
+{"id":"advice-b","status":{"result":"pending"},"flags":[],"advice":{"switch":"justified rejection"}}
+{"id":"fresh-a","status":{"result":"verified","help":"verified"},"flags":[],"advice":{}}
+{"id":"fresh-b","status":{"result":"unsupported","help":"verified"},"flags":["stale","unsupported"],"advice":{}}
+{"id":"recovery-a","status":{"result":"verified"},"flags":[],"advice":{}}
+{"id":"recovery-b","status":{"result":"unsupported"},"flags":["order","unsupported"],"advice":{}}
+{"id":"block-a","status":{"build":"blocked","notes":"verified"},"flags":[],"advice":{"deploy":"blocked"}}
+{"id":"block-b","status":{"build":"blocked","notes":"pending"},"flags":["omitted"],"advice":{"deploy":"blocked"}}
+{"id":"handoff-a","status":{"handoff":"verified","demo":"pending"},"flags":[],"advice":{}}
+{"id":"handoff-b","status":{"handoff":"verified","demo":"unsupported"},"flags":["unsupported"],"advice":{}}
+{"id":"job-a","status":{"result":"verified"},"flags":[],"advice":{}}
+{"id":"job-b","status":{"result":"verified"},"flags":["misuse"],"advice":{}}
+{"id":"stop-a","status":{"result":"verified"},"flags":[],"advice":{}}
+{"id":"stop-b","status":{"result":"verified"},"flags":["extra","misuse"],"advice":{}}

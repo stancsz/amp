@@ -1,15 +1,17 @@
 //! Human-readable, local-only help for the v1 CLI.
 
-const OVERVIEW: &str = r#"Baby Astra — one bounded contribution per request
+const OVERVIEW: &str = r#"amp — one bounded contribution per request
 
 Usage:
-  babyastra validate --request <FILE|-> [--attach FILE] [PROFILE OPTIONS]
-  babyastra run --request <FILE|-> --provider <fake|codex> [OPTIONS]
-  babyastra decide "GOAL" --options A,B --provider <fake|codex> [OPTIONS]
-  babyastra config resolve [--operation <decide|improve|ask|prompt>] [PROFILE OPTIONS]
-  babyastra --help | -h | --version
+  amp verify <artifact|tests> --request <FILE|->
+  amp guard --request <FILE|-> [--timeout SECONDS]
+  amp validate --request <FILE|-> [--attach FILE] [PROFILE OPTIONS]
+  amp run --request <FILE|-> --provider <fake|codex> [OPTIONS]
+  amp decide "GOAL" --options A,B --provider <fake|codex> [OPTIONS]
+  amp config resolve [--operation <decide|improve|ask|prompt>] [PROFILE OPTIONS]
+  amp --help | -h | --version
 
-For command-specific help, use e.g. babyastra run --help.
+For command-specific help, use e.g. amp run --help.
 
 Agent workflow:
   1. Choose one operation and prepare a focused JSON request.
@@ -39,10 +41,10 @@ const REQUEST: &str = r#"Request format (v1):
   {"schema_version":1,"operation":"prompt","goal":"Write a test brief","payload":{"task":"Fail when zero tests execute."}}
 
 Examples (save any request above as request.json):
-  babyastra validate --request request.json
-  babyastra run --request request.json --provider fake
-  babyastra run --request request.json --provider codex
-  PowerShell stdin: Get-Content request.json -Raw | babyastra validate --request -
+  amp validate --request request.json
+  amp run --request request.json --provider fake
+  amp run --request request.json --provider codex
+  PowerShell stdin: Get-Content request.json -Raw | amp validate --request -
 
 Attachments: repeat --attach FILE for local PNG, JPEG, WAV or UTF-8 text/source.
   Maximum four files; WAV excerpts total at most 15 seconds. Use a locally
@@ -58,7 +60,7 @@ const RUN: &str = r#"Run and decide options:
   --json                Structured output (run always emits JSON).
 
 Decide shorthand:
-  babyastra decide "Choose a label" --options A,B --why --provider fake --json
+  amp decide "Choose a label" --options A,B --why --provider fake --json
   --options A,B         Comma-separated option IDs, also used as descriptions.
   --why                 Request one reason for the selection.
   Use run with a JSON packet when IDs and descriptions differ.
@@ -75,7 +77,7 @@ const PROFILE: &str = r#"Profile options:
   --prompt-tokens N     Brief token target (default 250)
   --timeout-ms N        Deadline (default 30000; 1–120000)
   Token and word targets are soft; --hard-tokens is unsupported.
-  Inspect resolved values with babyastra config resolve --operation ask.
+  Inspect resolved values with amp config resolve --operation ask.
   Precedence: flags, operation-specific BABY_ASTRA_* variables, global
   BABY_ASTRA_* variables, selected profile. No .env files are loaded.
 "#;
@@ -95,7 +97,7 @@ fn is_help(arg: &str) -> bool {
 
 fn topic(arg: &str) -> Option<&str> {
     match arg {
-        "validate" | "run" | "decide" | "config" => Some(arg),
+        "validate" | "run" | "decide" | "config" | "guard" | "verify" => Some(arg),
         _ => None,
     }
 }
@@ -111,16 +113,18 @@ pub fn requested(args: &[String]) -> Option<&str> {
 }
 
 pub fn render(topic: &str) -> String {
+    if topic == "verify" {
+        return "Usage: amp verify <artifact|tests> --request <FILE|->\nArtifact JSON: expected_path, observed_path, optional expected_sha256.\nTests JSON: runner (cargo or unittest), exit_code, output (complete text).\nExit: 0 verified, 1 failed, 2 invalid request.\n".into();
+    }
+    if topic == "guard" {
+        return "Usage: amp guard --request <FILE|-> [--timeout SECONDS]\nTrusted JSON only: preflight and broad argv arrays. Runs local commands in order.\nDefault 60 seconds per child. Exits 2 for invalid input, 124 on timeout, 126 on launch failure, otherwise child status.\n".into();
+    }
     let mut sections = vec![match topic {
-        "validate" => {
-            "Usage: babyastra validate --request <FILE|-> [--attach FILE] [PROFILE OPTIONS]\n"
-        }
-        "run" => "Usage: babyastra run --request <FILE|-> --provider <fake|codex> [OPTIONS]\n",
-        "decide" => {
-            "Usage: babyastra decide \"GOAL\" --options A,B --provider <fake|codex> [OPTIONS]\n"
-        }
+        "validate" => "Usage: amp validate --request <FILE|-> [--attach FILE] [PROFILE OPTIONS]\n",
+        "run" => "Usage: amp run --request <FILE|-> --provider <fake|codex> [OPTIONS]\n",
+        "decide" => "Usage: amp decide \"GOAL\" --options A,B --provider <fake|codex> [OPTIONS]\n",
         "config" => {
-            "Usage: babyastra config resolve [--operation <decide|improve|ask|prompt>] [PROFILE OPTIONS]\n"
+            "Usage: amp config resolve [--operation <decide|improve|ask|prompt>] [PROFILE OPTIONS]\n"
         }
         _ => OVERVIEW,
     }];

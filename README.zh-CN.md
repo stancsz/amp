@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/baby-astra.jpg" width="610" alt="amp: baby astra — a star holding a sleeping moon">
+  <img src="assets/baby-astra.jpg" width="610" alt="amp — a star holding a sleeping moon">
 </p>
 
-<h1 align="center">amp: baby astra</h1>
+<h1 align="center">amp</h1>
 
 <p align="center">
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a>
@@ -48,6 +48,10 @@ python -X utf8 docs/research/2026-12-19-r56/replay.py
 | 第二次重试加本地语法修复（事后复核） | 38 | 0 |
 
 各组尝试次数不同，表中未计 Luna 用量。语法修复是在看到结果后发现的。这组数据无法证明模型能力相当，也不能推算实际费用节省。[实验原文](docs/research/2026-12-19-r56/README.md) · [全部研究](docs/RESEARCH.md)
+
+## v0.2 — 可靠执行（开发中）
+
+[本地 Rust 命令](docs/reference/EXECUTION.md) 可核对文件身份和测试结果，并在完整检查前运行前置检查。这些命令可离线使用，无需 Python 或服务商凭据。[amp 工作流](skills/README.md) 使用这些检查来验证交付结果。
 
 ## 怎样工作
 

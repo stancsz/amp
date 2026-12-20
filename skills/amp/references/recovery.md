@@ -4,17 +4,17 @@ Follow the [blocking recovery gate](../SKILL.md) before broad execution.
 
 Check stop requests, permissions and the original acceptance criteria first. If every condition is verified, report and finish immediately. If permission is missing, pause. If the next useful check is known, do it without a hint.
 
-## Mandatory path change
+## Resume safely
 
-Compare the last two actions, observations, last verified progress, owner, elapsed time and dependencies. Continue healthy jobs. Reconcile existing jobs, receipts and artifacts before redispatching. When external capacity is unavailable, preserve work, continue independent authorized work and report the dependency.
+Check the owner, last verified progress and dependencies. Continue healthy jobs. Reconcile existing jobs, receipts and artifacts before redispatching. When external capacity is unavailable, preserve work and continue independent authorized checks.
 
-An inherited or new timeout invokes the blocking recovery gate above. Identify the failed assumption and execute the smallest authorized check that distinguishes it from an alternative before expanding scope. For broad QA, prove environment, target identity and one real artifact first. For a repair, retest the known failure first. Record one line with the failed assumption, changed action, expected evidence and actual result. Batch independent checks and reuse verified evidence.
+Apply the shared recovery gate. If the next action is unclear, include the objective, owner, elapsed time, failed assumption, remaining acceptance criteria and dependencies in the shared consultation. Request one action with an observable pass condition. Verify the result and resume the original task. A preflight satisfies only its own prerequisite. Do not schedule reminders or repeated calls.
 
-If the next check is unclear, prepare a question for one path-changing action with a concrete pass condition. Include the objective, owner, last verified progress, elapsed time, failed assumption, remaining acceptance gates and dependency state. Execute the authorized check and verify its result. Resume the original task; a preflight satisfies only its own gate. Stop immediately when all original gates pass. If no authorized action can advance them, report the specific blocker and evidence. Do not schedule reminders or repeated calls.
+When measuring recovery compare independently accepted work units. Record elapsed time, stall-to-evidence time, evidence-free timeouts, rework and external blocked time. A fixed duration or call count alone cannot establish a stall or a speedup.
 
 ## Offline example
 
-Validate one sanitized packet via `babyastra validate --request -` on stdin if available. Use --provider codex only with an enabled build and explicit authorization for all supplied data. Never use fake output as advice or retry automatically.
+Validate one sanitized packet via `amp validate --request -` on stdin if available. Use --provider codex only with an enabled build and explicit authorization for all supplied data. Never use fake output as advice or retry automatically.
 
 ```json
 {

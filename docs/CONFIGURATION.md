@@ -1,6 +1,6 @@
 # Profiles
 
-Use `babyastra config resolve --operation decide --profile compact-v1` to inspect the effective [profile v1](../schemas/profile-v1.json). The CLI embeds default-v1, compact-v1 and full-evidence-v1. They target 800, 400 and 1600 context tokens respectively. No directory discovery or .env loading occurs.
+Use `amp config resolve --operation decide --profile compact-v1` to inspect the effective [profile v1](../schemas/profile-v1.json). The CLI embeds default-v1, compact-v1 and full-evidence-v1. They target 800, 400 and 1600 context tokens respectively. No directory discovery or .env loading occurs.
 
 Pass an explicit .toml path to use a custom profile. Copy a built-in TOML file, choose a distinct public name and increment revision whenever settings change. Maximum file size is 64 KiB. Unknown keys, missing values, unknown names and unsupported versions fail closed. Profile names appear in receipts. Use lowercase ASCII letters, digits and hyphens only, up to 48 characters. Keep credentials and paths out of labels.
 

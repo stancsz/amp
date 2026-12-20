@@ -1,10 +1,10 @@
-# Baby Astra documentation
+# amp documentation
 
 **Next milestone** · [M7 Luna guidance and independent transfer](M7-LUNA.md) · [Evidence](research/2026-12-20-luna-guidance/README.md) · [Conditional parallel trials](M7E-PARALLEL.md)
 
 ## Using and evaluating amp
 
-[amp: baby astra](../skills/README.md) · [Files and Codex](ATTACHMENTS.md) · [Development checks](DEVELOPMENT.md)
+[amp](../skills/README.md) · [Files and Codex](ATTACHMENTS.md) · [Development checks](DEVELOPMENT.md)
 
 [Research notebook](RESEARCH.md) · [Community experiments](EXPERIMENTS.md) · [Chinese introduction](../README.zh-CN.md)
 

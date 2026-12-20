@@ -9,7 +9,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 FIX = ROOT / "tests/fixtures"
-BIN = Path(os.environ.get("BABYASTRA_BIN", ROOT / "target/debug/babyastra")).resolve()
+BIN = Path(os.environ.get("AMP_BIN") or os.environ.get("BABYASTRA_BIN", ROOT / "target/debug/amp")).resolve()
 if os.name == "nt":
     BIN = BIN.with_suffix(".exe")
 ENV = {k: v for k, v in os.environ.items() if not k.startswith("BABY_ASTRA_")}

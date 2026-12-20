@@ -124,10 +124,7 @@ impl Provider for Codex {
             .post(ENDPOINT)
             .header("Authorization", format!("Bearer {}", self.token))
             .header("ChatGPT-Account-ID", self.account)
-            .header(
-                "User-Agent",
-                concat!("BabyAstra/", env!("CARGO_PKG_VERSION")),
-            )
+            .header("User-Agent", concat!("amp/", env!("CARGO_PKG_VERSION")))
             .header("Content-Type", "application/json")
             .header("Accept", "text/event-stream")
             .send(self.body.as_slice());
