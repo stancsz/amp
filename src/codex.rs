@@ -22,7 +22,10 @@ pub struct Codex {
 }
 
 fn payload(r: &Validated, p: &Profile, files: &[Attachment]) -> Result<Vec<u8>> {
-    if p.model == "fake" {
+    if !matches!(
+        p.model.as_str(),
+        "gpt-6.3-astra" | "gpt-6.2-astra" | "gpt-6-luna"
+    ) {
         return Err("unsupported_model");
     }
     let shape = match r.request() {
@@ -231,6 +234,27 @@ fn parse_stream(reader: impl BufRead, stats: &mut Stats, start: Instant) -> Tran
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn decision_has_only_one_reason_but_diagnostics_can_span_lines() {
+        let decision = crate::parse(br#"{"schema_version":1,"operation":"decide","goal":"Pick","payload":{"options":[{"id":"A","text":"First"},{"id":"B","text":"Second"}],"why":true}}"#).unwrap();
+        let ask = crate::parse(
+            br#"{"schema_version":1,"operation":"ask","goal":"Explain","payload":{}}"#,
+        )
+        .unwrap();
+        let answer = |request: &Request, text: &str| {
+            let Transport::Answer(data) = normalize(request, text.as_bytes()) else {
+                return false;
+            };
+            serde_json::from_slice::<Contribution>(&data)
+                .unwrap()
+                .valid_for(request)
+        };
+        assert!(answer(&decision, "A\nCompatible"));
+        assert!(!answer(&decision, "A"));
+        assert!(!answer(&decision, "A\nCompatible\nExample"));
+        assert!(answer(&ask, "A\nCompatible\nExample"));
+    }
+
     #[test]
     fn require_terminal_and_preserve_usage() {
         let delta = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"ABSTAIN\"}\n";

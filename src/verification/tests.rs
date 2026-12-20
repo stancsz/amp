@@ -8,6 +8,43 @@ struct Request {
     runner: String,
     exit_code: i32,
     output: String,
+    #[serde(default)]
+    single_suite: bool,
+    #[serde(default, deserialize_with = "test_names")]
+    expected_tests: Vec<String>,
+}
+
+fn test_names<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    let names = Vec::<String>::deserialize(d)?;
+    if names.is_empty() {
+        return Err(serde::de::Error::custom("empty test selection"));
+    }
+    Ok(names)
+}
+
+// Exact verbose pass lines only. Do not treat a count or substring as identity.
+fn selected(r: &Request, count: u64) -> bool {
+    if r.expected_tests.is_empty() {
+        return true;
+    }
+    let mut passes = Vec::new();
+    for line in r.output.lines().map(str::trim) {
+        if let Some(name) = line.strip_suffix(" ... ok") {
+            let name = if r.runner == "cargo" {
+                let Some(id) = name.strip_prefix("test ") else {
+                    continue;
+                };
+                id
+            } else {
+                name
+            };
+            passes.push(name);
+        }
+    }
+    passes.len() as u64 == count
+        && r.expected_tests
+            .iter()
+            .all(|id| passes.contains(&id.as_str()))
 }
 
 fn cargo(text: &str) -> Option<u64> {
@@ -74,14 +111,32 @@ fn unittest(text: &str) -> Option<u64> {
 }
 pub(super) fn check(data: &[u8]) -> Check {
     let r: Request = serde_json::from_slice(data).map_err(|_| "invalid_request")?;
+    if r.expected_tests
+        .iter()
+        .any(|s| s.trim().is_empty() || s.chars().any(char::is_control))
+    {
+        return Err("invalid_expectation");
+    }
     let count = match r.runner.as_str() {
         "cargo" => cargo(&r.output),
         "unittest" => unittest(&r.output),
         _ => return Err("unsupported_runner"),
     };
     let reason = match (r.exit_code, count) {
+        (0, Some(_))
+            if r.single_suite
+                && r.runner == "cargo"
+                && r.output
+                    .lines()
+                    .filter(|line| line.trim_start().starts_with("test result:"))
+                    .nth(1)
+                    .is_some() =>
+        {
+            "multiple_suites"
+        }
         (0, Some(0)) => "no_tests_executed",
         (0, None) => "invalid_or_failed_summary",
+        (0, Some(n)) if !selected(&r, n) => "expected_tests_missing",
         (0, Some(_)) => "tests_passed",
         _ => "runner_failed",
     };

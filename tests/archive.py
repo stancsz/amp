@@ -52,7 +52,16 @@ for md in [*Path('.').glob('*.md'),*Path('docs').rglob('*.md')]:
     for link in re.findall(r'\]\(([^)]+)\)',md.read_text(encoding='utf8')):
         if link.startswith('https://'):
             continue
-        assert (md.parent/link).exists(), (md,link)
+        target = md.parent/link
+        # Frozen skill text preserves the original link, with the entry renamed
+        # outside host discovery. Verify that the archived entry really exists.
+        field = Path('docs/research/2026-12-20-field')
+        if link == '../SKILL.md' and md.parent in (
+            field/'snapshot/skill/references', field/'candidate/references'
+        ):
+            target = md.parent.parent/'entry.md'
+            assert target.read_text(encoding='utf8').startswith('---\nname: amp\n')
+        assert target.exists(), (md,link)
 print('Archive verified. 53 records, 52 dispatches, 50 completions.')
 if '--summary' in sys.argv:
     print('Input, output, included reasoning:',totals,'Median ms:',median)

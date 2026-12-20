@@ -122,6 +122,7 @@
           "enum": [
             "gpt-6.3-astra",
             "gpt-6.2-astra",
+            "gpt-6-luna",
             "fake"
           ],
           "type": "string"

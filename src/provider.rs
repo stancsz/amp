@@ -16,7 +16,7 @@ pub enum Transport {
     Abstained,
     Interrupted,
     Timeout,
-    #[cfg(feature = "codex")]
+    #[cfg(any(feature = "codex", feature = "ollama"))]
     NetworkUnknown,
     Failed,
 }
@@ -101,8 +101,10 @@ pub fn execute(
     p: &Profile,
     files: &[Attachment],
     stats: &mut Stats,
+    before_send: impl FnOnce() -> crate::config::Result<()>,
 ) -> Result<Outcome, &'static str> {
     provider.check(p)?;
+    before_send()?;
     Ok(match provider.send(&r, p, files, stats) {
         Transport::Answer(data) => match serde_json::from_slice::<Contribution>(&data) {
             Ok(contribution) if contribution.valid_for(r.request()) => {
@@ -117,7 +119,7 @@ pub fn execute(
         Transport::Interrupted => Outcome::Incomplete {
             code: "interrupted",
         },
-        #[cfg(feature = "codex")]
+        #[cfg(any(feature = "codex", feature = "ollama"))]
         Transport::NetworkUnknown => Outcome::Uncertain {
             code: "transport_uncertain",
         },

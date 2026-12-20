@@ -20,7 +20,7 @@ Before finishing, check the target, version and property each artifact proves. R
 | M7B · Follow-through | Track outcome, recommendation, next action, evidence and disposition across a handoff | Every recommendation is accounted for. Pending work survives resume and cannot score as complete. A blocked task earns no delivery credit |
 | M7C · Evidence | Check process identity, actual test execution and recovery ordering where observable | A valid run passes. Swapped hashes, zero selected tests and a failed preflight each fail for the intended reason |
 | M7D · Transfer | Run the matched evaluation below | Independent recognition improves in both held-out rounds without more misuse, false acceptance or lost required outcomes within budget |
-| [M7E · Parallel work](M7E-PARALLEL.md) | Compare solo and parallel coordination under the accepted policy | Meet the separate throughput and integration gates before changing defaults |
+| [M7E · Parallel work](research/M7E-PARALLEL.md) | Compare solo and parallel coordination under the accepted policy | Meet the separate throughput and integration gates before changing defaults |
 
 ## Transfer experiment
 

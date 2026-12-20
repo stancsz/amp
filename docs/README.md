@@ -1,26 +1,27 @@
 # amp documentation
 
-**Next milestone** · [M7 Luna guidance and independent transfer](M7-LUNA.md) · [Evidence](research/2026-12-20-luna-guidance/README.md) · [Conditional parallel trials](M7E-PARALLEL.md)
+Our [North Star](NORTH_STAR.md) is to discover where Luna benefits from Astra’s engineering judgment. Compare their plans, methods, patches, checks and recovery on the [same real task](research/2026-12-20-workflow/FINDINGS.md).
 
-## Using and evaluating amp
+## Start here
 
-[amp](../skills/README.md) · [Files and Codex](ATTACHMENTS.md) · [Development checks](DEVELOPMENT.md)
+- [Install and use amp](../skills/README.md) · [Attach files](reference/ATTACHMENTS.md) · [中文介绍](../README.zh-CN.md)
+- [Roadmap](ROADMAP.md) · [Current milestone · Luna’s independent judgment](M7-LUNA.md)
+- [Blind spots from Warlink and Lite Cowork](BLINDSPOT.md) · [Research notebook](RESEARCH.md)
 
-[Research notebook](RESEARCH.md) · [Community experiments](EXPERIMENTS.md) · [Chinese introduction](../README.zh-CN.md)
+## Technical reference
 
-## Product and engineering
+- [Architecture](reference/ARCHITECTURE.md) · [CLI contracts](reference/CONTRACTS.md) · [Profiles](reference/CONFIGURATION.md)
+- [Providers](reference/PROVIDERS.md) · [Receipts](reference/TELEMETRY.md)
 
-- [North Star](NORTH_STAR.md)
-- [Product](PRODUCT.md)
-- [Architecture](ARCHITECTURE.md)
-- [Configuration](CONFIGURATION.md)
-- [Telemetry](TELEMETRY.md)
-- [Providers](PROVIDERS.md)
-- [Roadmap](ROADMAP.md)
-- [Decisions](DECISIONS.md)
-- [CLI contracts](CONTRACTS.md)
+## Experiments
 
-## Early studies
+[Luna, Luna + amp and direct Astra on eight Rust tasks](BENCHMARK.md)
 
-- [Original research](research/2026-12-19-initial-pilot/README.md)
-- [Caller QA and synthetic dogfood](research/2026-12-19-dogfood/README.md)
+[Community experiments](research/EXPERIMENTS.md) · [Conditional parallel trials](research/M7E-PARALLEL.md) · [Original pilot](research/2026-12-19-initial-pilot/README.md) · [Caller QA](research/2026-12-19-dogfood/README.md)
+
+## Archive
+
+These documents preserve earlier goals, proposals and results. Use the technical reference for current behavior.
+
+- [Original North Star](archive/NORTH_STAR.md) · [Preview product brief](archive/PRODUCT.md) · [Pilot decisions](archive/DECISIONS.md)
+- [Post-preview checks](archive/DEVELOPMENT.md) · [amp integration checklist](archive/AMP-PLAN.md)

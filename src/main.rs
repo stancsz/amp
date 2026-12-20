@@ -5,9 +5,13 @@ mod config;
 mod contract;
 mod execution;
 mod help;
+#[cfg(feature = "ollama")]
+mod ollama;
 mod provider;
+mod review;
 #[cfg(test)]
 mod schemas;
+mod task;
 mod verification;
 use config::{Flags, Profile, Result};
 use contract::*;
@@ -94,6 +98,11 @@ fn flags(args: &[String], command: &str, files: &mut Vec<String>) -> Result<Flag
             continue;
         }
         let value = match key {
+            "review" if command == "validate" => "true".into(),
+            "final-review" if command == "run" => "true".into(),
+            "review-sha256" | "once" | "journal" if command == "run" => {
+                iter.next().ok_or("missing_value")?.clone()
+            }
             "no-telemetry" if matches!(command, "run" | "decide") => "true".into(),
             "json" => "true".into(),
             "why" if command == "decide" => "true".into(),
@@ -154,9 +163,10 @@ struct Run {
     called: bool,
     path: Option<String>,
     automatic: bool,
+    journal: Option<String>,
 }
 impl Run {
-    fn dispatch(&mut self, args: &[String]) -> Result<Outcome> {
+    fn dispatch(&mut self, args: &[String], id: &str) -> Result<Outcome> {
         let cmd = args[0].as_str();
         let start = match cmd {
             "run" => 1,
@@ -166,6 +176,13 @@ impl Run {
         let mut paths = vec![];
         let f = flags(&args[start..], cmd, &mut paths)?;
         if f.contains_key("no-telemetry") && f.contains_key("receipt-file") {
+            return Err("invalid_cli");
+        }
+        let marker = f.get("once");
+        let final_review = f.contains_key("final-review");
+        self.journal = f.get("journal").cloned();
+        if (self.journal.is_some() && marker.is_none()) || (final_review && self.journal.is_none())
+        {
             return Err("invalid_cli");
         }
         self.path = f.get("receipt-file").cloned();
@@ -181,11 +198,32 @@ impl Run {
         let profile = self.profile.as_ref().unwrap();
         let files = attachments::load(&paths)?;
         self.attachments = files.iter().map(|a| a.info.clone()).collect();
-        let result = match f.get("provider").map(String::as_str) {
+        let provider = f.get("provider").map(String::as_str);
+        let reviewed = f.get("review-sha256");
+        if let Some(expected) = reviewed {
+            if expected != &review::fingerprint(&r, profile, &files)? {
+                return Err("review_mismatch");
+            }
+            if provider == Some("codex") && !f.contains_key("model") {
+                return Err("explicit_model_required");
+            }
+            if provider == Some("codex") && !review::codex_model_supported(&profile.model) {
+                return Err("unsupported_codex_model");
+            }
+        }
+        if provider == Some("ollama") && !f.contains_key("model") {
+            return Err("explicit_local_model_required");
+        }
+        let before_send = || match (marker, &self.journal) {
+            (Some(path), Some(journal)) => task::begin(journal, path, id, final_review),
+            (Some(path), None) => review::claim(path, id),
+            _ => Ok(()),
+        };
+        let result = match provider {
             Some("fake") => {
                 self.provider = Some("fake");
                 let fake = provider::Fake(f.get("fixture").map_or("ok", String::as_str));
-                provider::execute(fake, r, profile, &files, &mut self.stats)?
+                provider::execute(fake, r, profile, &files, &mut self.stats, before_send)?
             }
             #[cfg(feature = "codex")]
             Some("codex") => {
@@ -194,14 +232,34 @@ impl Run {
                 }
                 self.provider = Some("codex");
                 let prepared = codex::Codex::prepare(&r, profile, &files)?;
-                provider::execute(prepared, r, profile, &files, &mut self.stats)?
+                provider::execute(prepared, r, profile, &files, &mut self.stats, before_send)?
             }
             #[cfg(not(feature = "codex"))]
             Some("codex") => return Err("codex_feature_disabled"),
+            #[cfg(feature = "ollama")]
+            Some("ollama") => {
+                if f.contains_key("fixture") {
+                    return Err("fixture_requires_fake");
+                }
+                self.provider = Some("ollama");
+                let prepared = ollama::Ollama::prepare(&r, profile, &files)?;
+                provider::execute(prepared, r, profile, &files, &mut self.stats, before_send)?
+            }
+            #[cfg(not(feature = "ollama"))]
+            Some("ollama") => return Err("ollama_feature_disabled"),
             None => return Err("explicit_fake_required"),
             _ => return Err("unsupported_provider"),
         };
         self.called = true;
+        if reviewed.is_some()
+            && matches!(provider, Some("codex" | "ollama"))
+            && matches!(result, Outcome::Completed { .. })
+            && self.stats.model.as_deref() != Some(profile.model.as_str())
+        {
+            return Ok(Outcome::Incomplete {
+                code: "served_model_mismatch",
+            });
+        }
         Ok(result)
     }
 }
@@ -275,15 +333,15 @@ fn inspect(args: &[String]) -> Result<serde_json::Value> {
         let f = flags(&args[1..], "validate", &mut paths)?;
         let r = request("validate", args, &f)?.validate()?;
         let op = r.request().op();
-        config::resolve(&f, op)?;
+        let profile = config::resolve(&f, op)?;
+        let files = attachments::load(&paths)?;
         let mut result = json!({"schema_version":1,"valid":true,"operation":op});
+        if f.contains_key("review") {
+            result["model"] = json!(profile.model);
+            result["review_sha256"] = json!(review::fingerprint(&r, &profile, &files)?);
+        }
         if !paths.is_empty() {
-            result["attachments"] = json!(
-                attachments::load(&paths)?
-                    .into_iter()
-                    .map(|a| a.info)
-                    .collect::<Vec<_>>()
-            );
+            result["attachments"] = json!(files.into_iter().map(|a| a.info).collect::<Vec<_>>());
         }
         return Ok(result);
     }
@@ -323,6 +381,9 @@ fn run(args: Vec<String>) -> u8 {
             9
         };
     }
+    if cmd == "task" {
+        return task::run(&args[1..]);
+    }
     if cmd == "verify" {
         return verification::run(&args[1..]);
     }
@@ -347,15 +408,15 @@ fn run(args: Vec<String>) -> u8 {
     let json = cmd == "run" || args.iter().any(|s| s == "--json");
     let started = Instant::now();
     let mut state = Run::default();
-    let outcome = state
-        .dispatch(&args)
-        .unwrap_or_else(|code| Outcome::Rejected { code });
-    let (status, exit) = outcome.status();
     let id = format!(
         "{:016x}{:016x}",
         RandomState::new().hash_one(0),
         RandomState::new().hash_one(1)
     );
+    let outcome = state
+        .dispatch(&args, &id)
+        .unwrap_or_else(|code| Outcome::Rejected { code });
+    let (status, exit) = outcome.status();
     let receipt = Receipt {
         schema_version: 1,
         receipt_id: &id,
@@ -379,6 +440,14 @@ fn run(args: Vec<String>) -> u8 {
         confirmed_usd: None,
         subscription_units: None,
     };
+    let journal_failed = state.called
+        && state
+            .journal
+            .as_deref()
+            .is_some_and(|path| task::finish(path, &receipt).is_err());
+    if journal_failed {
+        eprintln!("journal_write_failed");
+    }
     let local_failed = state.automatic && record_local(&receipt, &outcome).is_err();
     if local_failed {
         eprintln!("telemetry_write_failed");
@@ -393,7 +462,7 @@ fn run(args: Vec<String>) -> u8 {
         operation: state.op,
         outcome,
         receipt,
-        receipt_write_failed: failed || local_failed,
+        receipt_write_failed: failed || local_failed || journal_failed,
     };
     if json {
         if !emit(&response) {
@@ -410,7 +479,7 @@ fn run(args: Vec<String>) -> u8 {
     } else {
         eprintln!("{status}")
     }
-    if failed {
+    if failed || journal_failed {
         eprintln!("receipt_write_failed");
         8
     } else {

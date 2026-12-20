@@ -1,13 +1,70 @@
 ---
 name: amp
-description: "amp — Use $amp for integrated product and engineering review, recovery, visual, video and audio analysis, teaching or a focused consultation."
+description: "amp — Before consequential work, retries or disputed results, use $amp to decide whether to consult Astra. Ask the user directly about unresolved preferences. Consult once for material technical or evidence judgments. Skip known fixes and routine approval."
 ---
 
 # amp
 
+## Set up the working files
+
+During authorized global setup, merge the working-note instructions below into the host's global `AGENTS.md` once. Preserve existing rules and verify both filenames. Installation alone leaves global instructions unchanged. Follow this workflow whenever amp is active, even without global setup.
+
+From the target project's root, the default installation works in PowerShell and POSIX shells. Replace the example task ID for each new task.
+
+```sh
+python "$HOME/.agents/skills/amp/scripts/workspace.py" 2026-12-20-export-check
+```
+
+At the start of substantive work, run the command above once. For other installations use `python "<amp-skill-dir>/scripts/workspace.py" <task-id>` from the project root. Substitute this skill's directory and a unique lowercase task slug such as `2026-12-20-export-check`. Reuse the slug on resume and include it in handoffs. The helper creates only missing notes under `~/.codex/project-notes/<project-id>/` and prints both paths. If Python is unavailable, use the same private layout manually with a stable workspace ID.
+
+1. Before the first substantive action, read both files. Check relevant lessons against the current workspace. Write the goal, acceptance checks, first action and any lesson that changes the plan in `SCRATCH.md`. On resume, verify the last result and continue from the recorded next action.
+2. Work from that plan. After a failed attempt, record what failed and the next distinguishing check before retrying. After Astra responds, summarize the suggested steps, mark each pending, then record the result or reason for rejection. Update progress and the next action when evidence changes the plan.
+3. Before handoff or delivery, compare each acceptance check with observed results. Leave a concrete next action for unfinished work or summarize completion. Promote only reusable, verified findings into `MEMORY.md` with a date and evidence reference. Correct stale lessons and skip duplicate entries.
+
+For example, if a test filter ran zero tests, record the failed filter and next check in scratch. Once the corrected filter runs the intended test, save the verified command and test name in memory if they will help future tasks. Exclude secrets, raw conversations and private artifacts.
+
+The optional amp task journal is separate. Creating notes never creates a journal, authorizes a consultation or resets its allowance. Follow the journal replay rules below when applicable.
+
+## Understand the user's real objective
+
+Honor a pause immediately. For substantive work, use the original request, corrections, relevant history and available artifacts to identify who needs the result and what they should be able to do with it. In the existing scratch plan, distinguish explicit requirements from supported assumptions. Name a literal answer that would disappoint and the observable difference a useful deliverable would make.
+
+For an open brief, consider another plausible direction and check the evidence. Keep narrow requests narrow.
+
+### Short or ambiguous follow-ups
+
+Check the preceding exchange, current target and prior choices first. Brevity alone needs no clarification. Proceed when context settles the meaning, the difference is trivial, or the user delegated the choice within scope.
+
+If plausible readings would materially change the result and only the user can choose, ask them directly before consulting Astra or acting on that choice. Use the host's quick-choice control (`request_user_input_async` when available). Ask one short question with two to four concrete options. Use checkboxes for compatible selections when supported and single choice for alternatives. If the control is unavailable, offer a numbered reply. Allow a typed answer.
+
+| Follow-up | Relevant context | Decision | Next step |
+|---|---|---|---|
+| Shorter | Clip and caption both in play | Unresolved user preference | Ask “What should I shorten?” with Clip, Caption or Both. |
+| Shorter | Only the caption is in play | Settled by evidence | Shorten the caption directly. |
+
+Continue independent authorized work. Keep the affected step pending until answered. Silence and preselected options are not consent. Apply the answer to the original task without asking again. Asking the user leaves the consultation allowance intact.
+
+Carry earlier commitments through follow-ups unless superseded. Answer a progress question, then resume the work. After each small check, return to the larger objective. If a route stalls, revisit the assumption behind it and pursue an authorized alternative under the recovery gate.
+
+For research, check primary evidence against a competing explanation and explain what the findings change for the user's decision. For creative work, compare directions against the audience and inspect the result as they will experience it. For implementation, follow the user's action through to the result they can use.
+
+When comparing options, turn the supplied facts into the quantities the user needs to decide. Use the same units and denominator. Include failures in cost per success and compare accepted output per unit time when speed matters. Separate confirmed totals from conditional gains. Check the arithmetic before asking for more data.
+
+Lead with the answer or finished artifact. Use the requested language and length. Keep workflow guidance separate from evidence about the subject. When evidence is incomplete, give the strongest supported conclusion, its limit and the observation that would change it.
+
+## Before the first consequential action
+
+After reading the guides and checking the baseline, choose **LOCAL**, **CONSULT** or **UNAVAILABLE** before committing to the method. Repeat when a failure changes the plan or passing checks leave a required outcome in doubt. In scratch, record the decision, allowance, decisive observation and next action. For example, `LOCAL | reserved | two outputs differ | compare with the existing reader`.
+
+- **LOCAL** — Name the evidence that settles the choice or the specific check that will decide it. Run that check now. If it leaves materially different options open, reassess before editing. Confidence in a proposed fix is insufficient.
+- **CONSULT** — Once the user's direction is clear, if an unresolved judgment changes what you would do and the allowance, evidence and authorization are available, validate and dispatch now, before acting on that choice. Follow the same path for an explicit authorized request for Astra advice. Reading this skill, drafting a question and validating a packet do not consult Astra.
+- **UNAVAILABLE** — Identify a spent or uncertain allowance, missing permission, unsafe evidence or unavailable provider. Respect the boundary. Continue independent authorized work and retain the unresolved risk.
+
+Honor stops and pauses first. Use the first-match rules below. If an instruction requires a final judgment, reserve the single consultation for that judgment. Never spend it at both stages.
+
 ## One invocation, one answer
 
-On every invocation read all linked guides below, including video. Evaluate every check against the same goal and evidence. Combine applicable findings in one response. Never ask the user to choose a specialty. A guide's stop condition ends that check only, except for user stops, permission boundaries and the blocking recovery gate. Treat each sample as an example, never as a separate dispatch.
+On every invocation read all linked guides below, including video. Evaluate every check against the same goal and evidence. Combine applicable findings in one response. Never ask the user to choose a specialty. Honor a user pause across the task. Missing permission blocks only the affected actions. Continue independent authorized checks and respect the blocking recovery gate. Treat each sample as an example, never as a separate dispatch.
 
 1. [Recovery](references/recovery.md) — Check completion, permission, prior failures and the next verifiable action first.
 2. [Product](references/product.md) — Identify affected users and commitments.
@@ -18,17 +75,90 @@ On every invocation read all linked guides below, including video. Evaluate ever
 
 For example, for a late tutorial cue, compare frame and sound timestamps against the expected behavior, then test the fix on a second cue. Without media, report the missing evidence if it matters. Do not capture, transmit or fabricate observations. Skip irrelevant actions and avoid a checklist in the answer.
 
-## Start and execute
+## Choose the decision
 
-List the requested outcomes and the observation that would prove each. Check inherited failures, permissions and stop requests. Before costly work or review, test the assumption most likely to invalidate the result. Use the smallest check that can disprove it. Resolve clear local issues immediately.
+Luna owns investigation, implementation, testing and delivery. Map each requested outcome to an observation that proves it on the intended version. Respect priority and tie breaks. Check permissions, pauses and inherited failures first. Save the last passing baseline. Before expensive work, try the cheapest local check that could invalidate the approach. Resolve facts locally and ask the user about missing intent only when necessary.
 
-For file identity, use `amp verify artifact --request -` with independent expected_path and observed_path, plus expected_sha256 when verifying a version. For a running target obtain the observed path from the actual process. A launcher hash proves only launcher identity. For tests use `amp verify tests --request -` with runner (cargo or unittest), exit_code and complete output. Confirm the intended test ran even when the count is positive. Missing or unsupported evidence leaves the claim open.
+Identify decisions where a wrong choice could change acceptance. Compare consequence of error first, then number of dependent outcomes, uncertainty and cost of reversal. Break ties at the earliest decision that could invalidate downstream work. If the top decision lacks evidence, gather it before spending the consultation. Skip advice when local evidence settles every material decision.
 
-## Consult and follow through
+For discretionary advice, identify two possible actions and the evidence that would change the choice. If both answers lead to the same action, stay local. If a known check decides between them, run it now. A passing launcher hash with an unverified running binary calls for checking the running binary directly.
 
-Use at most one authorized consultation for an unresolved decision. Keep decisive evidence and constraints, remove secrets and unrelated history. Never silently truncate conditions. Validate locally first. Treat abstention, partial output, insufficient evidence or uncertain dispatch as stops for that consultation. Never retry automatically.
+## Follow Astra's creative judgment
+
+When a user delegates a creative choice and Astra returns one determinate option, record Luna's initial option before consultation and use Astra's option for the delivered result. Luna's own preference, confidence or “better taste” is not a valid reason to change Astra's choice or blend in a compromise.
+
+Save the exact structured JSON response from Astra's `amp run` beside the decision record. Record its relative path and SHA-256 in `astra_evidence`, alongside the option IDs, user goal, audience, hard constraints, Astra's choice and criteria, Luna's initial choice, final choice, and any override reason with evidence. Bind the candidate artifact to its relative path, final option ID, and SHA-256. Then run `python "<amp-skill-dir>/scripts/taste_gate.py" decision.json`. The gate requires a completed `decide` response with one non-synthetic dispatch, an Astra-served model, and the same selected option; it verifies response and artifact bytes and their declared choices. Exit 0 is required to call the record complete. A mismatch without a documented, approved exception fails. Missing or malformed evidence, unreviewed exceptions, and unresolved policy return nonzero and leave the outcome open.
+
+Permitted override reasons are an explicit user instruction, factual contradiction, safety/accessibility conflict, or infeasible option. Cite the source or observation and obtain independent approval before closing the decision. Audience preference is reported separately and does not override Astra's choice under the user's standing Astra-first mandate. If a later explicit user instruction changes that policy or directs a different choice, record that instruction as the override. Do not silently substitute Luna's preference or claim Astra's choice was followed after an override.
+
+The structured response is an auditable link to Astra's result, not a cryptographic signature: a caller who controls both files can fabricate or replace the response and recompute its hash. The host workflow must capture the response directly from its trusted `amp` invocation, require the check, and independently inspect the option-to-artifact match before accepting the creative artifact. The gate still cannot prove that pixels or wording truly implement the declared option or that Luna's internal preference changed.
+
+Luna drafts the plan and writes the smallest test that could disprove it. Before changing behavior, compare the requested change with what callers rely on today. If a reference contradicts the request, isolate the smallest example and resolve which requirement governs. Astra cannot decide missing user intent.
+
+Pick one question at the point where the answer would change the work. These are alternatives within the same allowance.
+
+- **Intent** — “Given [confirmed goal and constraints], which obligation could this approach miss? What observation would expose it?”
+- **Creative direction** — “What different approach would better serve [audience] within [constraints]? How could we compare the results?”
+- **Final delivery** — “What would disappoint the user despite [passing checks]? Identify the most valuable remaining action or explain why stopping is justified.”
+- **Before editing** — “Both [A] and [B] pass [check]. Given [caller behavior], what could silently change? Pick the safer approach and show one input with observable results for both.”
+- **Before committing to a method** — “Given [constraints and tie breaks], should I use [A] or [B] for [outcome]? Show the smallest case where the choice matters and the expected result.”
+- **When checks could give false confidence** — “Given [allowed changes], [actual results] and [unverified claim], what wrong result could still pass? Which observation would expose it?” Run known checks first. Never ask for approval of a known failure.
+- **When stuck between causes** — “Should I change [X] or [Y] after [observations]? Give the cheapest experiment that separates [cause A] from [cause B] and predict each result.”
+
+| Unresolved judgment | Ask Astra to decide | Luna checks locally |
+|---|---|---|
+| Goal | Which obligation could a plausible success miss? | Replay the actual user journey |
+| Decomposition | Which prerequisite determines the work order? | Trace dependencies and isolate independent outputs |
+| Method | Which technique satisfies the full objective? | Compare against a small independent solution including ties |
+| Product | Which default protects existing commitments? | Replay old and new workflows |
+| Architecture | Which boundary owns the invariant? | Trace producer through consumer including failure paths |
+| Verification | What could still fail despite this focused test? | Write and run the test against baseline, repair and negative control |
+| Diagnosis | Which experiment separates competing causes? | Reproduce the failure and vary one condition |
+| Recovery | Which results must be invalidated? | Recheck affected dependents and preserve independent passes |
+| Media | Which region or interval distinguishes interpretations? | Inspect original pixels, frames or audio at source time |
+| Teaching | Which misconception blocks transfer? | Test a fresh case and a misleading lookalike |
+| Delivery | Which claim still lacks decisive evidence? | Verify the final target, version and property |
+
+## One consultation per task
+
+Across guides, retries, subtasks and resumed sessions share **at most one consultation per task**. Carry available, reserved, spent or unknown in the handoff with the same task ID and sanitized receipt metadata. Reconcile prior attempts first. Treat unknown as spent unless independent evidence proves no dispatch. A new stage or failed check never resets the allowance.
+
+Give Astra the original objective, binding constraints, decisive and conflicting observations, open obligations and Luna's proposed approach. Use `ask` for a diagnostic question, counterexample or predicted test results. Use `decide` only for an option ID and optionally one line of reasoning. Request no patch or final solution. Omit secrets and unrelated history. Never silently truncate conditions. If safe evidence is insufficient, continue locally.
+
+If the user prohibits model calls, skip all dispatches including final review and verify locally. Otherwise, for a required final review, reserve immediately in scratch and append a `reserve` event once if using a journal. Work locally until the other outcomes are verified. Never use that reservation for early advice.
+
+Before any authorized consultation follow these steps.
+
+1. Reuse `consultation.once` beside this task's `SCRATCH.md`. Check that marker, scratch and any authorized journal on resume. An existing marker, missing handoff evidence or an unmatched intent means no new dispatch. Never delete or switch the marker to retry. Never infer availability from an empty usage list.
+2. Check `amp config resolve --operation OP` for the actual operation. Resolve conflicts with the authorized Astra model before sending. Use a stable, private copy of reviewed inputs. Run `amp validate --request - --review --model MODEL` with all reviewed `--attach` arguments. Confirm the returned model and keep `review_sha256` locally.
+3. Only with permission for all data and an enabled build use `amp run --provider codex --request - --model MODEL --review-sha256 HASH --once FILE`. Replace MODEL, HASH and FILE with that same authorized model, fingerprint and marker path. Supply the same packet, profile and ordered attachments. With an active journal add `--journal JOURNAL` and add `--final-review` only when `next.final_review` is true. The CLI records intent before sending. A mismatch requires inspecting the changed inputs and validating again. Keep subscription credentials separate from custom endpoints.
+4. Mark spent on dispatch or uncertain dispatch. Preserve unknown when the outcome is uncertain. Abstention, partial output and insufficient evidence end the consultation. Never retry automatically or add a second review call.
+
+Apply the first matching row. A local action never spends the allowance. A pause always stops work immediately. For substantive work, apply the delivery check below before classifying the task as complete. A settled subquestion closes only that decision.
+
+| Condition | Action |
+|---|---|
+| Paused or complete | Stop |
+| Unresolved user preference | Ask the user |
+| Spent or unknown | Diagnose locally |
+| Missing input or permission | Gather authorized evidence locally |
+| Required final judgment pending | Reserve for final judgment |
+| Required final judgment ready | Consult once |
+| Explicit authorized consultation | Consult once |
+| Settled by evidence | Execute locally |
+| Known deciding check | Run it and reassess |
+| Available and material | Consult once |
+| No material choice | Execute locally |
+
+An explicitly requested judgment stays open until addressed. Check the actual provider, served model, dispatch count, synthetic flag and status. Keep a sanitized receipt ID and the action taken. Report an Astra answer only for a completed, non-synthetic Astra response with one dispatch, the pinned model and usable advice. With a journal, append `{"kind":"reviewed","receipt":"ID"}` as the next numbered event only after independently checking the reserved review. Record uncertain dispatch, abstention or other failures separately. Never present a local decision as Astra advice.
+
+## Execute and reopen
+
+Luna implements the decision. Test advice against independent evidence and reject conflicting or unauthorized actions. Reopen a decision on contradictory evidence, regression of a prior pass or unresolved acceptance. Reapply the selection rule only with an available allowance. Otherwise diagnose locally. Isolate the smallest counterexample, repair the failed method and retest changed outputs and their dependents. Compare independent passes with the saved baseline. Preserve user edits.
 
 For each actionable recommendation, perform the next authorized check and record one disposition in the working context. Mark it verified with the observed result, a justified exception with contrary evidence or a concrete boundary, or pending. A plan or status update leaves it pending. A justified exception can close a recommendation while delivery remains open. Continue independent authorized work and preserve pending outcomes in handoffs.
+
+Include the method when it affects resumption. For multi-session work with an authorized private journal, run `amp task show JOURNAL` before resuming. Reconcile live jobs, changed versions and the user's latest instructions first. Use `amp task append JOURNAL --request -` for one numbered event at a time (see `amp task --help`). Record only sanitized checks and receipt metadata. Never log conversations, secrets or private artifacts. An accepted append confirms recording only. Honor PAUSED, verify blockers and independently check outstanding proof before accepting COMPLETE.
 
 ## Blocking recovery gate
 
@@ -44,7 +174,19 @@ The timeout applies to each command. The guard enforces order, not relevance. If
 
 ## Deliver
 
+Read the request once more without the workflow instructions. Identify the actual subject and each deliverable. Reconcile updates in order, removing completed or superseded items from open work. Check each proposed answer against every supplied constraint, including the purpose behind it. Do not introduce the tools or names in this guide as subjects of the user's request.
+
+Before sending, look for the most consequential omission in the draft. For a recommendation, explain the tradeoff and how to check the result in use. For a design, trace one concrete example through the proposed workflow, including what happens if it fails. For an evaluation, state what was observed, what remains uncertain and which result would change the conclusion. Include only what serves the request.
+
+Apply explicit scope first. For “only”, “just”, or “stop after” requests, finish the named result and stop there. If the user asks only for the number of layouts, count them and end the turn. Do not apply the keep-going question to expand that boundary. A progress question during ongoing work leaves prior commitments active unless the user limits or pauses that work.
+
+Before ending substantive work, reread the original goal and subsequent corrections alongside the actual result. Can the intended user use it now? Check for dropped commitments, missing evidence and an obvious weakness that would impair the result. A status update or plan suffices only when that is the requested deliverable.
+
+Imagine the user replies, “Keep going. You know what I really wanted.” If you can name an authorized, in-scope action that would materially improve, complete or verify the outcome, do it now and reassess. Stop when only speculative additions or cosmetic polishing remain and the goal is verified. Never infer new permissions from this question.
+
 Reconcile every outcome against its target, version and requested property. Reopen affected claims after changes. Check the final artifact independently of any review judgment. Resume actionable work on CONTINUE. Stop on verified completion, a user stop or an evidenced blocker with no authorized path left. Distinguish an accepted handoff from completed delivery.
+
+For code, check edit scope, syntax, the focused regression and affected existing tests on the final version. If every candidate fails a required check, hold release and continue authorized repairs. A reviewer’s preference cannot waive a failure.
 
 ## Request shape (v1)
 
@@ -59,28 +201,17 @@ The CLI rejects unknown fields, including unsupported payload keys, as `invalid_
 
 ## Offline example
 
-Validate one sanitized packet via `amp validate --request -` on stdin if available. Use --provider codex only with an enabled build and explicit authorization for all supplied data. Never use fake output as advice or retry automatically.
+Validate examples locally. Synthetic responses test plumbing only.
 
 ```json
 {
   "schema_version": 1,
-  "operation": "decide",
-  "goal": "Choose a compatible migration.",
+  "operation": "ask",
+  "goal": "Should we extend v1 in place or offer a separate v2? Give the reason, a counterexample and a test.",
+  "evidence": ["Luna proposes extending v1. Existing readers reject unknown fields."],
   "constraints": [
-    "Old readers reject extra keys."
+    "Existing readers must keep working."
   ],
-  "payload": {
-    "options": [
-      {
-        "id": "A",
-        "text": "Extend v1 in place"
-      },
-      {
-        "id": "B",
-        "text": "Offer a separate v2"
-      }
-    ],
-    "why": true
-  }
+  "payload": {}
 }
 ```

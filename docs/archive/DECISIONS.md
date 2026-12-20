@@ -1,6 +1,6 @@
 # Decisions
 
-Provisional decisions from the [pilot](research/2026-12-19-initial-pilot/FINDINGS.md)
+Provisional decisions from the [pilot](../research/2026-12-19-initial-pilot/FINDINGS.md)
 
 - Keep low effort. Medium increased reported generation on three matched tasks without changing either decision.
 - Offer targeted edits. Three edits used 82 output tokens against 218 for rewrites. Full prompts can retain extra implementation detail.

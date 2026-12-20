@@ -1,0 +1,64 @@
+"""Install, upgrade and restore outside the real home."""
+import json
+from pathlib import Path
+import os
+import subprocess
+import sys
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+exe = "amp.exe" if os.name == "nt" else "amp"
+binary = Path(os.environ.get("AMP_BIN") or root / "target/debug" / exe).resolve()
+with tempfile.TemporaryDirectory() as temp:
+    home = Path(temp).resolve()
+    cmd = [sys.executable, str(root / "tools/install.py"), "--home", str(home)]
+    fresh = cmd + ["--binary", str(binary)]
+    subprocess.run(fresh, check=True)
+    skill = home / ".agents/skills/amp"
+    installed = home / ".cargo/bin" / exe
+    assert installed.read_bytes() == binary.read_bytes()
+    assert list((home / ".agents").rglob("SKILL.md")) == [skill / "SKILL.md"]
+    workspace = [sys.executable, str(skill / "scripts/workspace.py")]
+    env = dict(os.environ, HOME=str(home), USERPROFILE=str(home))
+
+    def notes(project, task):
+        output = subprocess.check_output(workspace + [task], cwd=project, env=env, text=True)
+        memory, scratch = map(Path, output.splitlines())
+        assert memory.is_relative_to(home / ".codex/project-notes")
+        assert scratch == memory.parent / "tasks" / task / "SCRATCH.md"
+        return memory, scratch
+
+    memory, scratch = notes(home, "first")
+    assert memory.name == "MEMORY.md" and "Objective" in scratch.read_text()
+    memory.write_text("verified lesson")
+    scratch.write_text("next check")
+    assert notes(home, "first") == (memory, scratch)
+    assert notes(home, "second")[0] == memory
+    assert notes(skill, "first")[0] != memory
+    assert memory.read_text() == "verified lesson" and scratch.read_text() == "next check"
+    assert {p.name for p in (home / ".codex").rglob("*") if p.is_file()} == {
+        "MEMORY.md", "SCRATCH.md"
+    }
+    assert subprocess.run(workspace + ["../escape"], env=env, capture_output=True).returncode
+    assert subprocess.run(fresh, capture_output=True).returncode != 0
+    (skill / "local-marker").write_text("old", encoding="utf8")
+    previous = set((home / ".amp-backups").iterdir())
+    subprocess.run(fresh + ["--upgrade"], check=True)
+    backup, = set((home / ".amp-backups").iterdir()) - previous
+    assert not (skill / "local-marker").exists()
+    subprocess.run(cmd + ["--restore", str(backup)], check=True)
+    assert (skill / "local-marker").read_text() == "old"
+    assert installed.read_bytes() == binary.read_bytes()
+    help_text = subprocess.check_output([installed, "task", "--help"], cwd=home, text=True)
+    example = [line for line in help_text.splitlines() if line.startswith("{")]
+    assert len(example) == 7
+    for seq, line in enumerate(example, 1):
+        subprocess.run([installed, "task", "append", "example.jsonl", "--request", "-"],
+                       cwd=home, input=line.encode(), check=True, stdout=subprocess.DEVNULL)
+        if seq in (5, 7):
+            state = json.loads(subprocess.check_output([installed, "task", "show", "example.jsonl"], cwd=home))
+            assert state["consultation"]["allowance"] == "reserved"
+            assert state["advice"]["check"]["status"] == ("pending" if seq == 5 else "verified")
+            assert state["next"] == (dict(outcome="export", check="file.opens=yes", version=2)
+                                     if seq == 5 else dict(final_review=True))
+    print("Isolated installation, overwrite refusal, upgrade and restore passed.")

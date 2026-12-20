@@ -4,7 +4,7 @@
 
 We are collecting ten fresh, independently checkable cases. Can a single hint improve on a retry with local checks? English and Chinese reports are equally welcome.
 
-[Six experiment briefs and a worked example](docs/EXPERIMENTS.md) · [Community expectations](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
+[Six experiment briefs and a worked example](docs/research/EXPERIMENTS.md) · [Community expectations](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
 
 ## 只需一个案例 · Bring one case
 

@@ -4,3 +4,18 @@
 !.env.example
 __pycache__/
 *.pyc
+# Research run artifacts (keep findings/README documents in Git)
+/docs/research/**
+!/docs/research/**/
+!/docs/research/**/README.md
+!/docs/research/**/FINDINGS.md
+!/docs/research/**/LIMITATIONS.md
+!/docs/research/**/METHODOLOGY.md
+!/docs/research/**/RECOMMENDATIONS.md
+/experiments/rustfall/**
+!/experiments/rustfall/**/
+!/experiments/rustfall/**/README.md
+!/experiments/rustfall/**/FINDINGS.md
+/experiments/rustfall/*
+!/experiments/rustfall/*/
+/vendor/*
