@@ -14,7 +14,9 @@ Build the current CLI first. The reviewed Codex path requires an explicit suppor
 
 ```powershell
 cargo build --offline --locked
-python docs/research/2026-12-20-taste-transfer-study/experiment_runner.py --split development --run-id bible-dev-001 --seed 20261220
+python docs/research/2026-12-20-taste-transfer-study/experiment_runner.py --phase baseline --split development --run-id bible-dev-001 --seed 20261220
+# Review the cluster-level cards and save bible-dev-001/principle-cards.json under the run directory.
+python docs/research/2026-12-20-taste-transfer-study/experiment_runner.py --phase interventions --split development --run-id bible-dev-001 --seed 20261220
 ```
 
 The runner uses `gpt-6.3-astra` and `gpt-6-luna` at medium effort with the same context, answer, and prompt limits. It writes to `docs/research/2026-12-20-taste-transfer-study/runs/<run-id>/` and refuses to overwrite an existing run. Each request is validated immediately before its single dispatch. No retries occur. An uncertain or lost dispatch leaves its marker in place and the run stops for reconciliation.
