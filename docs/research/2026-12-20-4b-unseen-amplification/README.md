@@ -77,6 +77,43 @@ The 20 familiar controls are too few for a firm comparison. Astra hints were +10
 
 The 80 Astra hint calls used 24,525 input-plus-output tokens and 189.3 seconds of reported model time. Their net gain was nine accepted tasks across all groups, or about **2,725 Astra tokens and 21.0 Astra seconds per additional accepted task**. Direct Astra used 21,493 tokens and 161.7 seconds for 44 more accepted tasks than direct Gemma. Subscription receipts did not provide a billable dollar amount.
 
+## Conditional recovery follow-up
+
+After the first trial, the harness allowed retries **only on first-pass failures**. Each retry received the same generic “verifier rejected” feedback without the expected answer. The local arm received up to three Gemma retries. The assisted arm received up to three Astra hint→Gemma retries. The hidden exact grader checked every output; each arm stopped on its first accepted answer. This reuses the frozen V2 cases and measures recovery policy, not a new holdout.
+
+| After up to three retries | Passes | Score | Recovered among 45 initial failures |
+|---|---:|---:|---:|
+| First-pass Gemma baseline | 35/80 | 43.8% | — |
+| Gemma-only retries | 46/80 | 57.5% | 11/45 (24.4%) |
+| Astra hint + Gemma retries | 53/80 | 66.3% | 18/45 (40.0%) |
+
+On the 60 unfamiliar cases, Gemma-only retries reached 36/60 (60.0%) and Astra-assisted retries reached 41/60 (68.3%), from 28/60 (46.7%) initially. The assisted path recovered 13 of 32 unfamiliar failures (40.6%); local-only retries recovered 8/32 (25.0%). On the 20 controls, the final scores were 12/20 assisted and 10/20 local, from 7/20 initially.
+
+The three local retries recovered 10 cases on attempt 1, one on attempt 2, and none on attempt 3. The Astra-assisted retries recovered 8, then 5, then 5. Across all 80 tasks, Astra-assisted final accuracy beat the first-pass baseline by 22.5 points (paired 95% bootstrap interval +13.75 to +32.5). Local retries gained 13.75 points (interval +6.25 to +21.25). The assisted arm beat local retries by 8.75 points, but its paired interval ranged from 0 to +18.75 (11 wins, 4 losses, 65 ties), so this run does not establish a clear head-to-head winner between the two three-retry policies.
+
+After the final evidence review, failure-only paired outcomes were stratified by whether the assisted route had an interrupted or uncertain request. Among 34 failures with all assisted requests completed, there were 10 assisted-only recoveries, no local-only recoveries, six recoveries in both arms, and 18 in neither. Among 11 failures with an assisted execution anomaly, there was one assisted-only recovery, four local-only recoveries, one recovery in both, and five in neither. This post-run diagnostic suggests interruptions obscured some assisted gains; the subgroup sizes are small and were not a precommitted hypothesis test.
+
+| Unfamiliar category | Baseline | Gemma retries | Astra-assisted retries |
+|---|---:|---:|---:|
+| Invented specs | 6/10 | 6/10 | 9/10 |
+| Root cause | 8/10 | 10/10 | 10/10 |
+| Unfamiliar documents | 3/10 | 3/10 | 8/10 |
+| Planning | 2/10 | 7/10 | 4/10 |
+| Novel rule transfer | 0/10 | 0/10 | 0/10 |
+| Design judgment | 9/10 | 10/10 | 10/10 |
+
+Neither retry policy recovered any of the ten novel-rule transfer tasks. Astra hints helped most on unfamiliar document synthesis, while Gemma-only retry helped more on planning. The task category matters more than the aggregate suggests.
+
+The experiment performed 114 local-only retry calls, 114 Astra hint attempts, and 113 assisted Gemma answer calls. Twenty-two assisted Gemma calls ended `incomplete/interrupted` and count as failed trials. One Astra response became uncertain after a Windows text-decoding error; its existing once marker prevented a retry, so it also counts as a failed trial. The hint audit found zero answer leaks. The 114 hint attempts used 40,950 tokens and 272.2 seconds of reported Astra time, or about **2,275 Astra tokens and 15.1 seconds per recovered task** (18 extra passes over baseline). The three local retries used 39,574 tokens for 11 recoveries. The incomplete run caused by the default-feature binary is preserved separately and is excluded from scoring.
+
+The retry records and verifier decisions are in `runs/recovery-3-retries.jsonl`; the analysis, including execution-anomaly strata, is in `runs/recovery-3-summary.json`. Reproduce the conditional run with the feature-enabled binary after the frozen-suite check:
+
+```powershell
+python retry_harness.py check
+python retry_harness.py run --amp-path C:\Users\stanc\github\baby-astra\target\amp-dose-response\debug\amp.exe
+python retry_harness.py score
+```
+
 ## Interpretation and limits
 
 This directly tests Astra on fresh, synthetic, task-specific rules and hidden answers, and includes Astra itself as the frontier arm. It shows the frontier advantage the previous template-heavy suite could not measure. The result is narrow to Gemma 4 E4B at the recorded quantization/runtime and these six task families. The families still use finite prompt/output formats, and the familiar controls are small. The experiment supports a modest average boost from one carefully bounded Astra hint, with a large remaining gap on the novel-rule slice. It does not establish a general improvement for every kind of unseen work.

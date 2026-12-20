@@ -296,31 +296,38 @@ def amp_packet(task: dict, mode: str, previous: str | None = None, hint: str | N
     return {"schema_version": 1, "operation": "ask", "goal": goal, "payload": {}}
 
 
-def invoke(packet: dict, provider: str, model: str, case_id: str, mode: str) -> dict:
+def invoke(packet: dict, provider: str, model: str, case_id: str, mode: str,
+           once_namespace: str = "2026-12-20-4b-unseen-v2") -> dict:
     command = [AMP_EXE, "run", "--provider", provider, "--request", "-", "--model", model,
                "--context", "8192", "--answer", "512", "--json"]
     if provider == "codex":
         from os import environ
-        note_root = Path(environ["USERPROFILE"]) / ".codex/project-notes/053b3cf97581d0ac8671/tasks/2026-12-20-4b-unseen-v2/once"
+        note_root = (Path(environ["USERPROFILE"]) / ".codex/project-notes/053b3cf97581d0ac8671"
+                     / "tasks" / once_namespace / "once")
         note_root.mkdir(parents=True, exist_ok=True)
         marker_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", f"{case_id}-{mode}")
         marker = note_root / f"{marker_name}.once"
         validation = subprocess.run([AMP_EXE, "validate", "--request", "-", "--review", "--model", model,
                                      "--context", "8192", "--answer", "512"],
-                                    input=canonical(packet), text=True, capture_output=True, timeout=30)
+                                    input=canonical(packet), text=True, encoding="utf-8", errors="replace",
+                                    capture_output=True, timeout=30)
         reviewed = json.loads(validation.stdout)
         if validation.returncode or not reviewed.get("valid") or reviewed.get("model") != model:
             return {"exit_code": validation.returncode, "result": {"status": "validation_failed", "detail": reviewed}}
+        if marker.exists():
+            return {"exit_code": 4, "result": {"status": "once_marker_preexisting_uncertain",
+                    "code": "once_marker_exists", "receipt": {"dispatch_count": None, "outcome": "uncertain"}}}
         command.extend(["--review-sha256", reviewed["review_sha256"], "--once", str(marker)])
     start = time.monotonic()
     try:
-        proc = subprocess.run(command, input=canonical(packet), text=True, capture_output=True, timeout=150)
+        proc = subprocess.run(command, input=canonical(packet), text=True, encoding="utf-8", errors="replace",
+                              capture_output=True, timeout=150)
     except subprocess.TimeoutExpired as exc:
         return {"exit_code": 124, "elapsed_seconds": round(time.monotonic() - start, 3),
                 "result": {"status": "timeout_dispatch_uncertain", "stdout": exc.stdout, "stderr": exc.stderr}}
     elapsed = time.monotonic() - start
     try:
-        body = json.loads(proc.stdout)
+        body = json.loads(proc.stdout or "")
     except json.JSONDecodeError:
         body = {"status": "invalid_cli_json", "stdout": proc.stdout, "stderr": proc.stderr}
     result = {"exit_code": proc.returncode, "elapsed_seconds": round(elapsed, 3), "result": body}
