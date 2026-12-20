@@ -10,6 +10,8 @@ Check stop requests, permissions and the original acceptance criteria first. If 
 
 ## Resume safely
 
+Reconstruct the active goal from the request and subsequent changes. Recheck the last result and resume the first unmet outcome. A successful preflight or accepted handoff closes only that step. On a user pause, stop immediately and identify outstanding work in the handoff without running further checks.
+
 Example handoff for an optional journal. Use the same task ID and check `consultation.once` beside scratch. Run `amp task show JOURNAL`. If the allowance is reserved, a replacement export is at version 2 and advice to reopen it is pending, reopen the replacement locally. Append `act` for the advice ID then `observe` for the actual version 2 result. Check `next` again. Only a ready final review can spend the reservation. Run `amp task --help` for all numbered examples.
 
 A changed or contradicted fact needs a fresh rejection or block if it still applies. If `next.verify_review` reappears after changes, recheck the same advice locally before confirming it. A missing result after intent means diagnose locally.

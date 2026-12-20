@@ -2,7 +2,9 @@
 
 Consult when a disputed default risks an existing commitment. Skip advice when a documented promise already decides it.
 
-Draft a recommendation before asking for review. Identify the affected user, their current workflow, the proposed change and the cost of getting it wrong. If usage evidence or a documented promise decides the issue, cite it and stop.
+Draft a recommendation before asking for review. Identify the affected user, their current workflow, the proposed change and the cost of getting it wrong. If usage evidence or a documented promise decides the issue, cite it and continue the larger task.
+
+Match proof to purpose. A visible schedule entry answers a visibility question. For scheduled writing, trace the timer through saving and reopening the draft. A stage transition can prove navigation. For a scored gameplay showcase, inspect actual hits, score feedback and whether viewers can follow the action.
 
 Keep the disputed default, opt-in behavior and rollback path in the packet. Preserve the strongest rejected alternative when omitting it would change the decision. Ask for the most consequential correction or PASS. Skip full rewrites and requests for general approval.
 
