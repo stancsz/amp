@@ -1,0 +1,10 @@
+{
+  "unittest": [
+    "test_read (test_export.Reader.test_read) ... ok\ntest_remote (test_export.Reader.test_remote) ... skipped 'offline'\n\n----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK (skipped=1)\n",
+    "test_read (test_export.Reader.test_read)"
+  ],
+  "cargo": [
+    "\nrunning 1 test\ntest verification::tests::checks::cargo_suites ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s\n\n",
+    "verification::tests::checks::cargo_suites"
+  ]
+}

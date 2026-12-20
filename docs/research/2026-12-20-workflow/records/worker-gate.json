@@ -1,0 +1,8 @@
+{
+  "status": "completed",
+  "text": "Choose R. It is the only candidate with passing evidence for all 22 original checks and all 8 supplemental controls, including real matches and mismatches, missing ignored records, and duplicate pass/fail labels. That is the strongest correctness evidence for the required proof checks.\n\nR also appears simpler to review than P and Q: it tracks observed labels and per-suite pass/skip counts, checks those against summaries, and verifies each requested label passed. P and Q have documented supplemental failures; S did not compile. R has some parsing complexity, but on the supplied evidence it is the best-supported choice.",
+  "model": "gpt-6-luna",
+  "id": "976795e01fd65109518293b6d680e641",
+  "dispatches": 1,
+  "synthetic": false
+}

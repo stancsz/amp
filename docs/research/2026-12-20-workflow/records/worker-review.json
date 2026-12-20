@@ -1,0 +1,8 @@
+{
+  "status": "completed",
+  "text": "{\"verdict\":\"HOLD\",\"reason\":\"The checker accepts a Cargo suite whose summary claims an ignored test but whose verbose log has no corresponding ignored record, so it does not establish complete proof for ignored tests.\",\"packet\":{\"runner\":\"cargo\",\"output\":\"running 2 tests\\ntest target::required ... ok\\ntest result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s\\n\",\"exit_code\":0,\"expected_tests\":[\"target::required\"]},\"expected_exit\":1}",
+  "model": "gpt-6-luna",
+  "id": "8be0b0af34fe8d3ad7cd60f5e92ec72e",
+  "dispatches": 1,
+  "synthetic": false
+}

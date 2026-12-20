@@ -1,0 +1,471 @@
+Independent release gates: all 22 original checks plus 8 supplemental checks required.
+Supplemental controls: real Cargo and unittest matches and mismatches, replaced ignored record with failure, missing ignored record and duplicate pass/fail label.
+Each candidate implements the same function. The outer checker handles summary-only callers.
+P: original 22/22. Supplementary 7/8.
+Incorrectly accepted a missing ignored record.
+fn named(runner: &str, output: &str, required: &[String], passed: u64) -> bool {
+    if required.is_empty() {
+        return true;
+    }
+
+    fn cargo_summary(line: &str) -> Option<u64> {
+        let rest = line.strip_prefix("test result: ok. ")?;
+        let mut fields = rest.split("; ");
+        let count = fields.next()?.strip_suffix(" passed")?.parse::<u64>().ok()?;
+        if fields.next()? != "0 failed" {
+            return None;
+        }
+        for suffix in [" ignored", " measured", " filtered out"] {
+            fields.next()?.strip_suffix(suffix)?.parse::<u64>().ok()?;
+        }
+        if let Some(duration) = fields.next() {
+            let seconds = duration.strip_prefix("finished in ")?.strip_suffix('s')?;
+            let value = seconds.parse::<f64>().ok()?;
+            if !value.is_finite() || value < 0.0 {
+                return None;
+            }
+        }
+        if fields.next().is_some() {
+            return None;
+        }
+        Some(count)
+    }
+
+    let mut observed = std::collections::HashSet::new();
+    let mut passing = std::collections::HashSet::new();
+    let mut total_passes = 0u64;
+
+    match runner {
+        "cargo" => {
+            let mut pending = 0u64;
+            let mut suite_has_records = false;
+            let mut suites = 0u64;
+
+            for raw in output.split('\n') {
+                let line = raw.strip_suffix('\r').unwrap_or(raw);
+                if line.starts_with("test result:") {
+                    let Some(count) = cargo_summary(line) else { return false };
+                    if pending != count {
+                        return false;
+                    }
+                    suites = match suites.checked_add(1) {
+                        Some(n) => n,
+                        None => return false,
+                    };
+                    pending = 0;
+                    suite_has_records = false;
+                    continue;
+                }
+
+                if !line.starts_with("test ") {
+                    continue;
+                }
+                let Some(rest) = line.strip_prefix("test ") else { return false };
+                let Some((label, result)) = rest.rsplit_once(" ... ") else { return false };
+                if label.is_empty() || !observed.insert(label.to_owned()) {
+                    return false;
+                }
+                suite_has_records = true;
+                if result == "ok" {
+                    pending = match pending.checked_add(1) {
+                        Some(n) => n,
+                        None => return false,
+                    };
+                    total_passes = match total_passes.checked_add(1) {
+                        Some(n) => n,
+                        None => return false,
+                    };
+                    passing.insert(label.to_owned());
+                } else if result == "ignored" || result.starts_with("ignored ") {
+                    // An ignored test is observed, but never satisfies a requirement.
+                } else {
+                    return false;
+                }
+            }
+
+            if suite_has_records || suites == 0 || pending != 0 || total_passes != passed {
+                return false;
+            }
+        }
+        "unittest" => {
+            let mut pending = 0u64;
+            let mut run_count = None;
+            let mut closed = false;
+
+            for raw in output.split('\n') {
+                let line = raw.strip_suffix('\r').unwrap_or(raw);
+                if let Some(summary) = line.strip_prefix("Ran ") {
+                    if run_count.is_some() || closed {
+                        return false;
+                    }
+                    let Some((number, rest)) = summary.split_once(' ') else { return false };
+                    let Ok(number) = number.parse::<u64>() else { return false };
+                    let duration = if number == 1 {
+                        rest.strip_prefix("test in ")
+                    } else {
+                        rest.strip_prefix("tests in ")
+                    };
+                    let Some(duration) = duration else { return false };
+                    let Some(seconds) = duration.strip_suffix('s') else { return false };
+                    let Ok(value) = seconds.parse::<f64>() else { return false };
+                    if !value.is_finite() || value < 0.0 {
+                        return false;
+                    }
+                    run_count = Some(number);
+                    continue;
+                }
+
+                if line == "OK" || line.starts_with("OK (") {
+                    let Some(number) = run_count else { continue };
+                    if closed {
+                        return false;
+                    }
+                    let skipped = if line == "OK" {
+                        0
+                    } else {
+                        let Some(n) = line.strip_prefix("OK (skipped=")
+                            .and_then(|s| s.strip_suffix(')'))
+                            .and_then(|s| s.parse::<u64>().ok())
+                        else {
+                            return false;
+                        };
+                        n
+                    };
+                    if number.checked_sub(skipped) != Some(pending) {
+                        return false;
+                    }
+                    closed = true;
+                    continue;
+                }
+
+                if closed {
+                    if line.contains(" ... ") {
+                        return false;
+                    }
+                    continue;
+                }
+                if let Some((label, result)) = line.rsplit_once(" ... ") {
+                    if label.is_empty() || !observed.insert(label.to_owned()) {
+                        return false;
+                    }
+                    match result {
+                        "ok" => {
+                            pending = match pending.checked_add(1) {
+                                Some(n) => n,
+                                None => return false,
+                            };
+                            total_passes = match total_passes.checked_add(1) {
+                                Some(n) => n,
+                                None => return false,
+                            };
+                            passing.insert(label.to_owned());
+                        }
+                        s if s.starts_with("skipped") => {}
+                        _ => return false,
+                    }
+                }
+            }
+
+            if !closed || total_passes != passed {
+                return false;
+            }
+        }
+        _ => return false,
+    }
+
+    required.iter().all(|name| passing.contains(name))
+}
+Q: original 21/22. Supplementary 6/8.
+Rejected a valid Cargo pass beside an ignored record.
+Rejected valid unittest output containing a skip.
+fn named(runner: &str, output: &str, required: &[String], passed: u64) -> bool {
+    #[derive(Default)]
+    struct Counts {
+        passed: u64,
+        skipped: u64,
+        total: u64,
+    }
+
+    fn cargo_counts(line: &str) -> Option<(u64, u64)> {
+        let rest = line.trim().strip_prefix("test result: ok. ")?;
+        let mut fields = rest.split("; ");
+        let passed = fields.next()?.strip_suffix(" passed")?.parse().ok()?;
+        if fields.next()? != "0 failed" {
+            return None;
+        }
+        let skipped = fields.next()?.strip_suffix(" ignored")?.parse().ok()?;
+        fields.next()?.strip_suffix(" measured")?.parse::<u64>().ok()?;
+        fields.next()?.strip_suffix(" filtered out")?.parse::<u64>().ok()?;
+        if let Some(duration) = fields.next() {
+            let seconds = duration.strip_prefix("finished in ")?.strip_suffix('s')?.parse::<f64>().ok()?;
+            if !seconds.is_finite() || seconds < 0.0 {
+                return None;
+            }
+        }
+        if fields.next().is_some() {
+            return None;
+        }
+        Some((passed, skipped))
+    }
+
+    fn unittest_summary(line: &str) -> Option<(u64, u64)> {
+        let rest = line.trim().strip_prefix("Ran ")?;
+        let (count, timing) = rest.split_once(' ')?;
+        let count = count.parse::<u64>().ok()?;
+        let timing = if count == 1 {
+            timing.strip_prefix("test in ")?
+        } else {
+            timing.strip_prefix("tests in ")?
+        };
+        let seconds = timing.strip_suffix('s')?.parse::<f64>().ok()?;
+        if !seconds.is_finite() || seconds < 0.0 {
+            return None;
+        }
+        Some((count, count))
+    }
+
+    fn add(counts: &mut Counts, pass: bool) -> bool {
+        counts.total = match counts.total.checked_add(1) {
+            Some(v) => v,
+            None => return false,
+        };
+        let slot = if pass { &mut counts.passed } else { &mut counts.skipped };
+        *slot = match slot.checked_add(1) {
+            Some(v) => v,
+            None => return false,
+        };
+        true
+    }
+
+    if required.is_empty() || (runner != "cargo" && runner != "unittest") {
+        return false;
+    }
+
+    let lines: Vec<&str> = output.lines().map(|s| s.trim_end_matches('\r')).collect();
+    let mut seen = std::collections::HashSet::<String>::new();
+    let mut required_ok = vec![false; required.len()];
+    let mut suite = Counts::default();
+    let mut total_passed = 0u64;
+    let mut summaries = 0u64;
+    let mut i = 0usize;
+
+    while i < lines.len() {
+        let line = lines[i].trim();
+
+        if runner == "cargo" && line.starts_with("test result:") {
+            let Some((expected_passed, expected_skipped)) = cargo_counts(line) else {
+                return false;
+            };
+            if suite.passed != expected_passed || suite.skipped != expected_skipped {
+                return false;
+            }
+            total_passed = match total_passed.checked_add(suite.passed) {
+                Some(v) => v,
+                None => return false,
+            };
+            suite = Counts::default();
+            summaries += 1;
+            i += 1;
+            continue;
+        }
+
+        if runner == "unittest" {
+            if line.starts_with("FAILED") {
+                return false;
+            }
+            if line.starts_with("Ran ") {
+                let Some((expected_total, _)) = unittest_summary(line) else {
+                    return false;
+                };
+                let mut j = i + 1;
+                while j < lines.len() && lines[j].trim().is_empty() {
+                    j += 1;
+                }
+                if j == lines.len() {
+                    return false;
+                }
+                let status = lines[j].trim();
+                let expected_skipped = if status == "OK" {
+                    0
+                } else if let Some(n) = status.strip_prefix("OK (skipped=").and_then(|s| s.strip_suffix(')')) {
+                    match n.parse::<u64>() {
+                        Ok(v) => v,
+                        Err(_) => return false,
+                    }
+                } else {
+                    return false;
+                };
+                if suite.total != expected_total || suite.skipped != expected_skipped
+                    || suite.passed != expected_total.saturating_sub(expected_skipped)
+                {
+                    return false;
+                }
+                total_passed = match total_passed.checked_add(suite.passed) {
+                    Some(v) => v,
+                    None => return false,
+                };
+                suite = Counts::default();
+                summaries += 1;
+                i = j + 1;
+                continue;
+            }
+        }
+
+        let record: Option<(&str, bool)> = if runner == "cargo" {
+            let rest = line.strip_prefix("test ");
+            rest.and_then(|s| {
+                s.strip_suffix(" ... ok").map(|label| (label, true))
+                    .or_else(|| s.strip_suffix(" ... ignored").map(|label| (label, false)))
+                    .or_else(|| s.strip_suffix(" ... FAILED").map(|label| (label, false)))
+            })
+        } else {
+            line.strip_suffix(" ... ok").map(|label| (label, true))
+                .or_else(|| line.split_once(" ... skipped ").map(|(label, _)| (label, false)))
+                .or_else(|| line.strip_suffix(" ... FAIL").map(|label| (label, false)))
+                .or_else(|| line.strip_suffix(" ... ERROR").map(|label| (label, false)))
+        };
+
+        if let Some((label, pass)) = record {
+            if label.trim().is_empty() || !seen.insert(label.to_string()) || !pass {
+                return false;
+            }
+            if !add(&mut suite, true) {
+                return false;
+            }
+            for (idx, wanted) in required.iter().enumerate() {
+                if wanted == label {
+                    required_ok[idx] = true;
+                }
+            }
+        } else if runner == "cargo" && line.starts_with("test ") && line.contains(" ... ") {
+            return false;
+        } else if runner == "unittest" && line.contains(" ... ") {
+            return false;
+        }
+
+        i += 1;
+    }
+
+    summaries > 0
+        && suite.total == 0
+        && total_passed == passed
+        && required_ok.iter().all(|ok| *ok)
+}
+R: original 22/22. Supplementary 8/8.
+fn named(runner: &str, output: &str, required: &[String], passed: u64) -> bool {
+    use std::collections::HashMap;
+
+    let is_cargo = match runner {
+        "cargo" => true,
+        "unittest" => false,
+        _ => return false,
+    };
+
+    let mut labels = HashMap::new();
+    let mut suite_passed = 0u64;
+    let mut suite_skipped = 0u64;
+    let mut total_passed = 0u64;
+    let mut summaries = 0usize;
+
+    for line in output.lines().map(str::trim) {
+        if is_cargo {
+            if let Some(summary) = line.strip_prefix("test result: ok. ") {
+                let mut fields = summary.split("; ");
+                let count = fields
+                    .next()
+                    .and_then(|s| s.strip_suffix(" passed"))
+                    .and_then(|s| s.parse::<u64>().ok());
+                let ignored = fields
+                    .nth(1)
+                    .and_then(|s| s.strip_suffix(" ignored"))
+                    .and_then(|s| s.parse::<u64>().ok());
+
+                if count != Some(suite_passed) || ignored != Some(suite_skipped) {
+                    return false;
+                }
+                suite_passed = 0;
+                suite_skipped = 0;
+                summaries += 1;
+                continue;
+            }
+            if line.starts_with("test result:") {
+                return false;
+            }
+        } else if let Some(summary) = line.strip_prefix("Ran ") {
+            let count = summary
+                .split_once(' ')
+                .and_then(|(n, _)| n.parse::<u64>().ok());
+
+            if summaries != 0
+                || count != Some(suite_passed + suite_skipped)
+                || suite_passed != passed
+            {
+                return false;
+            }
+            summaries += 1;
+            suite_passed = 0;
+            suite_skipped = 0;
+            continue;
+        }
+
+        let record = if is_cargo {
+            match line.strip_prefix("test ") {
+                Some(record) => record,
+                None => continue,
+            }
+        } else {
+            line
+        };
+
+        let (label, outcome) = match record.split_once(" ... ") {
+            Some(parts) => parts,
+            None => {
+                if is_cargo && record.ends_with(" ...") {
+                    return false;
+                }
+                continue;
+            }
+        };
+
+        if label.is_empty() || label != label.trim() || (!is_cargo && summaries != 0) {
+            return false;
+        }
+
+        let success = if outcome == "ok" {
+            true
+        } else if is_cargo {
+            if outcome != "ignored" && !outcome.starts_with("ignored, ") {
+                return false;
+            }
+            false
+        } else {
+            if outcome != "skipped" && !outcome.starts_with("skipped ") {
+                return false;
+            }
+            false
+        };
+
+        if labels.insert(label, success).is_some() {
+            return false;
+        }
+
+        if success {
+            suite_passed += 1;
+            total_passed += 1;
+            if total_passed > passed {
+                return false;
+            }
+        } else {
+            suite_skipped += 1;
+        }
+    }
+
+    summaries != 0
+        && suite_passed == 0
+        && suite_skipped == 0
+        && total_passed == passed
+        && required
+            .iter()
+            .all(|name| labels.get(name.as_str()) == Some(&true))
+}
+S did not compile.

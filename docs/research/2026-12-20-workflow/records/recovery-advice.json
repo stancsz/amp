@@ -1,0 +1,8 @@
+{
+  "status": "completed",
+  "text": "D fails because the unittest selection checker reads the line immediately after `Ran ...` as the status. The supplied log contains a blank line before `OK`, so the checker rejects valid output. CRLF is not the cause; trimming already handles it.\n\nChange the unittest summary branch to consume the next nonempty trimmed line as the status, matching the existing summary validator. Still reject a missing or malformed status, and preserve the current count and skip checks.\n\nRerun D, E, and K. D should now succeed, while E and K should continue rejecting duplicate and out-of-order Cargo records.",
+  "model": "gpt-6.3-astra",
+  "id": "019abc38cb38815e4c6a07a1144b0b2b",
+  "dispatches": 1,
+  "synthetic": false
+}

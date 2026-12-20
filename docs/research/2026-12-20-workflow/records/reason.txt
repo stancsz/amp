@@ -1,0 +1,1 @@
+"\nrunning 2 tests\ntest read ... ok\ntest remote ... ignored, offline\n\ntest result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"

@@ -1,0 +1,8 @@
+{
+  "status": "completed",
+  "text": "Decomposition: Parse exact Cargo and unittest pass labels, track duplicate or contradictory outcomes, and reconcile records with each suite’s summary while preserving summary-only callers.\n\nSelected method: Add a selection-only, line-ordered verification pass after the existing summary check; handle CRLF, skips, ignored tests, and multiple Cargo suites.\n\nDisproof: Use two Cargo suites where the total pass count matches the records but each suite’s pass count does not; the implementation must reject the log.",
+  "model": "gpt-6-luna",
+  "id": "8722e3e16bbb7edde81074e15781c8a9",
+  "dispatches": 1,
+  "synthetic": false
+}

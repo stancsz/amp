@@ -1,0 +1,8 @@
+{
+  "status": "completed",
+  "text": "Add a paired Cargo regression test that keeps the required label, passed count, and green summary identical while changing one unrelated record from ignored to FAILED.\n\nUse a valid baseline with one required passing test, one ignored test, and a summary reporting one passed, zero failed, and one ignored. Expect acceptance. Then change only the ignored record’s result to FAILED. Expect rejection despite the unchanged green summary.\n\nThis discriminates against the current patch: it classifies both ignored and failed records as non-passes, while Cargo reconciliation checks only the number of passes. Consequently, a contradictory failure under a distinct label can slip through without triggering duplicate detection or a count mismatch.\n\nRun this pair against the selection checker directly so the existing summary validation cannot obscure the defect.",
+  "model": "gpt-6.3-astra",
+  "id": "20ffabf0ee79ab9b358a0a02bfc2fb71",
+  "dispatches": 1,
+  "synthetic": false
+}

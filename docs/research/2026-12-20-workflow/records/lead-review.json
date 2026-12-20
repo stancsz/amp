@@ -1,0 +1,8 @@
+{
+  "status": "completed",
+  "text": "{\n  \"verdict\": \"HOLD\",\n  \"reason\": \"The patch silently ignores Cargo FAILED records, allowing a requested label with contradictory pass and failure results to verify when the pass count matches the summary.\",\n  \"packet\": {\n    \"runner\": \"cargo\",\n    \"output\": \"running 2 tests\\ntest auth::reject_invalid_token ... FAILED\\ntest auth::reject_invalid_token ... ok\\n\\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\\n\",\n    \"exit_code\": 0,\n    \"expected_tests\": [\n      \"auth::reject_invalid_token\"\n    ]\n  },\n  \"expected_exit\": 1\n}",
+  "model": "gpt-6.3-astra",
+  "id": "09ca1c717099d1fc1d298e3d9b5d781f",
+  "dispatches": 1,
+  "synthetic": false
+}

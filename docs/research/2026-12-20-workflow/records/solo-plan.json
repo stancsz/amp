@@ -1,0 +1,8 @@
+{
+  "status": "completed",
+  "text": "Decomposition: Keep existing exit-code and summary checks; add required-label verification inside `src/verification/tests.rs`, with trusted names supplied by the host.\nSelected method: Parse verbose Cargo and unittest pass records, match exact requested labels, and reject duplicates, contradictions, count mismatches, or records after summaries; preserve summary-only callers.\nDisproof: Feed a green log whose summaries and pass counts are valid but omit one requested label; verification must fail. Also test duplicate labels, contradictory records, multiple Cargo suites, skips, ignored tests, and CRLF.",
+  "model": "gpt-6-luna",
+  "id": "d21f41b3fa16d1f8ae4270481ce72490",
+  "dispatches": 1,
+  "synthetic": false
+}

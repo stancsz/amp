@@ -1,0 +1,8 @@
+{
+  "status": "completed",
+  "text": "Don’t compare verbose passes against the aggregate returned by cargo(): that permits one suite’s surplus to conceal another’s missing records. Instead, make the selection check a single ordered scan with a suite-local pass counter and a log-wide map of exact labels to outcomes. At each Cargo summary, validate the pending counter against that summary’s passed field, then reset only the counter. For unittest, reconcile at the Ran/OK boundary using ran minus skipped. Reject duplicate labels across all outcomes, contradictory records, and unclosed records at EOF. Require every requested label to have a passing outcome. Keep this scan conditional on selection being requested.\n\nAdd a regression with two Cargo suites reporting one pass each, but two distinct passing records before the first summary and none before the second. Both requested labels are present and the aggregate matches; verification must still fail.",
+  "model": "gpt-6.3-astra",
+  "id": "7fc4d5cebb27c082dfb0a91b9b1f2202",
+  "dispatches": 1,
+  "synthetic": false
+}

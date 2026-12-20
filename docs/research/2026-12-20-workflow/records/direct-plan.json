@@ -1,0 +1,8 @@
+{
+  "status": "completed",
+  "text": "Decomposition: Parse verbose outcomes, reconcile each suite’s pass count, and verify every required exact label without changing summary-only callers.\nSelected method: Use a std-only, CRLF-safe line scanner with per-suite counters and a global label map. Strip Cargo’s “test ” prefix, preserve full unittest labels, exclude skips and ignores, and reject duplicate, contradictory, incomplete or late records.\nDisproof: Supply two green Cargo suites reporting one pass each, with both verbose passes before the first summary and none before the second. Acceptance disproves per-suite validation despite matching totals.",
+  "model": "gpt-6.3-astra",
+  "id": "66a176ae5fe2efa2d0bd09015bdc016f",
+  "dispatches": 1,
+  "synthetic": false
+}

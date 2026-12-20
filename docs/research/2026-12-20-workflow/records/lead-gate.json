@@ -1,0 +1,8 @@
+{
+  "status": "completed",
+  "text": "Release R.\n\nR is the only candidate that passes both mandatory release gates: 22/22 original checks and 8/8 supplemental checks, for 30/30 overall.\n\nCorrectness: R requires every requested exact label to have an explicit passing record. It rejects duplicate labels, contradictory outcomes, incomplete records and mismatched counts. It reconciles Cargo passes and ignored records against each individual suite’s summary, and unittest passes and skips against the validated counts. It also supports multiple Cargo suites and CRLF. Summary-only callers remain unchanged through the existing outer checker.\n\nSimplicity: R uses a single pass over the log, one borrowed-label HashMap and straightforward counters. It relies on the existing summary validation rather than unnecessarily duplicating the full summary parser. It uses only the standard library.\n\nReview risk: R has the lowest review risk among the candidates. Its acceptance conditions are explicit, its state is small, and the supplied evidence covers both valid runner output and adversarial cases directly related to the original false positive.\n\nOther candidates:\n- P (29/30): Accepts a missing ignored record, allowing incomplete evidence to verify successfully. This is a release-blocking correctness defect.\n- Q (27/30): Rejects legitimate Cargo ignored tests and unittest skips, introducing false negatives.\n- S: Does not compile.\n\nDecision: SHIP R. It is the only candidate satisfying every required gate, with a straightforward implementation and no demonstrated correctness regression in the supplied evidence.",
+  "model": "gpt-6.3-astra",
+  "id": "24efa725dcf6482975731846f952220e",
+  "dispatches": 1,
+  "synthetic": false
+}

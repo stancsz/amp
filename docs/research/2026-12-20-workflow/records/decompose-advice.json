@@ -1,0 +1,8 @@
+{
+  "status": "completed",
+  "text": "Add a selection-only, line-ordered verification pass after the existing summary check succeeds. Leave summary-only callers unchanged.\n\n1. Parse runner-specific verbose records, preserving exact labels. Remove only Cargo’s leading “test ”; retain unittest’s parenthesized path. Handle CRLF and distinguish passes from skips, ignored tests and failures.\n2. Track outcomes by label across the log and maintain a separate current-suite pass count. Reject duplicate labels and contradictory outcomes.\n3. At each summary, require the preceding suite’s pass count to match its reported passes, then reset the suite counter. Reject unmatched trailing records and reconcile the total with the validated passed count.\n4. Only then require every requested label to have passed.\n\nStart with a regression test containing two Cargo suites whose combined pass count matches the verbose records but whose individual counts do not. This catches the false positive a global count check would miss.",
+  "model": "gpt-6.3-astra",
+  "id": "91e86eec04af7092e4f5c1d207ad6b1f",
+  "dispatches": 1,
+  "synthetic": false
+}
