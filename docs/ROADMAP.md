@@ -9,6 +9,10 @@
 | M4 · In evaluation | PNG, JPEG, WAV, text, mixed input and local video grids | Natural media and capability validation |
 | M5 · Retrospective | Local checks first, matched controls and transfer probes | Independently verified downstream benefit |
 | M6 · Distribution | Additional providers, installation, upgrades and economic controls | Reproducible installation and compatibility checks |
+| [M7A–D · Next](M7-LUNA.md) | Follow amp guidance, verify evidence and recognize the same problem independently | Improve recognition in two held-out rounds without increased misuse, false acceptance or lost outcomes |
+| [M7E · Conditional](M7E-PARALLEL.md) | Scale the accepted policy to parallel Luna workers | Repeatable throughput gain over solo and unaided parallel Luna with no lost outcomes |
+
+Start with [M7A’s offline scorer](M7-LUNA.md). The [conversation audit](research/2026-12-20-luna-guidance/README.md) explains the ordering.
 
 ## Research maturity
 

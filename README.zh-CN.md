@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/stancsz/baby-astra/actions/workflows/ci.yml"><img src="https://github.com/stancsz/baby-astra/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/stancsz/amp/actions/workflows/ci.yml"><img src="https://github.com/stancsz/amp/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-387457" alt="MIT"></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/research-preview%201-6456a6" alt="Research Preview 1"></a>
 </p>
@@ -75,6 +75,6 @@ cargo run --locked --offline -- run --request tests/fixtures/decide.json --profi
 
 第一轮想收集 **10 个新案例**。只需描述哪里卡住、如何判断修好。提示让结果变差的案例同样有价值。也欢迎复核分数，或设计一组对照实验。
 
-[从一句提示开始](CONTRIBUTING.md) · [挑选实验](docs/EXPERIMENTS.md) · [提交案例](https://github.com/stancsz/baby-astra/issues/new/choose)
+[从一句提示开始](CONTRIBUTING.md) · [挑选实验](docs/EXPERIMENTS.md) · [提交案例](https://github.com/stancsz/amp/issues/new/choose)
 
 [路线图](docs/ROADMAP.md) · [文档](docs/README.md) · [版本说明](CHANGELOG.md) · [MIT 许可](LICENSE) · [第三方材料和品牌](NOTICE.md)

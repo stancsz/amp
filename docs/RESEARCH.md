@@ -1,9 +1,11 @@
 # Research notebook
 
-Start with [the missing bracket](research/2026-12-19-r56/README.md). Each row links to the methods, preserved inputs and observations. These are small studies with different workloads. Compare arms within a study.
+Start with the [Luna guidance audit](research/2026-12-20-luna-guidance/README.md) and [M7 evaluation plan](M7-LUNA.md). Each row links to the methods, preserved inputs and observations. These are small studies with different workloads. Compare arms within a study.
 
 | Question and evidence | What happened | What remains open |
 |---|---|---|
+| [Luna guidance audit](research/2026-12-20-luna-guidance/README.md) · two histories | A review prompted full-frame verification. A written identity rule was overlooked elsewhere. | Independent transfer remains unmeasured. |
+| [Recovery pilot](research/2026-12-20-luna-path-change/README.md) · 30 sessions | 29 deliveries accepted. All three final guarded runs verified identity first. | Small fixture cohorts, production benefit unknown. |
 | [Pilot](research/2026-12-19-initial-pilot/README.md) · 53 text and media records | Three targeted edits used 82 output tokens against 218 for rewrites. | Small synthetic sample, limited natural media. |
 | [Recovery](research/2026-12-19-recovery/README.md) · five paired simulations from three scenarios | Checklists improved timely reports from three to five and consumed more tokens. | Two pairs repeated the same case. No real repairs. |
 | [R1/R2](research/2026-12-19-r12/README.md) · 30 work samples, two judges | A correction improved five product tasks by seven and six points across judges. | The promising subset was identified after scoring. |

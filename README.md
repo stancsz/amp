@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/stancsz/baby-astra/actions/workflows/ci.yml"><img src="https://github.com/stancsz/baby-astra/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/stancsz/amp/actions/workflows/ci.yml"><img src="https://github.com/stancsz/amp/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-387457" alt="MIT"></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/research-preview%201-6456a6" alt="Research Preview 1"></a>
 </p>
@@ -20,7 +20,7 @@
 
 An agent gets stuck. It could try again, run a local check, or ask a stronger model one focused question. The original Baby Astra research studies when that last step earns its cost.
 
-**Research Preview 1** includes real archived experiments and an offline Rust CLI. The [published preview](https://github.com/stancsz/baby-astra/releases/tag/v0.1.0-preview.1) uses synthetic answers only. Replays and the default build need no account.
+**Research Preview 1** includes real archived experiments and an offline Rust CLI. The [published preview](https://github.com/stancsz/amp/releases/tag/v0.1.0-preview.1) uses synthetic answers only. Replays and the default build need no account.
 
 **New on main** · [Install the unified $amp skill](skills/README.md) · [Attach images, WAV or code](docs/ATTACHMENTS.md) · [Compare matched trials](experiments/README.md)
 
@@ -77,6 +77,6 @@ Expect A, then C in JSON. That difference is deliberate so you can detect a prof
 
 We're looking for **ten fresh cases**. Describe a failure and a way to tell whether it was fixed. A hint that made things worse is especially useful. You can also audit a score or design a paired trial.
 
-[Start with one hint](CONTRIBUTING.md) · [Choose an experiment](docs/EXPERIMENTS.md) · [Open an issue](https://github.com/stancsz/baby-astra/issues/new/choose)
+[Start with one hint](CONTRIBUTING.md) · [Choose an experiment](docs/EXPERIMENTS.md) · [Open an issue](https://github.com/stancsz/amp/issues/new/choose)
 
 [Roadmap](docs/ROADMAP.md) · [Documentation](docs/README.md) · [Release notes](CHANGELOG.md) · [MIT](LICENSE) · [Third-party materials and branding](NOTICE.md)
