@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 
 root = Path(__file__).resolve().parents[1]
@@ -73,3 +74,34 @@ with tempfile.TemporaryDirectory() as temp:
         invoke(cwd, ask, *batch, expect=4)
     invoke(cwd, dict(ask, attachments=[str(code)]), expect=4)
 print("Seven isolated starter packets, offline attachments and fail-closed checks passed.")
+
+# The local execution gate must fail closed before launching broad commands.
+with tempfile.TemporaryDirectory() as temp:
+    cwd = Path(temp)
+    gate = root / "skills" / "baby-astra" / "scripts" / "recovery_gate.py"
+    sentinel = cwd / "broad-ran"
+    broad = [sys.executable, "-c", "from pathlib import Path; Path('broad-ran').touch()"]
+    for prerequisite, timeout, expected in (
+        ([sys.executable, "-c", "raise SystemExit(17)"], "10", 17),
+        ([sys.executable, "-c", "import time; time.sleep(3)"], "0.1", 124),
+        ([str(cwd / "missing-executable")], "10", 126),
+        ([], "10", 2),
+        (broad, "10", 2),
+    ):
+        result = subprocess.run([sys.executable, gate, "--timeout", timeout],
+                                input=json.dumps({"preflight": prerequisite, "broad": broad}).encode(),
+                                cwd=cwd, capture_output=True, timeout=15)
+        assert result.returncode == expected, (result.returncode, result.stderr)
+        assert not sentinel.exists()
+    result = subprocess.run([sys.executable, gate],
+                            input=json.dumps({"preflight": [sys.executable, "-c", "print('identity')"],
+                                              "broad": broad}).encode(),
+                            cwd=cwd, capture_output=True, timeout=15)
+    assert result.returncode == 0 and sentinel.exists()
+    assert b"identity" in result.stdout
+    result = subprocess.run([sys.executable, gate],
+                            input=json.dumps({"preflight": [sys.executable, "-c", "pass"],
+                                              "broad": [sys.executable, "-c", "raise SystemExit(23)"]}).encode(),
+                            cwd=cwd, capture_output=True, timeout=15)
+    assert result.returncode == 23
+print("Recovery gate blocked failure, timeout, launch error and malformed input; preserved broad status.")
