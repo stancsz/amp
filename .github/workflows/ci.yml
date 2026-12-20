@@ -24,6 +24,10 @@ jobs:
           python tests/starters.py
           python tests/evaluation.py
           python -B tests/m7a.py
+          python -B tests/continuity.py
+          python -B tests/evidence.py
+          python -B tests/review.py
+          python -B tests/install.py
           cargo clippy --locked --offline --all-targets --all-features -- -D warnings
           cargo test --locked --offline --all-features
           python tests/starters.py

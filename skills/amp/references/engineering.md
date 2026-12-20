@@ -10,7 +10,9 @@ When following an advisor's method, turn each recommendation into a checkable ac
 
 Use `amp verify artifact --request -` with independent expected_path and observed_path plus expected_sha256 for version checks. Obtain a running target's path from its process. A launcher hash proves only launcher identity.
 
-Use `amp verify tests --request -` with runner (cargo or unittest), exit_code and complete output. Independently compare exact test names in verbose output against the intended selection. A positive count alone cannot establish which tests ran. Verify runner identity, intended selection and a failing control before broad execution. Missing or unsupported evidence leaves the claim open. Compare the expected build with the actual target before review and repeat after a replacement.
+Use `amp verify tests --request -` with runner (cargo or unittest), exit_code and complete output. Supply exact verbose names in expected_tests for named gates. Verify runner identity, intended selection and a failing control before broad execution. Missing or unsupported evidence leaves the claim open. Compare the expected build with the actual target before review and repeat after a replacement.
+
+For named Cargo checks, isolate the intended package and target, for example `cargo test --offline -p selection --test required -- export --exact`. Set `"single_suite":true` alongside `"expected_tests":["export"]`. Verify the invocation separately. A namesake in another target can pass while this test is ignored.
 
 State the invariant and the smallest failing input. Run a focused reproducer first. If a local syntax check, type check or failing assertion identifies the repair, fix it within scope and rerun before requesting anything.
 

@@ -5,9 +5,29 @@ description: "amp — Before committing to a consequential change, retrying a fa
 
 # amp
 
+## Set up the working files
+
+During authorized global setup, merge the working-note instructions below into the host's global `AGENTS.md` once. Preserve existing rules and verify both filenames. Installation alone leaves global instructions unchanged. Follow this workflow whenever amp is active, even without global setup.
+
+From the target project's root, the default installation works in PowerShell and POSIX shells. Replace the example task ID for each new task.
+
+```sh
+python "$HOME/.agents/skills/amp/scripts/workspace.py" 2026-12-20-export-check
+```
+
+At the start of substantive work, run the command above once. For other installations use `python "<amp-skill-dir>/scripts/workspace.py" <task-id>` from the project root. Substitute this skill's directory and a unique lowercase task slug such as `2026-12-20-export-check`. Reuse the slug on resume and include it in handoffs. The helper creates only missing notes under `~/.codex/project-notes/<project-id>/` and prints both paths. If Python is unavailable, use the same private layout manually with a stable workspace ID.
+
+1. Before the first substantive action, read both files. Check relevant lessons against the current workspace. Write the goal, acceptance checks, first action and any lesson that changes the plan in `SCRATCH.md`. On resume, verify the last result and continue from the recorded next action.
+2. Work from that plan. After a failed attempt, record what failed and the next distinguishing check before retrying. After Astra responds, summarize the suggested steps, mark each pending, then record the result or reason for rejection. Update progress and the next action when evidence changes the plan.
+3. Before handoff or delivery, compare each acceptance check with observed results. Leave a concrete next action for unfinished work or summarize completion. Promote only reusable, verified findings into `MEMORY.md` with a date and evidence reference. Correct stale lessons and skip duplicate entries.
+
+For example, if a test filter ran zero tests, record the failed filter and next check in scratch. Once the corrected filter runs the intended test, save the verified command and test name in memory if they will help future tasks. Exclude secrets, raw conversations and private artifacts.
+
+The optional amp task journal is separate. Creating notes never creates a journal, authorizes a consultation or resets its allowance. Follow the journal replay rules below when applicable.
+
 ## Before the first consequential action
 
-After reading the guides and checking the baseline, choose **LOCAL**, **CONSULT** or **UNAVAILABLE** before committing to the method. Repeat this decision when a failure changes the plan or passing checks leave a required outcome in doubt. Keep one line in the working context with the decision, decisive observation and next action. Reuse it on resume.
+After reading the guides and checking the baseline, choose **LOCAL**, **CONSULT** or **UNAVAILABLE** before committing to the method. Repeat when a failure changes the plan or passing checks leave a required outcome in doubt. In scratch, record the decision, allowance, decisive observation and next action. For example, `LOCAL | reserved | two outputs differ | compare with the existing reader`.
 
 - **LOCAL** — Name the evidence that settles the choice or the specific check that will decide it. Run that check now. If it leaves materially different options open, reassess before editing. Confidence in a proposed fix is insufficient.
 - **CONSULT** — If an unresolved choice changes what you would do and the allowance, evidence and authorization are available, validate and dispatch now, before acting on that choice. Follow the same path for an explicit authorized request for Astra advice. Reading this skill, drafting a question and validating a packet do not consult Astra.
@@ -17,7 +37,7 @@ Honor stops and pauses first. Use the first-match rules below. If an instruction
 
 ## One invocation, one answer
 
-On every invocation read all linked guides below, including video. Evaluate every check against the same goal and evidence. Combine applicable findings in one response. Never ask the user to choose a specialty. A guide's stop condition ends that check only, except for user stops, permission boundaries and the blocking recovery gate. Treat each sample as an example, never as a separate dispatch.
+On every invocation read all linked guides below, including video. Evaluate every check against the same goal and evidence. Combine applicable findings in one response. Never ask the user to choose a specialty. Honor a user pause across the task. Missing permission blocks only the affected actions. Continue independent authorized checks and respect the blocking recovery gate. Treat each sample as an example, never as a separate dispatch.
 
 1. [Recovery](references/recovery.md) — Check completion, permission, prior failures and the next verifiable action first.
 2. [Product](references/product.md) — Identify affected users and commitments.
@@ -61,11 +81,18 @@ Pick one question at the point where the answer would change the work. These are
 
 ## One consultation per task
 
-Across guides, retries, subtasks and resumed sessions share **at most one consultation per task**. Carry available, spent or unknown in the handoff with sanitized receipt metadata. Reconcile prior attempts first. Treat unknown as spent unless independent evidence proves no dispatch. A new stage or failed check never resets the allowance.
+Across guides, retries, subtasks and resumed sessions share **at most one consultation per task**. Carry available, reserved, spent or unknown in the handoff with the same task ID and sanitized receipt metadata. Reconcile prior attempts first. Treat unknown as spent unless independent evidence proves no dispatch. A new stage or failed check never resets the allowance.
 
-For the chosen judgment give Astra the original objective, binding constraints, decisive and conflicting observations, open obligations and Luna's proposed approach. Ask one precise question requesting a choice, decisive reason, counterexample and observable test. Request no patch or final solution. Omit secrets and unrelated history. Never silently truncate conditions. If safe evidence is insufficient, continue locally.
+Give Astra the original objective, binding constraints, decisive and conflicting observations, open obligations and Luna's proposed approach. Use `ask` for a diagnostic question, counterexample or predicted test results. Use `decide` only for an option ID and optionally one line of reasoning. Request no patch or final solution. Omit secrets and unrelated history. Never silently truncate conditions. If safe evidence is insufficient, continue locally.
 
-Validate the exact packet and reviewed attachments with `amp validate --request -`. Correct local validation errors before sending. Only with authorization for all data and an enabled build use `amp run --provider codex --request -` with the same attachments. Keep subscription credentials separate from custom endpoints. Mark spent on dispatch or uncertain dispatch. Abstention, partial output and insufficient evidence end the consultation. Never retry automatically or add a final review call.
+If the user prohibits model calls, skip all dispatches including final review and verify locally. Otherwise, for a required final review, reserve immediately in scratch and append a `reserve` event once if using a journal. Work locally until the other outcomes are verified. Never use that reservation for early advice.
+
+Before any authorized consultation follow these steps.
+
+1. Reuse `consultation.once` beside this task's `SCRATCH.md`. Check that marker, scratch and any authorized journal on resume. An existing marker, missing handoff evidence or an unmatched intent means no new dispatch. Never delete or switch the marker to retry. Never infer availability from an empty usage list.
+2. Check `amp config resolve --operation OP` for the actual operation. Resolve conflicts with the authorized Astra model before sending. Use a stable, private copy of reviewed inputs. Run `amp validate --request - --review --model MODEL` with all reviewed `--attach` arguments. Confirm the returned model and keep `review_sha256` locally.
+3. Only with permission for all data and an enabled build use `amp run --provider codex --request - --model MODEL --review-sha256 HASH --once FILE`. Replace MODEL, HASH and FILE with that same authorized model, fingerprint and marker path. Supply the same packet, profile and ordered attachments. With an active journal add `--journal JOURNAL` and add `--final-review` only when `next.final_review` is true. The CLI records intent before sending. A mismatch requires inspecting the changed inputs and validating again. Keep subscription credentials separate from custom endpoints.
+4. Mark spent on dispatch or uncertain dispatch. Preserve unknown when the outcome is uncertain. Abstention, partial output and insufficient evidence end the consultation. Never retry automatically or add a second review call.
 
 Apply the first matching row. A local action never spends the allowance.
 
@@ -75,13 +102,14 @@ Apply the first matching row. A local action never spends the allowance.
 | Spent or unknown | Diagnose locally |
 | Missing input or permission | Gather authorized evidence locally |
 | Required final judgment pending | Reserve for final judgment |
+| Required final judgment ready | Consult once |
 | Explicit authorized consultation | Consult once |
 | Settled by evidence | Execute locally |
 | Known deciding check | Run it and reassess |
 | Available and material | Consult once |
 | No material choice | Execute locally |
 
-Reserve only while final evidence is still being gathered. Once ready, treat the required judgment as an explicit consultation. An explicitly requested judgment is an open outcome until addressed. After dispatch check the actual provider, served model, dispatch count, synthetic flag and status. Keep a sanitized receipt ID and the action taken. Report an Astra answer only for a completed, non-synthetic Astra response with one dispatch and usable advice. Record uncertain dispatch, abstention or other failures separately. Never present a local decision as Astra advice.
+An explicitly requested judgment stays open until addressed. Check the actual provider, served model, dispatch count, synthetic flag and status. Keep a sanitized receipt ID and the action taken. Report an Astra answer only for a completed, non-synthetic Astra response with one dispatch, the pinned model and usable advice. With a journal, append `{"kind":"reviewed","receipt":"ID"}` as the next numbered event only after independently checking the reserved review. Record uncertain dispatch, abstention or other failures separately. Never present a local decision as Astra advice.
 
 ## Execute and reopen
 
@@ -89,7 +117,7 @@ Luna implements the decision. Test advice against independent evidence and rejec
 
 For each actionable recommendation, perform the next authorized check and record one disposition in the working context. Mark it verified with the observed result, a justified exception with contrary evidence or a concrete boundary, or pending. A plan or status update leaves it pending. A justified exception can close a recommendation while delivery remains open. Continue independent authorized work and preserve pending outcomes in handoffs.
 
-Include the method, outstanding checks and consultation status in the handoff. Reconcile live jobs, changed versions and the user's latest instructions before resuming. Record only sanitized checks and receipt metadata. Never log conversations, secrets or private artifacts.
+Include the method when it affects resumption. For multi-session work with an authorized private journal, run `amp task show JOURNAL` before resuming. Reconcile live jobs, changed versions and the user's latest instructions first. Use `amp task append JOURNAL --request -` for one numbered event at a time (see `amp task --help`). Record only sanitized checks and receipt metadata. Never log conversations, secrets or private artifacts. An accepted append confirms recording only. Honor PAUSED, verify blockers and independently check outstanding proof before accepting COMPLETE.
 
 ## Blocking recovery gate
 
@@ -127,24 +155,12 @@ Validate examples locally. Synthetic responses test plumbing only.
 ```json
 {
   "schema_version": 1,
-  "operation": "decide",
-  "goal": "Which migration preserves compatibility? Give the reason, a counterexample and a test.",
+  "operation": "ask",
+  "goal": "Should we extend v1 in place or offer a separate v2? Give the reason, a counterexample and a test.",
   "evidence": ["Luna proposes extending v1. Existing readers reject unknown fields."],
   "constraints": [
     "Existing readers must keep working."
   ],
-  "payload": {
-    "options": [
-      {
-        "id": "A",
-        "text": "Extend v1 in place"
-      },
-      {
-        "id": "B",
-        "text": "Offer a separate v2"
-      }
-    ],
-    "why": true
-  }
+  "payload": {}
 }
 ```

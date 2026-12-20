@@ -52,6 +52,10 @@ with tempfile.TemporaryDirectory() as temp:
         ({"Explicit authorized consultation", "Settled by evidence"}, "Consult once"),
         ({"Missing input or permission", "Explicit authorized consultation"}, "Gather authorized evidence locally"),
         ({"Paused or complete", "Explicit authorized consultation"}, "Stop"),
+        ({"Paused or complete", "Missing input or permission"}, "Stop"),
+        ({"Required final judgment ready", "Settled by evidence"}, "Consult once"),
+        ({"Spent or unknown", "Required final judgment ready"}, "Diagnose locally"),
+        ({"Missing input or permission", "Required final judgment ready"}, "Gather authorized evidence locally"),
         ({"Available and material"}, "Consult once"),
     ]
     def decision(conditions):
@@ -59,6 +63,9 @@ with tempfile.TemporaryDirectory() as temp:
 
     for conditions, expected in cases:
         assert decision(conditions) == expected
+    assert all(flag in main for flag in ("--review", "--model", "--once", "--review-sha256", "--journal"))
+    assert "single_suite" in (folder / "references/engineering.md").read_text(encoding="utf8")
+    assert "If permission is missing, pause" not in (folder / "references/recovery.md").read_text(encoding="utf8")
     for rule in ("Compare consequence of error first", "earliest decision",
                  "unknown in the handoff", "Mark spent on dispatch or uncertain dispatch",
                  "reject conflicting or unauthorized actions", "regression of a prior pass",
@@ -87,6 +94,8 @@ with tempfile.TemporaryDirectory() as temp:
             continue
         example, = re.findall(r"\x60{3}json\n(.*?)\n\x60{3}", body, re.S)
         request = json.loads(example)
+        if path == entry:
+            assert request["operation"] == "ask" and request["payload"] == {}
         assert invoke(cwd, request)["valid"]
         r = invoke(cwd, request, command="run", provider="fake")
         assert r["receipt"]["dispatch_count"] == 1 and r["receipt"]["synthetic"]

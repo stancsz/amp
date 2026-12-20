@@ -2,6 +2,7 @@
 use crate::config::Result;
 use image::{ImageFormat, ImageReader, Limits};
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 use std::{
     fs,
     io::{Cursor, Read},
@@ -10,6 +11,7 @@ use std::{
 
 const MIB: usize = 1024 * 1024;
 pub struct Attachment {
+    pub source_sha256: [u8; 32],
     pub info: Info,
     pub data: Vec<u8>,
 }
@@ -59,6 +61,7 @@ fn picture(bytes: &[u8], format: ImageFormat) -> Result<Attachment> {
         .write_to(&mut out, ImageFormat::Png)
         .map_err(|_| "invalid_image")?;
     Ok(Attachment {
+        source_sha256: Sha256::digest(bytes).into(),
         info: Info::Image {
             width: image.width(),
             height: image.height(),
@@ -96,6 +99,7 @@ fn audio(bytes: &[u8]) -> Result<Attachment> {
         writer.finalize().map_err(|_| bad)?;
     }
     Ok(Attachment {
+        source_sha256: Sha256::digest(bytes).into(),
         info: Info::Audio {
             sample_rate: spec.sample_rate,
             channels: spec.channels,
@@ -167,6 +171,7 @@ pub fn load(paths: &[String]) -> Result<Vec<Attachment>> {
                     return Err("invalid_text");
                 }
                 Attachment {
+                    source_sha256: Sha256::digest(&data).into(),
                     info: Info::Text { bytes: data.len() },
                     data,
                 }

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added opt-in reviewed runs, single-use dispatch markers and journal recovery for the [amp skill](skills/README.md).
+- Added single-suite Cargo verification and invalidation of stale evidence behind rejections and blockers.
+
 ### v0.2 — Reliable Execution (in development)
 
 - The CLI is now `amp`. Update scripts before removing the old executable.

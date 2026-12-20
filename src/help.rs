@@ -1,8 +1,9 @@
 //! Human-readable, local-only help for the v1 CLI.
 
-const OVERVIEW: &str = r#"amp — one bounded contribution per request
+const OVERVIEW: &str = r#"amp - one bounded contribution per request
 
 Usage:
+  amp task show JOURNAL | amp task append JOURNAL --request <FILE|->
   amp verify <artifact|tests> --request <FILE|->
   amp guard --request <FILE|-> [--timeout SECONDS]
   amp validate --request <FILE|-> [--attach FILE] [PROFILE OPTIONS]
@@ -43,8 +44,17 @@ const REQUEST: &str = r#"Request format (v1):
 Examples (save any request above as request.json):
   amp validate --request request.json
   amp run --request request.json --provider fake
-  amp run --request request.json --provider codex
   PowerShell stdin: Get-Content request.json -Raw | amp validate --request -
+
+Reviewed skill workflow (substitute the authorized Astra model and private paths):
+  amp validate --request - --review --model MODEL
+  amp run --provider codex --request - --model MODEL --review-sha256 HASH --once FILE
+  Check model and use the local review_sha256 from validation. Keep the request,
+  profile and ordered attachments identical. Changes require fresh review.
+  FILE is one exclusive intent marker per task. Reuse its path on resume.
+  An existing marker blocks dispatch even when empty. Never retry a lost result.
+  With an existing task journal add --journal JOURNAL and, for a reserved
+  judgment only, --final-review. See amp task --help. No flags grant permission.
 
 Attachments: repeat --attach FILE for local PNG, JPEG, WAV or UTF-8 text/source.
   Maximum four files; WAV excerpts total at most 15 seconds. Use a locally
@@ -71,13 +81,13 @@ Decide shorthand:
 
 const PROFILE: &str = r#"Profile options:
   --profile NAME|FILE   default-v1, compact-v1, full-evidence-v1, or a .toml file
-  --model MODEL         gpt-6.3-astra, gpt-6.2-astra, or fake
+  --model MODEL         gpt-6.3-astra, gpt-6.2-astra, gpt-6-luna, or fake
   --effort LEVEL        low, medium, high
   --context N           Context target (default 800)
   --answer N            Answer token target (default 100)
   --edit-words N        Correction word target (default 25)
   --prompt-tokens N     Brief token target (default 250)
-  --timeout-ms N        Deadline (default 30000; 1–120000)
+  --timeout-ms N        Deadline (default 30000, range 1-120000)
   Token and word targets are soft; --hard-tokens is unsupported.
   Inspect resolved values with amp config resolve --operation ask.
   Precedence: flags, operation-specific BABY_ASTRA_* variables, global
@@ -99,7 +109,7 @@ fn is_help(arg: &str) -> bool {
 
 fn topic(arg: &str) -> Option<&str> {
     match arg {
-        "validate" | "run" | "decide" | "config" | "guard" | "verify" => Some(arg),
+        "validate" | "run" | "decide" | "config" | "guard" | "verify" | "task" => Some(arg),
         _ => None,
     }
 }
@@ -115,8 +125,32 @@ pub fn requested(args: &[String]) -> Option<&str> {
 }
 
 pub fn render(topic: &str) -> String {
+    if topic == "task" {
+        return r#"Usage: amp task append JOURNAL --request <FILE|->
+       amp task show JOURNAL
+Offline handoff example. Append each synthetic line separately to a fresh
+private journal using amp task append JOURNAL --request - and inspect with show.
+{"seq":1,"event":{"kind":"start","objective":"Verify export","outcomes":[{"id":"export","checks":["file.opens=yes"]}]}}
+{"seq":2,"event":{"kind":"reserve"}}
+{"seq":3,"event":{"kind":"recommend","id":"check","outcome":"export","action":"Reopen export","proof":"file.opens=yes"}}
+{"seq":4,"event":{"kind":"observe","fact":"file.opens=yes","version":1,"source":"reader"}}
+{"seq":5,"event":{"kind":"change","target":"file"}}
+Resume here. Expect reserved, pending advice and file.opens=yes at version 2.
+After performing the action and checking the replacement:
+{"seq":6,"event":{"kind":"act","id":"check"}}
+{"seq":7,"event":{"kind":"observe","fact":"file.opens=yes","version":2,"source":"reader"}}
+Now next.final_review is true. Stop the example here. Real, authorized runs
+with --once FILE --journal JOURNAL append consult_intent and consult_result.
+Add --final-review for a reservation. Treat unknown or spent as unavailable.
+Only after independently verifying a completed non-synthetic review append
+a reviewed event with its receipt ID. Log usage separately if needed.
+Events: start, method, observe, change, recommend, act, reject, block, job, finish,
+supersede, pause, resume, usage, reserve, consult_intent, consult_result, reviewed.
+Exit 0 means replay succeeded. Inspect decision, next and outcomes for delivery.
+"#.into();
+    }
     if topic == "verify" {
-        return "Usage: amp verify <artifact|tests> --request <FILE|->\nArtifact JSON: expected_path, observed_path, optional expected_sha256.\nTests JSON: runner (cargo or unittest), exit_code, output (complete text).\nExit: 0 verified, 1 failed, 2 invalid request.\n".into();
+        return "Usage: amp verify <artifact|tests> --request <FILE|->\nArtifact JSON: expected_path, observed_path, optional expected_sha256.\nTests JSON: runner (cargo or unittest), exit_code, output (complete text), optional expected_tests (exact verbose names).\nFor a named Cargo gate use single_suite=true and run one package and target.\nExit: 0 verified, 1 failed, 2 invalid request.\n".into();
     }
     if topic == "guard" {
         return "Usage: amp guard --request <FILE|-> [--timeout SECONDS]\nTrusted JSON only: preflight and broad argv arrays. Runs local commands in order.\nDefault 60 seconds per child. Exits 2 for invalid input, 124 on timeout, 126 on launch failure, otherwise child status.\n".into();

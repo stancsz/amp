@@ -14,6 +14,8 @@ cargo run --locked --offline -- run --request examples/media.json --provider fak
 
 Validate reports the prepared dimensions, audio frame count and sample rate. The fake provider sees prepared data and returns a synthetic answer. Files are read locally in argument order from the current working directory. Paths belong on the command line only. The v1 JSON request cannot cause filesystem reads.
 
+For skill consultations, review stable private copies, pass the same ordered files to [review and run](CONTRACTS.md) and check the fingerprint. Matching sizes and dimensions alone cannot establish identity. The CLI compares the loaded contents before sending and uses those same buffers for dispatch.
+
 | Attachment | Preparation and hard limits |
 |---|---|
 | PNG, JPEG | Decode and apply orientation, scale long edge to at most 1280, re-encode as PNG without source metadata. Maximum source edge 4096 and 8 million pixels. Crop fine text locally first. |
