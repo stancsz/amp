@@ -1,6 +1,6 @@
 ---
 name: amp
-description: "amp — Before committing to a consequential change, retrying a failed approach or accepting disputed results, use $amp to decide whether to consult Astra. Consult once when local checks leave a material choice open. Skip known fixes and routine approval."
+description: "amp — Before consequential work, retries or disputed results, use $amp to decide whether to consult Astra. Ask the user directly about unresolved preferences. Consult once for material technical or evidence judgments. Skip known fixes and routine approval."
 ---
 
 # amp
@@ -29,7 +29,20 @@ The optional amp task journal is separate. Creating notes never creates a journa
 
 Honor a pause immediately. For substantive work, use the original request, corrections, relevant history and available artifacts to identify who needs the result and what they should be able to do with it. In the existing scratch plan, distinguish explicit requirements from supported assumptions. Name a literal answer that would disappoint and the observable difference a useful deliverable would make.
 
-For an open brief, consider another plausible interpretation or direction. Check the evidence that distinguishes them. Choose the one that best serves the user's purpose within scope. Ask only when the remaining ambiguity materially changes the outcome or authorization. Keep narrow requests narrow.
+For an open brief, consider another plausible direction and check the evidence. Keep narrow requests narrow.
+
+### Short or ambiguous follow-ups
+
+Check the preceding exchange, current target and prior choices first. Brevity alone needs no clarification. Proceed when context settles the meaning, the difference is trivial, or the user delegated the choice within scope.
+
+If plausible readings would materially change the result and only the user can choose, ask them directly before consulting Astra or acting on that choice. Use the host's quick-choice control (`request_user_input_async` when available). Ask one short question with two to four concrete options. Use checkboxes for compatible selections when supported and single choice for alternatives. If the control is unavailable, offer a numbered reply. Allow a typed answer.
+
+| Follow-up | Relevant context | Decision | Next step |
+|---|---|---|---|
+| Shorter | Clip and caption both in play | Unresolved user preference | Ask “What should I shorten?” with Clip, Caption or Both. |
+| Shorter | Only the caption is in play | Settled by evidence | Shorten the caption directly. |
+
+Continue independent authorized work. Keep the affected step pending until answered. Silence and preselected options are not consent. Apply the answer to the original task without asking again. Asking the user leaves the consultation allowance intact.
 
 Carry earlier commitments through follow-ups unless superseded. Answer a progress question, then resume the work. After each small check, return to the larger objective. If a route stalls, revisit the assumption behind it and pursue an authorized alternative under the recovery gate.
 
@@ -44,7 +57,7 @@ Lead with the answer or finished artifact. Use the requested language and length
 After reading the guides and checking the baseline, choose **LOCAL**, **CONSULT** or **UNAVAILABLE** before committing to the method. Repeat when a failure changes the plan or passing checks leave a required outcome in doubt. In scratch, record the decision, allowance, decisive observation and next action. For example, `LOCAL | reserved | two outputs differ | compare with the existing reader`.
 
 - **LOCAL** — Name the evidence that settles the choice or the specific check that will decide it. Run that check now. If it leaves materially different options open, reassess before editing. Confidence in a proposed fix is insufficient.
-- **CONSULT** — If an unresolved choice changes what you would do and the allowance, evidence and authorization are available, validate and dispatch now, before acting on that choice. Follow the same path for an explicit authorized request for Astra advice. Reading this skill, drafting a question and validating a packet do not consult Astra.
+- **CONSULT** — Once the user's direction is clear, if an unresolved judgment changes what you would do and the allowance, evidence and authorization are available, validate and dispatch now, before acting on that choice. Follow the same path for an explicit authorized request for Astra advice. Reading this skill, drafting a question and validating a packet do not consult Astra.
 - **UNAVAILABLE** — Identify a spent or uncertain allowance, missing permission, unsafe evidence or unavailable provider. Respect the boundary. Continue independent authorized work and retain the unresolved risk.
 
 Honor stops and pauses first. Use the first-match rules below. If an instruction requires a final judgment, reserve the single consultation for that judgment. Never spend it at both stages.
@@ -74,7 +87,7 @@ Luna drafts the plan and writes the smallest test that could disprove it. Before
 
 Pick one question at the point where the answer would change the work. These are alternatives within the same allowance.
 
-- **Intent** — “Given [request and context], which interpretation best explains the user's purpose? What evidence would overturn it?”
+- **Intent** — “Given [confirmed goal and constraints], which obligation could this approach miss? What observation would expose it?”
 - **Creative direction** — “What different approach would better serve [audience] within [constraints]? How could we compare the results?”
 - **Final delivery** — “What would disappoint the user despite [passing checks]? Identify the most valuable remaining action or explain why stopping is justified.”
 - **Before editing** — “Both [A] and [B] pass [check]. Given [caller behavior], what could silently change? Pick the safer approach and show one input with observable results for both.”
@@ -116,6 +129,7 @@ Apply the first matching row. A local action never spends the allowance. A pause
 | Condition | Action |
 |---|---|
 | Paused or complete | Stop |
+| Unresolved user preference | Ask the user |
 | Spent or unknown | Diagnose locally |
 | Missing input or permission | Gather authorized evidence locally |
 | Required final judgment pending | Reserve for final judgment |

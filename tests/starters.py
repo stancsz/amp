@@ -54,6 +54,11 @@ with tempfile.TemporaryDirectory() as temp:
     policy = main.split("| Condition | Action |", 1)[1].split("## Execute", 1)[0]
     rows = re.findall(r"^\| ([^|]+?) \| ([^|]+?) \|$", policy, re.M)
     cases = [
+        ({"Paused or complete", "Unresolved user preference"}, "Stop"),
+        ({"Unresolved user preference", "Available and material"}, "Ask the user"),
+        ({"Unresolved user preference", "Spent or unknown"}, "Ask the user"),
+        ({"Unresolved user preference", "Required final judgment ready"}, "Ask the user"),
+        ({"Unresolved user preference", "Explicit authorized consultation"}, "Ask the user"),
         ({"Paused or complete", "Available and material"}, "Stop"),
         ({"Settled by evidence", "Available and material"}, "Execute locally"),
         ({"Missing input or permission", "Available and material"}, "Gather authorized evidence locally"),
@@ -76,6 +81,15 @@ with tempfile.TemporaryDirectory() as temp:
 
     for conditions, expected in cases:
         assert decision(conditions) == expected
+    assert "request_user_input_async" in intent and "checkboxes" in intent
+    assert "which interpretation best explains" not in main
+    # Replay the guide's paired examples through the same first-match table.
+    examples = dict(re.findall(r"^\| Shorter \| ([^|]+) \| ([^|]+) \|", intent, re.M))
+    for context, expected in (
+        ("Clip and caption both in play", "Ask the user"),
+        ("Only the caption is in play", "Execute locally"),
+    ):
+        assert decision({examples[context], "Available and material"}) == expected
     assert all(flag in main for flag in ("--review", "--model", "--once", "--review-sha256", "--journal"))
     assert "single_suite" in (folder / "references/engineering.md").read_text(encoding="utf8")
     assert "If permission is missing, pause" not in (folder / "references/recovery.md").read_text(encoding="utf8")
