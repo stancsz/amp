@@ -83,6 +83,16 @@ Identify decisions where a wrong choice could change acceptance. Compare consequ
 
 For discretionary advice, identify two possible actions and the evidence that would change the choice. If both answers lead to the same action, stay local. If a known check decides between them, run it now. A passing launcher hash with an unverified running binary calls for checking the running binary directly.
 
+## Follow Astra's creative judgment
+
+When a user delegates a creative choice and Astra returns one determinate option, record Luna's initial option before consultation and use Astra's option for the delivered result. Luna's own preference, confidence or “better taste” is not a valid reason to change Astra's choice or blend in a compromise.
+
+Save the exact structured JSON response from Astra's `amp run` beside the decision record. Record its relative path and SHA-256 in `astra_evidence`, alongside the option IDs, user goal, audience, hard constraints, Astra's choice and criteria, Luna's initial choice, final choice, and any override reason with evidence. Bind the candidate artifact to its relative path, final option ID, and SHA-256. Then run `python "<amp-skill-dir>/scripts/taste_gate.py" decision.json`. The gate requires a completed `decide` response with one non-synthetic dispatch, an Astra-served model, and the same selected option; it verifies response and artifact bytes and their declared choices. Exit 0 is required to call the record complete. A mismatch without a documented, approved exception fails. Missing or malformed evidence, unreviewed exceptions, and unresolved policy return nonzero and leave the outcome open.
+
+Permitted override reasons are an explicit user instruction, factual contradiction, safety/accessibility conflict, or infeasible option. Cite the source or observation and obtain independent approval before closing the decision. Audience preference is reported separately and does not override Astra's choice under the user's standing Astra-first mandate. If a later explicit user instruction changes that policy or directs a different choice, record that instruction as the override. Do not silently substitute Luna's preference or claim Astra's choice was followed after an override.
+
+The structured response is an auditable link to Astra's result, not a cryptographic signature: a caller who controls both files can fabricate or replace the response and recompute its hash. The host workflow must capture the response directly from its trusted `amp` invocation, require the check, and independently inspect the option-to-artifact match before accepting the creative artifact. The gate still cannot prove that pixels or wording truly implement the declared option or that Luna's internal preference changed.
+
 Luna drafts the plan and writes the smallest test that could disprove it. Before changing behavior, compare the requested change with what callers rely on today. If a reference contradicts the request, isolate the smallest example and resolve which requirement governs. Astra cannot decide missing user intent.
 
 Pick one question at the point where the answer would change the work. These are alternatives within the same allowance.

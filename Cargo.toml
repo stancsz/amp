@@ -19,6 +19,7 @@ rustls = { version = "0.23", optional = true, default-features = false, features
 
 [features]
 codex = ["dep:base64", "dep:ureq", "dep:rustls"]
+ollama = ["dep:base64", "dep:ureq", "dep:rustls"]
 
 [dev-dependencies]
 schemars = "1"

@@ -16,7 +16,7 @@ pub enum Transport {
     Abstained,
     Interrupted,
     Timeout,
-    #[cfg(feature = "codex")]
+    #[cfg(any(feature = "codex", feature = "ollama"))]
     NetworkUnknown,
     Failed,
 }
@@ -119,7 +119,7 @@ pub fn execute(
         Transport::Interrupted => Outcome::Incomplete {
             code: "interrupted",
         },
-        #[cfg(feature = "codex")]
+        #[cfg(any(feature = "codex", feature = "ollama"))]
         Transport::NetworkUnknown => Outcome::Uncertain {
             code: "transport_uncertain",
         },

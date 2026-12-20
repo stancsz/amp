@@ -63,7 +63,7 @@ is executed by replay. Use [native checks](EXECUTION.md) before recording proof.
 
 Use `amp task --help` to replay a self-contained example. A reservation stays
 open until the other evidence is ready and `next.final_review` is true. Use the
-[review workflow](../CONTRACTS.md) with `--once FILE --journal JOURNAL` and add
+[review workflow](CONTRACTS.md) with `--once FILE --journal JOURNAL` and add
 `--final-review` only for that reservation. Use a separate marker beside scratch.
 The CLI appends numbered intent and result events. Read the new sequence before
 recording usage, advice or verification. When `next.verify_review` appears,

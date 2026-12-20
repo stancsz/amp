@@ -5,6 +5,8 @@ mod config;
 mod contract;
 mod execution;
 mod help;
+#[cfg(feature = "ollama")]
+mod ollama;
 mod provider;
 mod review;
 #[cfg(test)]
@@ -202,12 +204,15 @@ impl Run {
             if expected != &review::fingerprint(&r, profile, &files)? {
                 return Err("review_mismatch");
             }
-            if provider == Some("codex")
-                && (!f.contains_key("model")
-                    || !matches!(profile.model.as_str(), "gpt-6.3-astra" | "gpt-6.2-astra"))
-            {
-                return Err("explicit_astra_required");
+            if provider == Some("codex") && !f.contains_key("model") {
+                return Err("explicit_model_required");
             }
+            if provider == Some("codex") && !review::codex_model_supported(&profile.model) {
+                return Err("unsupported_codex_model");
+            }
+        }
+        if provider == Some("ollama") && !f.contains_key("model") {
+            return Err("explicit_local_model_required");
         }
         let before_send = || match (marker, &self.journal) {
             (Some(path), Some(journal)) => task::begin(journal, path, id, final_review),
@@ -231,12 +236,23 @@ impl Run {
             }
             #[cfg(not(feature = "codex"))]
             Some("codex") => return Err("codex_feature_disabled"),
+            #[cfg(feature = "ollama")]
+            Some("ollama") => {
+                if f.contains_key("fixture") {
+                    return Err("fixture_requires_fake");
+                }
+                self.provider = Some("ollama");
+                let prepared = ollama::Ollama::prepare(&r, profile, &files)?;
+                provider::execute(prepared, r, profile, &files, &mut self.stats, before_send)?
+            }
+            #[cfg(not(feature = "ollama"))]
+            Some("ollama") => return Err("ollama_feature_disabled"),
             None => return Err("explicit_fake_required"),
             _ => return Err("unsupported_provider"),
         };
         self.called = true;
         if reviewed.is_some()
-            && provider == Some("codex")
+            && matches!(provider, Some("codex" | "ollama"))
             && matches!(result, Outcome::Completed { .. })
             && self.stats.model.as_deref() != Some(profile.model.as_str())
         {

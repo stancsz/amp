@@ -24,6 +24,10 @@ pub fn fingerprint(request: &Validated, profile: &Profile, files: &[Attachment])
     Ok(format!("{:x}", hash.finalize()))
 }
 
+pub fn codex_model_supported(model: &str) -> bool {
+    matches!(model, "gpt-6.3-astra" | "gpt-6.2-astra" | "gpt-6-luna")
+}
+
 // Never truncate or reuse an existing marker, even an empty or torn one.
 pub fn claim(path: &str, receipt: &str) -> Result<()> {
     let mut opts = OpenOptions::new();
@@ -51,4 +55,18 @@ pub fn claim(path: &str, receipt: &str) -> Result<()> {
             .map_err(|_| "marker_write_failed")?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::codex_model_supported;
+
+    #[test]
+    fn reviewed_codex_allows_explicit_research_models_only() {
+        assert!(codex_model_supported("gpt-6.3-astra"));
+        assert!(codex_model_supported("gpt-6.2-astra"));
+        assert!(codex_model_supported("gpt-6-luna"));
+        assert!(!codex_model_supported("fake"));
+        assert!(!codex_model_supported("qwen3.5:4b"));
+    }
 }

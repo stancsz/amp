@@ -7,8 +7,8 @@ Usage:
   amp verify <artifact|tests> --request <FILE|->
   amp guard --request <FILE|-> [--timeout SECONDS]
   amp validate --request <FILE|-> [--attach FILE] [PROFILE OPTIONS]
-  amp run --request <FILE|-> --provider <fake|codex> [OPTIONS]
-  amp decide "GOAL" --options A,B --provider <fake|codex> [OPTIONS]
+  amp run --request <FILE|-> --provider <fake|codex|ollama> [OPTIONS]
+  amp decide "GOAL" --options A,B --provider <fake|codex|ollama> [OPTIONS]
   amp config resolve [--operation <decide|improve|ask|prompt>] [PROFILE OPTIONS]
   amp --help | -h | --version
 
@@ -62,7 +62,7 @@ Attachments: repeat --attach FILE for local PNG, JPEG, WAV or UTF-8 text/source.
 "#;
 
 const RUN: &str = r#"Run and decide options:
-  --provider fake|codex  Required for dispatch. Fake returns synthetic data.
+  --provider fake|codex|ollama  Required for dispatch. Fake is synthetic.
   --receipt-file FILE   Write v1 receipts here instead of ~/.amp/telemetry.jsonl.
   --no-telemetry        Disable local logging for this run or decide.
                         AMP_TELEMETRY=0 disables automatic logging.
@@ -81,7 +81,7 @@ Decide shorthand:
 
 const PROFILE: &str = r#"Profile options:
   --profile NAME|FILE   default-v1, compact-v1, full-evidence-v1, or a .toml file
-  --model MODEL         gpt-6.3-astra, gpt-6.2-astra, gpt-6-luna, or fake
+  --model MODEL         Astra models, fake, qwen3.5:4b, gemma4:e4b, or nemotron-3.5-bolt:e4b
   --effort LEVEL        low, medium, high
   --context N           Context target (default 800)
   --answer N            Answer token target (default 100)
@@ -157,8 +157,10 @@ Exit 0 means replay succeeded. Inspect decision, next and outcomes for delivery.
     }
     let mut sections = vec![match topic {
         "validate" => "Usage: amp validate --request <FILE|-> [--attach FILE] [PROFILE OPTIONS]\n",
-        "run" => "Usage: amp run --request <FILE|-> --provider <fake|codex> [OPTIONS]\n",
-        "decide" => "Usage: amp decide \"GOAL\" --options A,B --provider <fake|codex> [OPTIONS]\n",
+        "run" => "Usage: amp run --request <FILE|-> --provider <fake|codex|ollama> [OPTIONS]\n",
+        "decide" => {
+            "Usage: amp decide \"GOAL\" --options A,B --provider <fake|codex|ollama> [OPTIONS]\n"
+        }
         "config" => {
             "Usage: amp config resolve [--operation <decide|improve|ask|prompt>] [PROFILE OPTIONS]\n"
         }
@@ -169,6 +171,11 @@ Exit 0 means replay succeeded. Inspect decision, next and outcomes for delivery.
     }
     if matches!(topic, "" | "run" | "decide") {
         sections.push(RUN);
+        sections.push(if cfg!(feature = "ollama") {
+            "Ollama provider: enabled in this build. Explicitly select --provider ollama and\n  --model qwen3.5:4b, gemma4:e4b, or nemotron-3.5-bolt:e4b. Sends one request to local 127.0.0.1:11434;\n  no credentials, custom endpoint, tools or audio are supported.\n"
+        } else {
+            "Ollama provider: disabled in this build. Build with --features ollama to enable;\n  supports only local qwen3.5:4b, gemma4:e4b, or nemotron-3.5-bolt:e4b at 127.0.0.1:11434.\n"
+        });
         sections.push(if cfg!(feature = "codex") {
             "Codex provider: enabled in this build. Requires file-backed ChatGPT sign-in\n  and explicit authorization for the request and attachments.\n"
         } else {

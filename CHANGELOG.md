@@ -11,7 +11,7 @@
 - Native artifact and test verification, plus guarded local command execution. [Command reference](docs/reference/EXECUTION.md).
 - One amp skill with seven guides. The Python recovery wrapper now requires the matching CLI on PATH.
 
-Earlier preview work includes local attachments, video contact sheets, opt-in Codex consultations and a matched evaluator. [Development evidence](docs/DEVELOPMENT.md).
+Earlier preview work includes local attachments, video contact sheets, opt-in Codex consultations and a matched evaluator. [Development evidence](docs/archive/DEVELOPMENT.md).
 
 ## 0.1.0-preview.1 · Research Preview 1
 

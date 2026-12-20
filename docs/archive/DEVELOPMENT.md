@@ -15,4 +15,4 @@ The optional Codex transport was exercised on Windows with file-backed sign-in, 
 
 These are integration observations on development builds, not a controlled capability comparison. Output counts include reasoning. No provider bill was verified. The pilot assets are familiar synthetic fixtures. Real-world media fidelity and held-out skill transfer remain open.
 
-The [paired scorer](../experiments/README.md) reproduces four delayed hints using 2,294 Astra tokens. Compared with a second retry it recovers case 2. Compared with retrospective local correction it recovers no extra cases. The resulting starter policy checks completion, local syntax and negative controls first. It does not select tasks automatically.
+The [paired scorer](../../experiments/README.md) reproduces four delayed hints using 2,294 Astra tokens. Compared with a second retry it recovers case 2. Compared with retrospective local correction it recovers no extra cases. The resulting starter policy checks completion, local syntax and negative controls first. It does not select tasks automatically.

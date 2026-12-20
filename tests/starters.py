@@ -1,5 +1,6 @@
 """One isolated amp installation covers every guide. No credentials or network required."""
 import json
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -42,6 +43,79 @@ with tempfile.TemporaryDirectory() as temp:
     assert "literal answer" in intent and "unless superseded" in intent
     assert "cost per success" in intent and "same units and denominator" in intent
     assert "workflow guidance separate from evidence" in intent
+    taste = main.split("## Follow Astra's creative judgment", 1)[1].split("\n## ", 1)[0]
+    assert "use Astra's option for the delivered result" in taste
+    assert "Luna's own preference" in taste and "not a valid reason" in taste
+    assert "scripts/taste_gate.py" in taste and "Exit 0 is required" in taste
+    assert "SHA-256" in taste and "verifies response and artifact bytes" in taste
+    assert "structured JSON response from Astra's `amp run`" in taste
+    assert "Audience preference is reported separately" in taste
+    assert "does not override Astra's choice" in taste
+    taste_gate = folder / "scripts/taste_gate.py"
+    assert taste_gate.is_file()
+    decision = {
+        "schema_version": 1,
+        "options": ["astra", "luna"],
+        "astra_choice": "astra",
+        "luna_initial_choice": "luna",
+        "final_choice": "astra",
+        "astra_evidence": {"path": "astra-response.json", "sha256": ""},
+        "artifact": {"path": "render.txt", "sha256": hashlib.sha256(b"candidate").hexdigest(), "choice": "astra"},
+    }
+    record = cwd / "taste-decision.json"
+    (cwd / "render.txt").write_bytes(b"candidate")
+    response = {
+        "schema_version": 1,
+        "receipt_id": "0123456789abcdef0123456789abcdef",
+        "operation": "decide",
+        "status": "completed",
+        "contribution": {"type": "selection", "option_id": "astra"},
+        "receipt": {"receipt_id": "0123456789abcdef0123456789abcdef", "outcome": "completed",
+                    "dispatch_count": 1, "synthetic": False, "served_model": "gpt-6.3-astra"},
+    }
+    (cwd / "astra-response.json").write_text(json.dumps(response), encoding="utf8")
+    decision["astra_evidence"]["sha256"] = hashlib.sha256((cwd / "astra-response.json").read_bytes()).hexdigest()
+    record.write_text(json.dumps(decision), encoding="utf8")
+    checked = subprocess.run([sys.executable, taste_gate, record], cwd=cwd, capture_output=True, text=True)
+    assert checked.returncode == 0 and '"status": "pass"' in checked.stdout
+    decision["final_choice"] = "luna"
+    decision["artifact"]["choice"] = "luna"
+    record.write_text(json.dumps(decision), encoding="utf8")
+    checked = subprocess.run([sys.executable, taste_gate, record], cwd=cwd, capture_output=True, text=True)
+    assert checked.returncode == 1 and '"status": "fail"' in checked.stdout
+    decision["artifact"]["choice"] = "luna"
+    decision["override"] = {
+        "reason": "audience_conflict",
+        "evidence": ["pilot-42"],
+        "review": {"status": "approved", "reviewer": "reviewer-2"},
+    }
+    record.write_text(json.dumps(decision), encoding="utf8")
+    checked = subprocess.run([sys.executable, taste_gate, record], cwd=cwd, capture_output=True, text=True)
+    assert checked.returncode == 1 and '"reason": "audience_evidence_does_not_override_astra"' in checked.stdout
+    checked = subprocess.run([sys.executable, taste_gate, record, "--allow-audience-override"], cwd=cwd, capture_output=True, text=True)
+    assert checked.returncode == 2
+    # Confirm that the gate consumes the actual response-v1 shape and refuses a fake dispatch.
+    request = {"schema_version": 1, "operation": "decide", "goal": "Pick one option.",
+               "payload": {"options": [{"id": "astra", "text": "Astra option"},
+                                          {"id": "luna", "text": "Luna option"}], "why": True}}
+    result = subprocess.run([binary, "run", "--provider", "fake", "--json", "--request", "-"],
+                            input=json.dumps(request).encode(), cwd=cwd, capture_output=True, timeout=20, env=env)
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    fake_response = json.loads(result.stdout)
+    assert fake_response["status"] == "completed" and fake_response["receipt"]["synthetic"] is True
+    fake_path = cwd / "fake-response.json"
+    fake_path.write_bytes(result.stdout)
+    fake_choice = fake_response["contribution"]["option_id"]
+    fake_decision = {**decision, "astra_choice": fake_choice, "luna_initial_choice": fake_choice,
+                     "final_choice": fake_choice, "override": None}
+    fake_decision["artifact"] = {"path": "render.txt", "sha256": hashlib.sha256(b"candidate").hexdigest(),
+                                 "choice": fake_choice}
+    fake_decision["astra_evidence"] = {"path": fake_path.name,
+                                       "sha256": hashlib.sha256(result.stdout).hexdigest()}
+    record.write_text(json.dumps(fake_decision), encoding="utf8")
+    checked = subprocess.run([sys.executable, taste_gate, record], cwd=cwd, capture_output=True, text=True)
+    assert checked.returncode == 2 and '"status": "invalid"' in checked.stdout
+    assert "astra_receipt_not_live_single_completion" in checked.stdout
     assert "before classifying the task as complete" in main
     delivery = main.split("## Deliver", 1)[1].split("## Request shape", 1)[0]
     assert "Keep going" in delivery and "authorized, in-scope" in delivery

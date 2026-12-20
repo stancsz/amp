@@ -113,7 +113,13 @@ pub fn resolve(flags: &Flags, op: Operation) -> Result<Profile> {
     number!(timeout_ms, "timeout-ms", 120000);
     if !matches!(
         p.model.as_str(),
-        "gpt-6.3-astra" | "gpt-6.2-astra" | "gpt-6-luna" | "fake"
+        "gpt-6.3-astra"
+            | "gpt-6.2-astra"
+            | "gpt-6-luna"
+            | "qwen3.5:4b"
+            | "gemma4:e4b"
+            | "nemotron-3.5-bolt:e4b"
+            | "fake"
     ) {
         return Err("unsupported_model");
     }

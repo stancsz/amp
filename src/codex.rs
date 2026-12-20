@@ -22,7 +22,10 @@ pub struct Codex {
 }
 
 fn payload(r: &Validated, p: &Profile, files: &[Attachment]) -> Result<Vec<u8>> {
-    if p.model == "fake" {
+    if !matches!(
+        p.model.as_str(),
+        "gpt-6.3-astra" | "gpt-6.2-astra" | "gpt-6-luna"
+    ) {
         return Err("unsupported_model");
     }
     let shape = match r.request() {

@@ -1,5 +1,7 @@
 # Roadmap
 
+The [North Star](NORTH_STAR.md) is to test where Astra should direct Luna’s work. Prioritize same-task comparisons of decomposition, method, implementation, verification and recovery. Use independently tested outcomes to decide which interventions to keep.
+
 ## Engineering releases
 
 | Release | Deliverable | Exit check |
@@ -24,7 +26,7 @@ Adaptive consultation and parallel execution remain conditional on evaluation. O
 | M6 · Distribution | Additional providers, installation, upgrades and economic controls | Reproducible installation and compatibility checks |
 | [M7A · Offline complete](research/2026-12-20-m7a/README.md) | Frozen policy and scorer | 24 synthetic records checked against independent expectations |
 | [M7B–D · Next](M7-LUNA.md) | Follow amp guidance, verify evidence and recognize the same problem independently | Improve recognition in two held-out rounds without increased misuse, false acceptance or lost outcomes |
-| [M7E · Conditional](M7E-PARALLEL.md) | Scale the accepted policy to parallel Luna workers | Repeatable throughput gain over solo and unaided parallel Luna with no lost outcomes |
+| [M7E · Conditional](research/M7E-PARALLEL.md) | Scale the accepted policy to parallel Luna workers | Repeatable throughput gain over solo and unaided parallel Luna with no lost outcomes |
 
 The next research step is to track obligations across handoffs in [M7B](M7-LUNA.md). The [conversation audit](research/2026-12-20-luna-guidance/README.md) explains the ordering.
 

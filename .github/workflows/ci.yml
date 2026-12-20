@@ -28,6 +28,7 @@ jobs:
           python -B tests/evidence.py
           python -B tests/review.py
           python -B tests/install.py
+          python -B docs/research/2026-12-20-m7d/trial.py
           cargo clippy --locked --offline --all-targets --all-features -- -D warnings
           cargo test --locked --offline --all-features
           python tests/starters.py

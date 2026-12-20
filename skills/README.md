@@ -35,12 +35,14 @@ The helper works offline. It leaves the [optional task journal](../docs/referenc
 
 Upgrade the skill and executable together. Verify that `amp validate --help`
 includes `--review` and that `amp task --help` shows the resume example.
-The skill pins an authorized Astra model, checks [reviewed inputs](../docs/CONTRACTS.md)
+The skill pins an authorized Astra model, checks [reviewed inputs](../docs/reference/CONTRACTS.md)
 and reuses `consultation.once` beside task scratch. An optional journal records
 the reservation and attempt. Keep the marker through interruptions. With no
 permission for model calls, do the verification locally.
 
 Luna investigates locally and reserves one consultation for the unresolved choice with the largest consequences. For example, when several deployment steps depend on a disputed compatibility rule, resolve that rule before reviewing individual edits. When a test filter clearly selected zero tests, correct the filter locally. If advice fixes ranking but breaks dependency tracking, reopen the dependency result and retest locally. A resumed task inherits the original allowance.
+
+For a delegated creative decision, the amp skill records Luna's initial choice, follows Astra's determinate choice, and checks the preserved structured Astra response and referenced artifact hashes with the packaged `scripts/taste_gate.py`. A trusted host must capture that response directly because its JSON hash is not a cryptographic signature. A reviewer still checks that the artifact implements the declared option. Luna's personal preference and audience preference cannot override Astra under the user's standing mandate; safety, factual, accessibility, infeasibility, or later explicit user-instruction exceptions need evidence and review.
 
 ## Try it
 
@@ -48,7 +50,7 @@ Luna investigates locally and reserves one consultation for the unresolved choic
 - `$amp Review the proposed JSON default against these two existing scripts.`
 - `$amp Check whether the tutorial cue matches this recording and explain how to test the fix.`
 
-The [video guide](amp/references/video.md) lists optional local dependencies. See [attachment limits](../docs/ATTACHMENTS.md) before preparing a request.
+The [video guide](amp/references/video.md) lists optional local dependencies. See [attachment limits](../docs/reference/ATTACHMENTS.md) before preparing a request.
 
 ## 安装与使用
 

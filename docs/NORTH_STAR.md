@@ -28,7 +28,7 @@ to guide repairs is the next experiment.
 
 ### Will Luna actually consult?
 
-In a separate local Rust field study, zero of 12
+In the [available Rust benchmark summary](BENCHMARK.md), zero of 12
 skill-equipped sessions requested advice. The 64-assignment experiment
 assigned decision owners externally. Neither result establishes reliable
 self-selection. The revised skill requires a decision before commitment,

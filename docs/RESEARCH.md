@@ -2,9 +2,12 @@
 
 Start with the [Luna guidance audit](research/2026-12-20-luna-guidance/README.md) and [M7 evaluation plan](M7-LUNA.md). Each row links to the methods, preserved inputs and observations. These are small studies with different workloads. Compare arms within a study.
 
+For Astra/Luna creative preference transfer and an enforceable output gate, see the [taste transfer protocol](research/2026-12-20-taste-transfer/PROTOCOL.md), the [draft 48-case bank](research/2026-12-20-taste-transfer/case-bank/README.md), the [archived taste baseline](research/2026-12-20-taste-transfer/BASELINE.md), the [Astra creative-output profile](research/2026-12-20-taste-transfer/ASTRA-PATTERNS.md), and the [local dispatcher pilot](research/2026-12-20-taste-transfer/pilot.html). Archive observations are hypotheses; no participant study has been run.
+
 | Question and evidence | What happened | What remains open |
 |---|---|---|
 | [Decision ownership](research/2026-12-20-ownership64/FINDINGS.md) · 64 assignments on eight upstream tasks | Returning test design to Luna raised joint passes from 1/8 to 4/8 on identical patches. Both reviewers missed both cases where every candidate failed. | Tests did not guide repairs. The [workflow](NORTH_STAR.md) needs fresh trials. |
+| [Fresh Rust changes](BENCHMARK.md) · 28 sessions | Final frozen suites passed on 6/8 tasks for Luna, 7/8 with current amp and 8/8 for Astra. The candidate improved HTTP and tied on WAV. | No solver used live advice. Extra checks exposed missed regressions. Both defaults retained. |
 | [M7A scorer](research/2026-12-20-m7a/README.md) · 12 synthetic pairs | Checks delivery, reporting, harmful advice and evidence freshness independently. | Live follow-through and transfer remain unmeasured. |
 | [Luna guidance audit](research/2026-12-20-luna-guidance/README.md) · two histories | A review prompted full-frame verification. A written identity rule was overlooked elsewhere. | Independent transfer remains unmeasured. |
 | [Recovery pilot](research/2026-12-20-luna-path-change/README.md) · 30 sessions | 29 deliveries accepted. All three final guarded runs verified identity first. | Small fixture cohorts, production benefit unknown. |
@@ -25,5 +28,6 @@ From the repository root run `python -X utf8 tests/replay.py` with Python 3.10+.
 | Recovery | `python score.py`, then repeat with arguments `repeat1` and `repeat2` separately |
 | R1/R2, R3/R4, R5/R6 | `python -X utf8 replay.py` |
 | Adaptive | `python audit.py`, `python verify.py`, `python check_real.py` |
+| Taste transfer pilot | `python gate_test.py`, `python pilot_test.py`, `python analysis_test.py`, `python transfer_test.py`, `python case-bank/case_bank_test.py`, `python case-bank/schedule_test.py`, `python case-bank/review_page_test.py`, `python case-bank/analyze_reviews_test.py` |
 
-A replay tests scoring against archived evidence. A replication needs new observations. [Plan a fresh comparison](EXPERIMENTS.md).
+A replay tests scoring against archived evidence. A replication needs new observations. [Plan a fresh comparison](research/EXPERIMENTS.md).

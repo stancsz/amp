@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/baby-astra.jpg" width="138" alt="amp — 星星抱着熟睡的月亮">
+  <img src="assets/baby-astra.jpg" width="138" alt="amp 与 Luna 制作游戏模型的八个场景">
 </p>
 
 <h1 align="center">amp</h1>
@@ -19,10 +19,8 @@
 </p>
 
 <p align="center">
-  <a href="skills/README.md">安装 amp</a> · <a href="docs/ATTACHMENTS.md">图像与音频</a> · <a href="docs/RESEARCH.md">研究记录</a>
+  <a href="skills/README.md">安装 amp</a> · <a href="docs/reference/ATTACHMENTS.md">图像与音频</a> · <a href="docs/RESEARCH.md">研究记录</a>
 </p>
-
-![07 号靶位，戴手套的手在操作台上方抬起步枪](assets/range07/reload.jpg)
 
 <p align="center"><sub>WARLINK RANGE 07　 /　 Unreal Engine　 /　 游戏实机截图</sub></p>
 
@@ -44,8 +42,6 @@ Luna 和其他开发者一起制作、测试了 Warlink Range 07。审核另一�
 Luna 回到母片逐帧核对。按 **每秒 60 帧** 计算，15 秒就是 **900 帧**。据 Luna 报告，这 900 帧与母片的 **第 7 至 22 秒** 依次吻合。[阅读现场记录](docs/research/2026-12-20-luna-guidance/README.md)
 
 ## 借用 Astra 的眼睛、耳朵和审美
-
-![07 号靶位前方的十米纸靶和右侧计数器](assets/range07/lane.jpg)
 
 | Luna 关注什么 | 请 Astra 判断什么 | Luna 如何验证 |
 |---|---|---|
@@ -85,7 +81,7 @@ cargo run --locked --offline -- decide "Choose" --options A,B,C --provider fake
 cargo run --locked --offline -- run --request tests/fixtures/decide.json --profile compact-v1 --provider fake
 ```
 
-第一条决策命令返回 A，第二条在 JSON 中返回 C。这个差异用于检查配置切换是否生效。[命令契约](docs/CONTRACTS.md) · [配置](docs/CONFIGURATION.md) · [执行记录](docs/TELEMETRY.md)
+第一条决策命令返回 A，第二条在 JSON 中返回 C。这个差异用于检查配置切换是否生效。[命令契约](docs/reference/CONTRACTS.md) · [配置](docs/reference/CONFIGURATION.md) · [执行记录](docs/reference/TELEMETRY.md)
 
 ## 一分钟复核 40 个任务
 
@@ -105,6 +101,6 @@ python -X utf8 docs/research/2026-12-19-r56/replay.py
 
 第一轮想收集 **10 个新案例**。只需描述哪里卡住、如何判断修好。提示让结果变差的案例同样有价值。也欢迎复核分数，或设计一组对照实验。
 
-[从一句提示开始](CONTRIBUTING.md) · [挑选实验](docs/EXPERIMENTS.md) · [提交案例](https://github.com/stancsz/amp/issues/new/choose)
+[从一句提示开始](CONTRIBUTING.md) · [挑选实验](docs/research/EXPERIMENTS.md) · [提交案例](https://github.com/stancsz/amp/issues/new/choose)
 
 [路线图](docs/ROADMAP.md) · [文档](docs/README.md) · [版本说明](CHANGELOG.md) · [MIT 许可](LICENSE) · [第三方材料和品牌](NOTICE.md)

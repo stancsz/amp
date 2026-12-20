@@ -27,11 +27,11 @@ Replace HASH with the local `review_sha256` from validation. Check the returned 
 
 With `--review-sha256`, Codex requires an explicit Astra `--model` and a matching served model for a completed contribution. Use `ask` for a diagnostic explanation. A Codex `decide` response has one ID line and, only with `why`, one reason line.
 
-`--once FILE` creates and flushes an exclusive intent marker containing the receipt ID after local checks and before dispatch. Any existing marker blocks another attempt. Keep one dedicated path per task across restarts. Never use a test marker for real work. The CLI cannot detect another path or an unrelated unguarded invocation. For [journal integration](reference/CONTINUITY.md), add `--journal JOURNAL`. A failed post-dispatch journal write preserves the original outcome and returns exit 8.
+`--once FILE` creates and flushes an exclusive intent marker containing the receipt ID after local checks and before dispatch. Any existing marker blocks another attempt. Keep one dedicated path per task across restarts. Never use a test marker for real work. The CLI cannot detect another path or an unrelated unguarded invocation. For [journal integration](CONTINUITY.md), add `--journal JOURNAL`. A failed post-dispatch journal write preserves the original outcome and returns exit 8.
 
 ## Input
 
-See [request v1](../schemas/request-v1.json) and the [decision fixture](../tests/fixtures/decide.json). Every operation requires schema_version 1, operation, goal and payload. Evidence and constraints are optional arrays of nonblank strings.
+See [request v1](../../schemas/request-v1.json) and the [decision fixture](../../tests/fixtures/decide.json). Every operation requires schema_version 1, operation, goal and payload. Evidence and constraints are optional arrays of nonblank strings.
 
 | Operation | Payload | Successful contribution |
 |---|---|---|
@@ -44,7 +44,7 @@ The parser rejects input over 1 MiB, container depth over 32, invalid UTF-8, dup
 
 ## Output
 
-[Response v1](../schemas/response-v1.json) embeds a [receipt](TELEMETRY.md). Request and receipt IDs are opaque and equal for one invocation. Only completed can carry a contribution. The command emits one JSON document to stdout in structured mode. Diagnostics go to stderr. Check status and exit code before using the result.
+[Response v1](../../schemas/response-v1.json) embeds a [receipt](TELEMETRY.md). Request and receipt IDs are opaque and equal for one invocation. Only completed can carry a contribution. The command emits one JSON document to stdout in structured mode. Diagnostics go to stderr. Check status and exit code before using the result.
 
 | Exit | Status or condition |
 |---|---|

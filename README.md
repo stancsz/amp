@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/baby-astra.jpg" width="138" alt="amp — a star holding a sleeping moon">
+  <img src="assets/baby-astra.jpg" width="138" alt="amp and Luna modeling game assets in eight scenes">
 </p>
 
 <h1 align="center">amp</h1>
@@ -19,10 +19,8 @@
 </p>
 
 <p align="center">
-  <a href="skills/README.md">Install amp</a> · <a href="docs/ATTACHMENTS.md">Review media</a> · <a href="docs/RESEARCH.md">Research</a>
+  <a href="skills/README.md">Install amp</a> · <a href="docs/reference/ATTACHMENTS.md">Review media</a> · <a href="docs/RESEARCH.md">Research</a>
 </p>
-
-![A gloved hand tilts the rifle above the bench in lane 07](assets/range07/reload.jpg)
 
 <p align="center"><sub>WARLINK RANGE 07　 /　 Unreal Engine　 /　 In-game capture</sub></p>
 
@@ -44,8 +42,6 @@ Luna helped build and test Warlink Range 07. When the team reviewed a separate 1
 Luna went back to the master. At **60 fps**, that meant checking **900 frames**. Luna reported matching the entire sequence to seconds **7–22** of the original. [Read the field notes](docs/research/2026-12-20-luna-guidance/README.md).
 
 ## What to show Astra
-
-![The ten-metre paper target and shot counter in lane 07](assets/range07/lane.jpg)
 
 | What Luna needs | What Astra can help judge | How Luna checks |
 |---|---|---|
@@ -87,7 +83,7 @@ cargo run --locked --offline -- decide "Choose" --options A,B,C --provider fake
 cargo run --locked --offline -- run --request tests/fixtures/decide.json --profile compact-v1 --provider fake
 ```
 
-Expect A, then C in JSON. That difference is deliberate so you can detect a profile that was silently ignored. [CLI contracts](docs/CONTRACTS.md) · [Profiles](docs/CONFIGURATION.md) · [Receipts](docs/TELEMETRY.md)
+Expect A, then C in JSON. That difference is deliberate so you can detect a profile that was silently ignored. [CLI contracts](docs/reference/CONTRACTS.md) · [Profiles](docs/reference/CONFIGURATION.md) · [Receipts](docs/reference/TELEMETRY.md)
 
 ## Replay 40 tasks in a minute
 
@@ -107,6 +103,6 @@ The [local Rust commands](docs/reference/EXECUTION.md) verify file identity and 
 
 We're looking for **ten fresh cases**. Describe a failure and a way to tell whether it was fixed. A hint that made things worse is especially useful. You can also audit a score or design a paired trial.
 
-[Start with one hint](CONTRIBUTING.md) · [Choose an experiment](docs/EXPERIMENTS.md) · [Open an issue](https://github.com/stancsz/amp/issues/new/choose)
+[Start with one hint](CONTRIBUTING.md) · [Choose an experiment](docs/research/EXPERIMENTS.md) · [Open an issue](https://github.com/stancsz/amp/issues/new/choose)
 
 [Roadmap](docs/ROADMAP.md) · [Documentation](docs/README.md) · [Release notes](CHANGELOG.md) · [MIT](LICENSE) · [Third-party materials and branding](NOTICE.md)
