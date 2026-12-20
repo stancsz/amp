@@ -1,8 +1,10 @@
 <p align="center">
-  <img src="assets/baby-astra.jpg" width="190" alt="amp — a star holding a sleeping moon">
+  <img src="assets/baby-astra.jpg" width="138" alt="amp — a star holding a sleeping moon">
 </p>
 
-<h1 align="center">amp</h1>
+<h1 align="center">Luna + amp = Mini Astra</h1>
+
+<p align="center">Luna builds the game. With amp, she can borrow Astra’s eyes, ears, and taste.</p>
 
 <p align="center">
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a>
@@ -14,50 +16,62 @@
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/research-preview%201-6456a6" alt="Research Preview 1"></a>
 </p>
 
-<p align="center"><strong>Luna + amp = Mini Astra</strong></p>
-
-Luna builds the game. Astra gets one question. **amp** helps Luna decide what to show, what to ask, and how to test the answer.
-
-![Warlink Range 07 in Unreal Engine, with a gloved hand tilting the rifle above the bench and sunlit targets beyond](assets/range07/reload.jpg)
-
-*Warlink Range 07 · Unreal Engine · In-game screenshot*
-
-[Install amp](skills/README.md) · <a href="#try-it-offline">Try it offline</a> · [Read the research](docs/RESEARCH.md)
-
-## Fifteen seconds on the range
-
-Watch the white plate as you walk into lane 07. Then watch the left hand as the rifle turns. A screenshot can sell either moment. The hard part is everything in between.
-
 <p align="center">
-  <img src="assets/range07/entry.gif" width="49%" alt="Walking from the booth entrance to the firing line in lane 07">
-  <img src="assets/range07/reload.gif" width="49%" alt="Turning back from the range controls and beginning a reload">
+  <a href="skills/README.md">Install amp</a> · <a href="docs/ATTACHMENTS.md">Review media</a> · <a href="docs/RESEARCH.md">Research</a>
 </p>
 
-*Two silent excerpts from the Cinema capture. [Media credits](NOTICE.md)*
+![A gloved hand tilts the rifle above the bench in lane 07](assets/range07/reload.jpg)
 
-Luna helped build and test Warlink Range 07 alongside other contributors. During review of a separate 15-second gameplay cut, Astra raised a question through amp. **How do you know the clip didn’t skip a beat between the frames you sampled?**
+<p align="center"><sub>WARLINK RANGE 07　 /　 Unreal Engine　 /　 In-game capture</sub></p>
 
-Luna went back to the master. At 60 frames per second, the cut had 900 frames. Luna reported matching all 900, in order, to seconds 7–22 of the original. A handful of perfect screenshots could have hidden a missing interval.
+## What can hide between 900 frames?
 
-That’s the idea behind Mini Astra. A smaller agent does the work and borrows a frontier model’s judgment at the point where it matters. The [Warlink field notes](docs/research/2026-12-20-luna-guidance/README.md) document that exchange. They don’t establish that Luna and Astra perform equally.
+Follow the white plate as Luna’s camera enters lane 07. Then watch the left hand as the reload begins. How many frames could you cut before the movement felt wrong?
 
-## How Luna borrows Astra’s eyes, ears, and taste
+<p align="center">
+  <img src="assets/range07/entry.gif" width="49%" alt="Entering lane 07">
+  <img src="assets/range07/reload.gif" width="49%" alt="Beginning a reload">
+</p>
 
-![The view from lane 07 with a paper target at ten metres, two steel plates and a shot counter on the right](assets/range07/lane.jpg)
+<p align="center"><sub>Entering the booth　 /　 Starting a reload　 ·　 Silent Cinema excerpts　 ·　 <a href="NOTICE.md">Credits</a></sub></p>
 
-**Eyes.** Look at the counter on the right. One full-resolution image is enough to read `0 / 10 shots`. To ask when the counter changes, Luna can send a numbered grid of frames with timestamps. Astra can point to the moment worth checking. Luna opens the original footage to verify it.
+Luna helped build and test Warlink Range 07. When the team reviewed a separate 15-second gameplay clip, Astra challenged the way Luna had checked it.
 
-**Ears.** Imagine a plate rings before it moves. Luna can pair the frames with up to 15 seconds of PCM WAV audio and give both the same starting time. Astra can flag a suspected mismatch. Luna checks the waveform against the first frame of movement and plays the passage again. This is an example review you can run with [attachments](docs/ATTACHMENTS.md).
+> Could a few good frames hide a gap in the footage?
 
-**Taste.** Which shot belongs in the trailer? The reload shows off the animation. For a first-time player, the walk into the booth reveals where to stand, where to look, and what to try. Give Astra the audience and a single contact sheet comparing both cuts, and ask what each one leaves unclear. Luna can test the choice by watching a new player take the first turn.
+Luna went back to the master. At **60 fps**, that meant checking **900 frames**. Luna reported matching the entire sequence to seconds **7–22** of the original. [Read the field notes](docs/research/2026-12-20-luna-guidance/README.md).
 
-## What amp does
+## What to show Astra
 
-1. **Luna checks locally first.** The [skill](skills/amp/SKILL.md) helps the agent isolate one decision that could change the result. If a local test settles it, the task costs zero Astra calls.
-2. **amp carries one question.** Luna selects the evidence and validates the request offline. With permission, the standalone Rust CLI sends the reviewed inputs once and records a receipt. The original video stays local. There’s no automatic retry.
-3. **Luna tests the advice.** A suggestion becomes a check against the working build, the source footage, or the user’s actual experience. Luna owns the edit and the result.
+![The ten-metre paper target and shot counter in lane 07](assets/range07/lane.jpg)
+
+| What Luna needs | What Astra can help judge | How Luna checks |
+|---|---|---|
+| **Eyes** | A still shows `0 / 10 shots`. Which two frames bracket the first change? | Find the exact frame in the source video. |
+| **Ears** | Suppose a plate seems to ring early. Pair a timestamped frame grid with up to 15 seconds of PCM WAV audio. | Compare the waveform with the first visible movement and replay the passage. |
+| **Taste** | Which opener helps a new player find the target, the walk into the booth or the reload? | Show each cut to first-time players and see where they look. |
+
+These are example reviews. The GIFs above are silent.
+
+### One question at most
+
+Luna starts with a local test. If a decision still matters, the [amp skill](skills/amp/SKILL.md) helps Luna select the evidence and frame one question. The Rust CLI validates the request offline. With permission, it sends the reviewed inputs once and records a receipt. The original video stays local. Luna makes the edit and tests the result.
+
+## When does Astra help?
+
+| Study · scoring unit | Luna alone | Luna with Astra | Direct Astra |
+|---|---:|---:|---:|
+| [Delayed hint](docs/research/2026-12-19-r56/README.md) · tasks passed | 37/40 | **38/40** | 37/40 |
+| [Detailed work order](docs/research/2026-12-20-workflow/FINDINGS.md) · extra checks passed on one Rust task | 6/8 | **7/8** | 8/8 |
+| [Luna designs the tests](docs/research/2026-12-20-ownership64/FINDINGS.md) · fixes passing both the upstream suite and a regression test that caught the bug | 3/8 | **4/8** | 1/8 |
+
+**Who writes the test matters.** On identical patches, moving test design from Astra to Luna raised joint passes from 1/8 to 4/8. The tests were scored separately and did not guide repairs.
+
+Compare within each row. These experiments used different workflows and attempt counts. In the first, Luna’s second retry also reached 38/40 after a retrospective syntax fix. The results don’t establish model parity.
 
 ## Try it offline
+
+After [installation](skills/README.md), invoke `$amp` in Codex or `/amp` in Claude Code. To try the CLI without sending anything, run the commands below from the repository root.
 
 **Research Preview 1** includes real archived experiments and an offline Rust CLI. The [published preview](https://github.com/stancsz/amp/releases/tag/v0.1.0-preview.1) uses synthetic answers only. Replays and the default build need no account.
 
@@ -82,21 +96,6 @@ python -X utf8 docs/research/2026-12-19-r56/replay.py
 ```
 
 The last line should read `Retrospective self plus syntax correction [2] 38`. The script checks saved observations and recomputes scores. It never runs submitted patches or calls a model.
-
-## The missing bracket
-
-A delayed hint beat a matched retry by one task. On inspection, task 2 was missing a closing JSON bracket. Fixing that locally recovered the same task.
-
-| Workflow | Passes out of 40 | Astra tokens |
-|---|---:|---:|
-| Luna first attempt | 31 | 0 |
-| Luna first retry | 36 | 0 |
-| Luna second retry | 37 | 0 |
-| Direct Astra | 37 | 28,039 |
-| Delayed hint (exploratory) | 38 | 2,294 |
-| Second retry with local syntax correction (retrospective) | 38 | 0 |
-
-These workflows used different numbers of attempts. Astra tokens exclude Luna usage. The local correction was identified after seeing the results. This study establishes neither model parity nor billing savings. [Read the study](docs/research/2026-12-19-r56/README.md) · [Browse all experiments](docs/RESEARCH.md)
 
 ## v0.2 — Reliable Execution (in development)
 

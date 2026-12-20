@@ -1,8 +1,10 @@
 <p align="center">
-  <img src="assets/baby-astra.jpg" width="610" alt="amp — a star holding a sleeping moon">
+  <img src="assets/baby-astra.jpg" width="138" alt="amp — 星星抱着熟睡的月亮">
 </p>
 
-<h1 align="center">amp</h1>
+<h1 align="center">Luna + amp = Mini Astra</h1>
+
+<p align="center">Luna 动手做游戏，amp 让她借用 Astra 的眼睛、耳朵和审美。</p>
 
 <p align="center">
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a>
@@ -14,15 +16,74 @@
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/research-preview%201-6456a6" alt="Research Preview 1"></a>
 </p>
 
-**输入 `$amp`，一次综合产品、工程、故障恢复、图像、视频、音频和教学指导。**
+<p align="center">
+  <a href="skills/README.md">安装 amp</a> · <a href="docs/ATTACHMENTS.md">图像与音频</a> · <a href="docs/RESEARCH.md">研究记录</a>
+</p>
 
-**一个小模型卡住时，向更强的模型请教一句，能走多远？**
+![07 号靶位，戴手套的手在操作台上方抬起步枪](assets/range07/reload.jpg)
 
-有时值得请教，有时自己再试一次就够了。Astra宝宝 想找到两者的分界。第一版研究预览收录了真实实验记录，以及一套可以离线测试的 Rust 命令行工具。已发布的预览版只返回模拟结果。复核实验和默认构建无需账号或密钥。
+<p align="center"><sub>WARLINK RANGE 07　 /　 Unreal Engine　 /　 游戏实机截图</sub></p>
 
-**主分支新功能** · [安装统一技能 $amp](skills/README.md) · [图片、WAV、代码和视频九宫格](docs/ATTACHMENTS.md) · [对照评测](experiments/README.md)
+## 900 帧里，藏着什么？
 
-附件可在本地验证。真实咨询需要单独启用 Codex 功能、明确选择提供方并使用已获授权的订阅。
+走进 07 号靶位时，盯住远处的白色钢靶。换弹开始时，再看左手。抽掉几帧，你才会觉得动作不对劲？
+
+<p align="center">
+  <img src="assets/range07/entry.gif" width="49%" alt="走进 07 号靶位">
+  <img src="assets/range07/reload.gif" width="49%" alt="转身开始换弹">
+</p>
+
+<p align="center"><sub>走进靶位　 /　 开始换弹　 ·　 Cinema 无声片段　 ·　 <a href="NOTICE.md">素材署名</a></sub></p>
+
+Luna 和其他开发者一起制作、测试了 Warlink Range 07。审核另一段 15 秒的实机录像时，Astra 通过 amp 对 Luna 的抽帧检查提出了一个问题。
+
+> 抽出来的画面都没问题，两帧之间会不会少了一段？
+
+Luna 回到母片逐帧核对。按 **每秒 60 帧** 计算，15 秒就是 **900 帧**。据 Luna 报告，这 900 帧与母片的 **第 7 至 22 秒** 依次吻合。[阅读现场记录](docs/research/2026-12-20-luna-guidance/README.md)
+
+## 借用 Astra 的眼睛、耳朵和审美
+
+![07 号靶位前方的十米纸靶和右侧计数器](assets/range07/lane.jpg)
+
+| Luna 关注什么 | 请 Astra 判断什么 | Luna 如何验证 |
+|---|---|---|
+| **眼睛** | 截图上写着 `0 / 10 shots`。看带时间戳的连拍图，计数第一次变化发生在哪两帧之间？ | 回到原片，找出变化的那一帧。 |
+| **耳朵** | 假如钢靶似乎提前响了，把带时间戳的画面和同一起点、最长 15 秒的 PCM WAV 音频一起交给 Astra 判断。 | 对照波形和钢靶开始移动的第一帧，再回放确认。 |
+| **审美** | 走进靶位和换弹，哪个开场更方便新玩家找到目标？ | 让两组新玩家分别看两个版本，观察他们先看哪里。 |
+
+以上是可以尝试的评审方式。前面的两段 GIF 没有声音。
+
+### 每项任务最多问一次
+
+Luna 先在本地验证。如果还有影响结果的选择，[amp 技能](skills/amp/SKILL.md) 会帮她挑选证据，提炼出一个问题。Rust 命令行工具先离线校验，获得授权后只发送一次审核过的材料，并记录回执。原视频留在本地。Luna 负责修改和验证。
+
+## Astra 什么时候帮得上忙？
+
+| 研究与计分方式 | Luna 独立完成 | Luna 与 Astra 协作 | Astra 独立完成 |
+|---|---:|---:|---:|
+| [延后提示](docs/research/2026-12-19-r56/README.md) · 通过的任务数 | 37/40 | **38/40** | 37/40 |
+| [Astra 给出详细分工](docs/research/2026-12-20-workflow/FINDINGS.md) · 同一项 Rust 任务通过的补充检查数 | 6/8 | **7/8** | 8/8 |
+| [Luna 设计测试](docs/research/2026-12-20-ownership64/FINDINGS.md) · 同时通过上游测试和能复现原始缺陷的回归测试的修复数 | 3/8 | **4/8** | 1/8 |
+
+**谁来写测试，会影响结果。** 补丁保持不变，把测试设计从 Astra 交回 Luna，联合通过数就从 1/8 升到了 4/8。这些测试单独评分，没有用来指导修复。
+
+请在同一行内比较。各研究的流程和尝试次数不同。第一项研究中，事后修正一处语法错误，Luna 的第二次重试也达到了 38/40。这些结果不足以证明两个模型能力相当。
+
+## 离线试用
+
+[安装](skills/README.md)后，在 Codex 中输入 `$amp`，在 Claude Code 中输入 `/amp`。也可以直接在仓库根目录运行以下命令，离线体验命令行工具。
+
+[研究预览版 1](https://github.com/stancsz/amp/releases/tag/v0.1.0-preview.1) 只返回模拟结果。默认构建和实验复核无需账号。实时咨询需要单独启用 Codex、明确选择提供方并使用已获授权的订阅。
+
+安装当前稳定版 Rust 后，可用仓库自带的依赖离线构建。
+
+```sh
+cargo build --locked --offline
+cargo run --locked --offline -- decide "Choose" --options A,B,C --provider fake
+cargo run --locked --offline -- run --request tests/fixtures/decide.json --profile compact-v1 --provider fake
+```
+
+第一条决策命令返回 A，第二条在 JSON 中返回 C。这个差异用于检查配置切换是否生效。[命令契约](docs/CONTRACTS.md) · [配置](docs/CONFIGURATION.md) · [执行记录](docs/TELEMETRY.md)
 
 ## 一分钟复核 40 个任务
 
@@ -34,46 +95,9 @@ python -X utf8 docs/research/2026-12-19-r56/replay.py
 
 最后一行应显示 `Retrospective self plus syntax correction [2] 38`。脚本根据已保存的观察记录重新计分，不会运行模型生成的补丁，也不会调用模型。
 
-## 一个括号的差距
-
-等 Luna 自己重试后再给提示，比同样次数的自行重试多解决了一道题。回头看第 2 题，我们发现 JSON 少了一个右括号。在本地补上它，也能解决同一道题。
-
-| 方法 | 通过数（共 40 题） | Astra 用量（Token） |
-|---|---:|---:|
-| Luna 首次尝试 | 31 | 0 |
-| Luna 第一次重试 | 36 | 0 |
-| Luna 第二次重试 | 37 | 0 |
-| Astra 直接回答 | 37 | 28,039 |
-| 延后给提示（探索性实验） | 38 | 2,294 |
-| 第二次重试加本地语法修复（事后复核） | 38 | 0 |
-
-各组尝试次数不同，表中未计 Luna 用量。语法修复是在看到结果后发现的。这组数据无法证明模型能力相当，也不能推算实际费用节省。[实验原文](docs/research/2026-12-19-r56/README.md) · [全部研究](docs/RESEARCH.md)
-
 ## v0.2 — 可靠执行（开发中）
 
 [本地 Rust 命令](docs/reference/EXECUTION.md) 可核对文件身份和测试结果，并在完整检查前运行前置检查。这些命令可离线使用，无需 Python 或服务商凭据。[amp 工作流](skills/README.md) 使用这些检查来验证交付结果。
-
-## 怎样工作
-
-```text
-调用者和技能    判断要不要问、问什么
-      ↓
-配置文件        选择推理强度和回答目标
-      ↓
-Rust 核心       校验 → 最多发送一次 → 核验结果
-      ↓
-提供方          默认模拟，主分支可选 Codex
-```
-
-调用者负责应用和验证答案。CLI 不会自动重试。安装当前稳定版 Rust 后，可用仓库自带的依赖离线构建。
-
-```sh
-cargo build --locked --offline
-cargo run --locked --offline -- decide "Choose" --options A,B,C --provider fake
-cargo run --locked --offline -- run --request tests/fixtures/decide.json --profile compact-v1 --provider fake
-```
-
-第一条决策命令返回 A，第二条在 JSON 中返回 C。这个差异用于检查配置切换是否生效。[命令契约](docs/CONTRACTS.md) · [配置](docs/CONFIGURATION.md) · [执行记录](docs/TELEMETRY.md)
 
 ## 带一个失败案例来
 
