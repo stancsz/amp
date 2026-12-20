@@ -37,6 +37,19 @@ with tempfile.TemporaryDirectory() as temp:
     entry = folder / "SKILL.md"
     main = entry.read_text(encoding="utf8")
     assert main.startswith('---\nname: amp\ndescription: "amp')
+    # Check the bundled guidance separately from the solver study.
+    intent = main.split("## Understand the user's real objective", 1)[1].split("## Before the first", 1)[0]
+    assert "literal answer" in intent and "unless superseded" in intent
+    assert "cost per success" in intent and "same units and denominator" in intent
+    assert "workflow guidance separate from evidence" in intent
+    assert "before classifying the task as complete" in main
+    delivery = main.split("## Deliver", 1)[1].split("## Request shape", 1)[0]
+    assert "Keep going" in delivery and "authorized, in-scope" in delivery
+    assert delivery.index("Apply explicit scope first") < delivery.index("Keep going")
+    assert "Reconcile updates in order" in delivery and "most consequential omission" in delivery
+    for prompt in ("Intent", "Creative direction", "Final delivery"):
+        assert f"**{prompt}**" in main
+    assert "cite it and stop" not in (folder / "references/product.md").read_text(encoding="utf8")
     # Exercise the published first-match policy offline. No inference or model scoring.
     policy = main.split("| Condition | Action |", 1)[1].split("## Execute", 1)[0]
     rows = re.findall(r"^\| ([^|]+?) \| ([^|]+?) \|$", policy, re.M)

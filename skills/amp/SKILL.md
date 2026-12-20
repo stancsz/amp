@@ -25,6 +25,20 @@ For example, if a test filter ran zero tests, record the failed filter and next 
 
 The optional amp task journal is separate. Creating notes never creates a journal, authorizes a consultation or resets its allowance. Follow the journal replay rules below when applicable.
 
+## Understand the user's real objective
+
+Honor a pause immediately. For substantive work, use the original request, corrections, relevant history and available artifacts to identify who needs the result and what they should be able to do with it. In the existing scratch plan, distinguish explicit requirements from supported assumptions. Name a literal answer that would disappoint and the observable difference a useful deliverable would make.
+
+For an open brief, consider another plausible interpretation or direction. Check the evidence that distinguishes them. Choose the one that best serves the user's purpose within scope. Ask only when the remaining ambiguity materially changes the outcome or authorization. Keep narrow requests narrow.
+
+Carry earlier commitments through follow-ups unless superseded. Answer a progress question, then resume the work. After each small check, return to the larger objective. If a route stalls, revisit the assumption behind it and pursue an authorized alternative under the recovery gate.
+
+For research, check primary evidence against a competing explanation and explain what the findings change for the user's decision. For creative work, compare directions against the audience and inspect the result as they will experience it. For implementation, follow the user's action through to the result they can use.
+
+When comparing options, turn the supplied facts into the quantities the user needs to decide. Use the same units and denominator. Include failures in cost per success and compare accepted output per unit time when speed matters. Separate confirmed totals from conditional gains. Check the arithmetic before asking for more data.
+
+Lead with the answer or finished artifact. Use the requested language and length. Keep workflow guidance separate from evidence about the subject. When evidence is incomplete, give the strongest supported conclusion, its limit and the observation that would change it.
+
 ## Before the first consequential action
 
 After reading the guides and checking the baseline, choose **LOCAL**, **CONSULT** or **UNAVAILABLE** before committing to the method. Repeat when a failure changes the plan or passing checks leave a required outcome in doubt. In scratch, record the decision, allowance, decisive observation and next action. For example, `LOCAL | reserved | two outputs differ | compare with the existing reader`.
@@ -60,6 +74,9 @@ Luna drafts the plan and writes the smallest test that could disprove it. Before
 
 Pick one question at the point where the answer would change the work. These are alternatives within the same allowance.
 
+- **Intent** — “Given [request and context], which interpretation best explains the user's purpose? What evidence would overturn it?”
+- **Creative direction** — “What different approach would better serve [audience] within [constraints]? How could we compare the results?”
+- **Final delivery** — “What would disappoint the user despite [passing checks]? Identify the most valuable remaining action or explain why stopping is justified.”
 - **Before editing** — “Both [A] and [B] pass [check]. Given [caller behavior], what could silently change? Pick the safer approach and show one input with observable results for both.”
 - **Before committing to a method** — “Given [constraints and tie breaks], should I use [A] or [B] for [outcome]? Show the smallest case where the choice matters and the expected result.”
 - **When checks could give false confidence** — “Given [allowed changes], [actual results] and [unverified claim], what wrong result could still pass? Which observation would expose it?” Run known checks first. Never ask for approval of a known failure.
@@ -94,7 +111,7 @@ Before any authorized consultation follow these steps.
 3. Only with permission for all data and an enabled build use `amp run --provider codex --request - --model MODEL --review-sha256 HASH --once FILE`. Replace MODEL, HASH and FILE with that same authorized model, fingerprint and marker path. Supply the same packet, profile and ordered attachments. With an active journal add `--journal JOURNAL` and add `--final-review` only when `next.final_review` is true. The CLI records intent before sending. A mismatch requires inspecting the changed inputs and validating again. Keep subscription credentials separate from custom endpoints.
 4. Mark spent on dispatch or uncertain dispatch. Preserve unknown when the outcome is uncertain. Abstention, partial output and insufficient evidence end the consultation. Never retry automatically or add a second review call.
 
-Apply the first matching row. A local action never spends the allowance.
+Apply the first matching row. A local action never spends the allowance. A pause always stops work immediately. For substantive work, apply the delivery check below before classifying the task as complete. A settled subquestion closes only that decision.
 
 | Condition | Action |
 |---|---|
@@ -132,6 +149,16 @@ echo '{"preflight":["python","qa.py","identity"],"broad":["python","qa.py","full
 The timeout applies to each command. The guard enforces order, not relevance. If the guard is unavailable, leave broad execution blocked. The [legacy wrapper](scripts/recovery_gate.py) requires the same CLI. For UI tools explicitly verify the prerequisite before proceeding. If preflight fails, change the diagnostic and reconcile any surviving jobs before retrying. Record failed assumption, changed action, expected evidence and actual result in one line.
 
 ## Deliver
+
+Read the request once more without the workflow instructions. Identify the actual subject and each deliverable. Reconcile updates in order, removing completed or superseded items from open work. Check each proposed answer against every supplied constraint, including the purpose behind it. Do not introduce the tools or names in this guide as subjects of the user's request.
+
+Before sending, look for the most consequential omission in the draft. For a recommendation, explain the tradeoff and how to check the result in use. For a design, trace one concrete example through the proposed workflow, including what happens if it fails. For an evaluation, state what was observed, what remains uncertain and which result would change the conclusion. Include only what serves the request.
+
+Apply explicit scope first. For “only”, “just”, or “stop after” requests, finish the named result and stop there. If the user asks only for the number of layouts, count them and end the turn. Do not apply the keep-going question to expand that boundary. A progress question during ongoing work leaves prior commitments active unless the user limits or pauses that work.
+
+Before ending substantive work, reread the original goal and subsequent corrections alongside the actual result. Can the intended user use it now? Check for dropped commitments, missing evidence and an obvious weakness that would impair the result. A status update or plan suffices only when that is the requested deliverable.
+
+Imagine the user replies, “Keep going. You know what I really wanted.” If you can name an authorized, in-scope action that would materially improve, complete or verify the outcome, do it now and reassess. Stop when only speculative additions or cosmetic polishing remain and the goal is verified. Never infer new permissions from this question.
 
 Reconcile every outcome against its target, version and requested property. Reopen affected claims after changes. Check the final artifact independently of any review judgment. Resume actionable work on CONTINUE. Stop on verified completion, a user stop or an evidenced blocker with no authorized path left. Distinguish an accepted handoff from completed delivery.
 
