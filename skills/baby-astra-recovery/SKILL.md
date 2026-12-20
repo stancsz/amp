@@ -7,9 +7,11 @@ description: Recover when repeated actions yield the same evidence, a verified r
 
 Check stop requests, permissions and the original acceptance criteria first. If every condition is verified, report and finish immediately. If permission is missing, pause. If the next useful check is known, do it without a hint.
 
-Compare the last two actions and observations. A slow job or a changed observation alone is not a stall. Name the assumption that survived repeated failure. Check a cheap alternative such as the actual test name, supported command, active window or rendered state.
+Compare the last two actions and observations. Check the last meaningful artifact or acceptance result, current owner, elapsed time and dependency status. A slow job with observable progress can continue. A runnable idle task, repeated same-cause failure or evidence-free timeout calls for a different next check. Reconcile existing jobs, receipts and artifacts before redispatching. If external capacity is unavailable, preserve work, continue independent authorized work if available and report the dependency; repeated advice cannot release capacity.
 
-If still blocked, ask for one check whose possible outcomes lead to different actions. Include the objective, last verified state and failed assumption. Perform the authorized check once. Re-evaluate completion before any more work. If still unresolved, report the blocker and evidence. Do not schedule reminders or repeated calls.
+Name the assumption that survived repeated failure. Check a cheap alternative such as the actual test name, supported command, active window or rendered state. If broad QA timed out, first prove the test environment, target identity and one observable artifact. If a fix addresses known review deltas, retest those deltas before broader acceptance.
+
+If still blocked, ask for one check whose possible outcomes lead to different actions. Include the objective, owner, last verified progress, elapsed time, failed assumption, remaining acceptance gates and relevant dependency state. Perform the authorized check once and verify the new evidence. Resume the original task if recovered. A failed or partial check leaves its gate open; distinguish the smaller preflight from end-to-end acceptance. Re-evaluate completion before any more work. If no authorized action can advance the task, report the specific blocker and evidence. Do not schedule reminders or repeated calls.
 
 ## Offline example
 

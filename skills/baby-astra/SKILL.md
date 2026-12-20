@@ -11,6 +11,14 @@ Choose one shape. Use `decide` for distinct labeled options, `improve` for a dra
 
 Give the caller the proposed packet and one acceptance check. When reviewing an independently supplied answer, verify the option belongs to the request or test the correction locally. Treat insufficient evidence, abstention, partial output and uncertain dispatch as stops. Do not chain skills or retry automatically.
 
+## Use during execution
+
+Before a risky or costly step, define the next observable acceptance gate. Consult only when an unresolved decision could change the next action, or when a runnable task has stopped producing new evidence. Check local state first. A build, capture, test or other job with observable progress can continue. Reconcile existing jobs and diagnose external capacity or permission blockers before requesting advice.
+
+For recovery, include one objective, owner, last verified progress and elapsed time, repeated failure or missing artifact, remaining acceptance gates, and relevant dependency state. Ask for the smallest authorized action that would produce new evidence. Prefer a narrow preflight before broad end-to-end QA and focused retesting after a fix. The primary agent applies and verifies the advice, retains ownership, and resumes the original task. A preflight or passing unit test satisfies only its own gate.
+
+When measuring a workflow, define comparable independently accepted work units first. Record elapsed time, stall-to-new-evidence time, evidence-free timeouts, rework and external blocked time. Use these observations to tune triggers; a fixed time limit or tool-call count alone cannot establish a stall or a speedup.
+
 ## Request shape (v1)
 
 Every packet has `schema_version: 1`, `operation`, `goal`, and `payload`. Put observations in the optional top-level `evidence` array and requirements in the optional top-level `constraints` array. Both arrays contain strings. Use only the operation's declared payload fields:
