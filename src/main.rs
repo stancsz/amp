@@ -16,8 +16,9 @@ use std::{
     fs::{File, OpenOptions},
     hash::{BuildHasher, RandomState},
     io::{self, Read, Write},
+    path::Path,
     process::ExitCode,
-    time::Instant,
+    time::{Instant, SystemTime, UNIX_EPOCH},
 };
 
 const LIMIT: usize = 1024 * 1024;
@@ -93,6 +94,7 @@ fn flags(args: &[String], command: &str, files: &mut Vec<String>) -> Result<Flag
             continue;
         }
         let value = match key {
+            "no-telemetry" if matches!(command, "run" | "decide") => "true".into(),
             "json" => "true".into(),
             "why" if command == "decide" => "true".into(),
             "options" if command == "decide" => iter.next().ok_or("missing_value")?.clone(),
@@ -151,6 +153,7 @@ struct Run {
     attachments: Vec<attachments::Info>,
     called: bool,
     path: Option<String>,
+    automatic: bool,
 }
 impl Run {
     fn dispatch(&mut self, args: &[String]) -> Result<Outcome> {
@@ -162,7 +165,13 @@ impl Run {
         };
         let mut paths = vec![];
         let f = flags(&args[start..], cmd, &mut paths)?;
+        if f.contains_key("no-telemetry") && f.contains_key("receipt-file") {
+            return Err("invalid_cli");
+        }
         self.path = f.get("receipt-file").cloned();
+        self.automatic = self.path.is_none()
+            && !f.contains_key("no-telemetry")
+            && env::var_os("AMP_TELEMETRY").as_deref() != Some(std::ffi::OsStr::new("0"));
         let req = request(cmd, args, &f)?;
         let op = req.op();
         self.op = Some(op);
@@ -196,14 +205,45 @@ impl Run {
         Ok(result)
     }
 }
-fn append(path: &str, receipt: &Receipt) -> io::Result<()> {
+fn record_local(receipt: &Receipt, outcome: &Outcome) -> io::Result<()> {
+    let home = env::home_dir()
+        .filter(|p| p.is_absolute())
+        .ok_or(io::ErrorKind::NotFound)?;
+    let dir = home.join(".amp");
+    let mut builder = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    builder.recursive(true).create(&dir)?;
+    let code = match outcome {
+        Outcome::Rejected { code }
+        | Outcome::Incomplete { code }
+        | Outcome::Failed { code }
+        | Outcome::Uncertain { code } => Some(*code),
+        _ => None,
+    };
+    let mut row = serde_json::to_value(receipt)?;
+    row["recorded_at_ms"] = (SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(io::Error::other)?
+        .as_millis() as u64)
+        .into();
+    row["error_code"] = code.into();
+    append(&dir.join("telemetry.jsonl"), &row)
+}
+
+fn append(path: &Path, receipt: &impl serde::Serialize) -> io::Result<()> {
     let mut data = serde_json::to_vec(receipt)?;
     data.push(b'\n');
-    let mut f = OpenOptions::new()
-        .read(true)
-        .create(true)
-        .append(true)
-        .open(path)?;
+    let mut options = OpenOptions::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let mut f = options.read(true).create(true).append(true).open(path)?;
     f.lock()?;
     // Avoid mixing a receipt with an unrelated file or a torn JSONL tail.
     let len = f.metadata()?.len();
@@ -339,9 +379,13 @@ fn run(args: Vec<String>) -> u8 {
         confirmed_usd: None,
         subscription_units: None,
     };
+    let local_failed = state.automatic && record_local(&receipt, &outcome).is_err();
+    if local_failed {
+        eprintln!("telemetry_write_failed");
+    }
     let failed = state
         .path
-        .is_some_and(|path| append(&path, &receipt).is_err());
+        .is_some_and(|path| append(Path::new(&path), &receipt).is_err());
     let response = Response {
         schema_version: 1,
         request_id: &id,
@@ -349,7 +393,7 @@ fn run(args: Vec<String>) -> u8 {
         operation: state.op,
         outcome,
         receipt,
-        receipt_write_failed: failed,
+        receipt_write_failed: failed || local_failed,
     };
     if json {
         if !emit(&response) {

@@ -14,6 +14,7 @@ if os.name == "nt":
     BIN = BIN.with_suffix(".exe")
 ENV = {k: v for k, v in os.environ.items() if not k.startswith("BABY_ASTRA_")}
 SECRET = "CANARY_DO_NOT_LOG"
+ENV["AMP_TELEMETRY"] = "0"
 ENV.update(BABY_ASTRA_API_KEY=SECRET, BABY_ASTRA_BASE_URL="https://" + SECRET)
 validators = {}
 if "--schemas" in sys.argv:
@@ -117,6 +118,28 @@ env = {"BABY_ASTRA_CONTEXT": "70", "BABY_ASTRA_DECIDE_CONTEXT": "80"}
 assert invoke(*cfg, env=env)["context"] == 80
 assert invoke(*cfg, "--context", "90", env=env)["context"] == 90
 with tempfile.TemporaryDirectory() as tmp:
+    home = {"HOME": tmp, "USERPROFILE": tmp, "AMP_TELEMETRY": "1"}
+    telemetry = Path(tmp) / ".amp" / "telemetry.jsonl"
+    run(raw, "--no-telemetry", env=home)
+    run(raw, "--receipt-file", str(Path(tmp) / "explicit.jsonl"), env=home)
+    assert not telemetry.exists()
+    first = run(raw, env=home)
+    run(b"invalid", exit=4, env=home)
+    rows = list(map(json.loads, telemetry.read_bytes().splitlines()))
+    assert len(rows) == 2 and rows[0]["recorded_at_ms"] > 0
+    assert rows[0]["receipt_id"] == first["receipt_id"]
+    assert rows[1]["error_code"] == "invalid_json"
+    assert SECRET.encode() not in telemetry.read_bytes()
+    telemetry.write_bytes(b"broken")
+    for command in [("run", "--request", "-"), ("decide", "Pick", "--options", "A,B", "--json")]:
+        for fixture, expected in [("ok", 0), ("failed", 5)]:
+            args = (*command, "--provider", "fake", "--fixture", fixture)
+            baseline = invoke(*args, "--no-telemetry", data=raw, env=home, exit=expected)
+            failed = invoke(*args, data=raw, env=home, exit=expected)
+            assert failed["receipt_write_failed"] and telemetry.read_bytes() == b"broken"
+            assert failed["receipt"]["dispatch_count"] == baseline["receipt"]["dispatch_count"] == 1
+            for key in ("status", "code", "contribution"):
+                assert failed.get(key) == baseline.get(key)
     path = Path(tmp)
     custom = path / "custom.toml"
     text = (ROOT / "profiles/default-v1.toml").read_text().replace("default-v1", "local-test")

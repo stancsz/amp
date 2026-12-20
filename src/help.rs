@@ -53,7 +53,9 @@ Attachments: repeat --attach FILE for local PNG, JPEG, WAV or UTF-8 text/source.
 
 const RUN: &str = r#"Run and decide options:
   --provider fake|codex  Required for dispatch. Fake returns synthetic data.
-  --receipt-file FILE   Append a JSONL receipt to a dedicated file.
+  --receipt-file FILE   Write v1 receipts here instead of ~/.amp/telemetry.jsonl.
+  --no-telemetry        Disable local logging for this run or decide.
+                        AMP_TELEMETRY=0 disables automatic logging.
   --fixture NAME        Fake only: ok, pass, insufficient, abstained,
                         interrupted, timeout, failed, malformed, invented.
   --attach FILE         Repeat for reviewed local attachments.
