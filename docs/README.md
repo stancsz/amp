@@ -1,6 +1,6 @@
 # Baby Astra documentation
 
-[Starter skills](../skills/README.md) · [Files and Codex](ATTACHMENTS.md) · [Development checks](DEVELOPMENT.md)
+[amp: baby astra](../skills/README.md) · [Files and Codex](ATTACHMENTS.md) · [Development checks](DEVELOPMENT.md)
 
 [Research notebook](RESEARCH.md) · [Community experiments](EXPERIMENTS.md) · [Chinese introduction](../README.zh-CN.md)
 

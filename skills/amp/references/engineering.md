@@ -1,8 +1,3 @@
----
-name: baby-astra-engineering
-description: Challenge a proposed code fix with one invariant, counterexample or regression test when local evidence leaves a correctness question.
----
-
 # Find a test that can disprove the fix
 
 State the invariant and the smallest failing input. Run a focused reproducer first. If a local syntax check, type check or failing assertion identifies the repair, fix it within scope and rerun before requesting anything.

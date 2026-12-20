@@ -1,8 +1,3 @@
----
-name: baby-astra-product
-description: Review a disputed product decision when a user outcome, release scope or compatibility trade-off could change the recommendation.
----
-
 # Test one product assumption
 
 Draft a recommendation before asking for review. Identify the affected user, their current workflow, the proposed change and the cost of getting it wrong. If usage evidence or a documented promise decides the issue, cite it and stop.

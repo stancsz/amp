@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/baby-astra.jpg" width="610" alt="Baby Astra · Astra宝宝 — a star holding a sleeping moon">
+  <img src="assets/baby-astra.jpg" width="610" alt="amp: baby astra — a star holding a sleeping moon">
 </p>
 
-<h1 align="center">Baby Astra · Astra宝宝</h1>
+<h1 align="center">amp: baby astra</h1>
 
 <p align="center">
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a>
@@ -14,13 +14,15 @@
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/research-preview%201-6456a6" alt="Research Preview 1"></a>
 </p>
 
-**Big brain. Baby context.** How far can a smaller AI go with just one hint from a frontier model?
+**`$amp` brings product, engineering, recovery, visual, video, audio and teaching guidance into one review.**
 
-An agent gets stuck. It could try again, run a local check, or ask a stronger model one focused question. Baby Astra studies when that last step earns its cost.
+**Original research question** How far can a smaller AI go with just one hint from a frontier model?
+
+An agent gets stuck. It could try again, run a local check, or ask a stronger model one focused question. The original Baby Astra research studies when that last step earns its cost.
 
 **Research Preview 1** includes real archived experiments and an offline Rust CLI. The [published preview](https://github.com/stancsz/baby-astra/releases/tag/v0.1.0-preview.1) uses synthetic answers only. Replays and the default build need no account.
 
-**New on main** · [Pick one of seven skills](skills/README.md) · [Attach images, WAV or code](docs/ATTACHMENTS.md) · [Compare matched trials](experiments/README.md)
+**New on main** · [Install the unified $amp skill](skills/README.md) · [Attach images, WAV or code](docs/ATTACHMENTS.md) · [Compare matched trials](experiments/README.md)
 
 Local validation is offline. Live answers require a separately enabled Codex build, explicit provider selection and an authorized subscription.
 

@@ -1,4 +1,4 @@
-"""Each starter works in isolation. No credentials or network required."""
+"""One isolated amp installation covers every guide. No credentials or network required."""
 import json
 import os
 from pathlib import Path
@@ -30,17 +30,26 @@ def invoke(cwd, req, *files, command="validate", provider=None, expect=0):
     return json.loads(result.stdout)
 
 
-for suffix in ("", "-engineering", "-product", "-recovery", "-teach", "-visual", "-audio"):
-    name = "baby-astra" + suffix
-    with tempfile.TemporaryDirectory() as temp:
-        cwd = Path(temp)
-        folder = shutil.copytree(root / "skills" / name, cwd / name)
-        assert list(cwd.iterdir()) == [folder]
-        body = (folder / "SKILL.md").read_text(encoding="utf8")
-        assert body.startswith(f"---\nname: {name}\ndescription: ")
+with tempfile.TemporaryDirectory() as temp:
+    cwd = Path(temp)
+    folder = shutil.copytree(root / "skills/amp", cwd / "amp")
+    assert list((root / "skills").rglob("SKILL.md")) == [root / "skills/amp/SKILL.md"]
+    entry = folder / "SKILL.md"
+    main = entry.read_text(encoding="utf8")
+    assert main.startswith('---\nname: amp\ndescription: "amp: baby astra')
+    for doc in ("README.md", "README.zh-CN.md", "skills/README.md"):
+        assert "amp: baby astra" in (root / doc).read_text(encoding="utf8")
+    guides = set((folder / "references").rglob("*.md"))
+    assert {p.stem for p in guides} >= {"engineering", "product", "recovery", "teach", "visual", "audio", "video"}
+    assert {folder / link for link in re.findall(r"\]\((references/[^)]+)\)", main)} == guides
+    for path in [entry, *sorted(guides)]:
+        body = path.read_text(encoding="utf8")
         for link in re.findall(r"\]\(([^)]+)\)", body):
-            assert (folder / link).resolve().is_relative_to(folder.resolve())
-            assert (folder / link).is_file()
+            target = (path.parent / link).resolve()
+            assert target.is_relative_to(folder.resolve()) and target.is_file(), target
+        if path.stem == "video":
+            assert (folder / "scripts/grid.py").is_file()
+            continue
         example, = re.findall(r"\x60{3}json\n(.*?)\n\x60{3}", body, re.S)
         request = json.loads(example)
         assert invoke(cwd, request)["valid"]
@@ -52,6 +61,15 @@ with tempfile.TemporaryDirectory() as temp:
     code = cwd / "PRIVATE_CANARY.py"
     code.write_text("print('PRIVATE_CANARY')\n", encoding="utf8")
     png, wav = pilot / "visual/cue.png", pilot / "audio/fixture3.wav"
+    cue = dict(ask, goal="Does the tutorial cue align with the visual change?",
+               evidence=["Frame and audio timestamps share the same source origin."],
+               constraints=["Report uncertainty and propose a regression check."])
+    pair = invoke(cwd, cue, png, wav)["attachments"]
+    assert [a["kind"] for a in pair] == ["image", "audio"]
+    result = invoke(cwd, cue, png, wav, command="run", provider="fake")
+    receipt = result["receipt"]
+    assert receipt["synthetic"] and receipt["dispatch_count"] == 1
+    assert receipt["attachments"] == pair
     files = (png, wav, code, root / "assets/baby-astra.jpg")
     info = invoke(cwd, ask, *files)["attachments"]
     assert [a["kind"] for a in info] == ["image", "audio", "text", "image"]
@@ -73,12 +91,12 @@ with tempfile.TemporaryDirectory() as temp:
                   (pilot / "audio/fixture15.wav", wav), files + (png,)]:
         invoke(cwd, ask, *batch, expect=4)
     invoke(cwd, dict(ask, attachments=[str(code)]), expect=4)
-print("Seven isolated starter packets, offline attachments and fail-closed checks passed.")
+print("One amp bundle, seven packets, offline attachments and fail-closed checks passed.")
 
 # The local execution gate must fail closed before launching broad commands.
 with tempfile.TemporaryDirectory() as temp:
     cwd = Path(temp)
-    gate = root / "skills" / "baby-astra" / "scripts" / "recovery_gate.py"
+    gate = root / "skills" / "amp" / "scripts" / "recovery_gate.py"
     sentinel = cwd / "broad-ran"
     broad = [sys.executable, "-c", "from pathlib import Path; Path('broad-ran').touch()"]
     for prerequisite, timeout, expected in (

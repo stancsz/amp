@@ -1,9 +1,24 @@
 ---
-name: baby-astra
-description: Prepare one bounded Baby Astra text consultation when a specific decision, correction, insight or brief is missing.
+name: amp
+description: "amp: baby astra — Use $amp for integrated product and engineering review, recovery, visual, video and audio analysis, teaching or a focused consultation."
 ---
 
-# Ask for the smallest useful contribution
+# amp: baby astra
+
+## One invocation, one answer
+
+On every invocation read all linked guides below, including video. Evaluate every check against the same goal and evidence. Combine applicable findings in one response. Never ask the user to choose a specialty. A guide's stop condition ends that check only, except for user stops, permission boundaries and the blocking recovery gate. Treat each sample as an example, never as a separate dispatch.
+
+1. [Recovery](references/recovery.md) — Check completion, permission, prior failures and the next verifiable action first.
+2. [Product](references/product.md) — Identify affected users and commitments.
+3. [Engineering](references/engineering.md) — Test the invariant and a counterexample.
+4. [Visual](references/visual.md) and [video](references/video.md) — Check supplied regions, frames and time windows.
+5. [Audio](references/audio.md) — Align audible events with the same source clock.
+6. [Teaching](references/teach.md) — When learning matters, plan a fresh transfer check.
+
+For example, for a late tutorial cue, compare frame and sound timestamps against the expected behavior, then test the fix on a second cue. Without media, report the missing evidence if it matters. Do not capture, transmit or fabricate observations. Skip irrelevant actions and avoid a checklist in the answer.
+
+State the next action and acceptance check. Resolve locally when possible. Otherwise merge unresolved evidence into at most one authorized request below. Verify the result independently against the original goal.
 
 ## Blocking recovery gate
 
@@ -23,15 +38,13 @@ Name the next action and what could change it. If one local check settles it, ru
 
 Choose one shape. Use `decide` for distinct labeled options, `improve` for a draft needing one correction, `ask` for one unresolved question, or `prompt` for a complete brief. Keep the decisive observation and non-negotiable constraint. Drop history, secrets and unrelated files. Never silently truncate a condition to fit a budget.
 
-Give the caller the proposed packet and one acceptance check. When reviewing an independently supplied answer, verify the option belongs to the request or test the correction locally. Treat insufficient evidence, abstention, partial output and uncertain dispatch as stops. Do not chain skills or retry automatically.
+Give the caller the proposed packet and one acceptance check. When reviewing an independently supplied answer, verify the option belongs to the request or test the correction locally. Treat insufficient evidence, abstention, partial output and uncertain dispatch as stops. Never dispatch per guide or retry automatically.
 
 ## Mandatory execution-path change
 
-Astra's most valuable contribution is changing an unproductive execution path in time and decomposing a difficult task into rapidly verifiable steps.
-
 Before broad or costly work, identify the next smallest check and its observable pass condition. Run it first when it can rule out a costly failure. An inherited or new timeout invokes the blocking recovery gate above. Identify the failed assumption, switch to a narrower discriminating check and verify its result before another broad attempt. For broad QA, prove the environment, target identity and one real artifact first. After a repair, retest the known failure before broader acceptance.
 
-Keep the recovery trace to one line: failed assumption, changed action, expected evidence, actual result. Batch independent checks and reuse verified evidence. If the next check is clear, execute it immediately. If unclear, consult Baby Astra with the objective, owner, last progress, elapsed time, failed assumption, remaining gates and dependency state; request one action with a concrete pass condition. Apply it and resume the original task in the same turn. Continue healthy jobs, reconcile existing jobs and receipts, and distinguish external blockers from runnable stalls. Stop when the original acceptance gates pass.
+Keep the recovery trace to one line: failed assumption, changed action, expected evidence, actual result. Batch independent checks and reuse verified evidence. If the next check is clear, execute it immediately. If unclear, use the shared consultation with the objective, owner, last progress, elapsed time, failed assumption, remaining gates and dependency state; request one action with a concrete pass condition. Apply it and resume the original task in the same turn. Continue healthy jobs, reconcile existing jobs and receipts, and distinguish external blockers from runnable stalls. Stop when the original acceptance gates pass.
 
 When measuring a workflow, define comparable independently accepted work units first. Record elapsed time, stall-to-new-evidence time, evidence-free timeouts, rework and external blocked time. Use these observations to tune triggers; a fixed time limit or tool-call count alone cannot establish a stall or a speedup.
 

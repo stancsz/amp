@@ -1,6 +1,6 @@
 # Sampling a video as an N×N contact sheet
 
-Use a local, authorized video and a reviewed time window. Run the helper from the visual skill folder with Python 3.10+, NumPy and OpenCV (opencv-python-headless is sufficient). No video service or upload is needed.
+Use a local, authorized video and a reviewed time window. Run the helper from the amp installation directory with Python 3.10+, NumPy and OpenCV (opencv-python-headless is sufficient). No video service or upload is needed.
 
 ```sh
 python scripts/grid.py clip.mp4 sheet.png --n 3 --start 2 --end 11

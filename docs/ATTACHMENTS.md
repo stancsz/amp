@@ -19,7 +19,7 @@ Validate reports the prepared dimensions, audio frame count and sample rate. The
 | PNG, JPEG | Decode and apply orientation, scale long edge to at most 1280, re-encode as PNG without source metadata. Maximum source edge 4096 and 8 million pixels. Crop fine text locally first. |
 | WAV | Decode and re-encode 16-bit integer PCM, mono or stereo, 8–48 kHz. At most 15 seconds combined. Aim for 8 seconds around a known event. |
 | UTF-8 text and source | 64 KiB combined. Common text, Markdown, JSON, TOML, CSV, YAML, code and shell file extensions. No execution. |
-| Video | Prepare one [N×N grid](../skills/baby-astra-visual/references/video.md) locally. Attach that PNG and an optional separate WAV excerpt. No direct video transmission. |
+| Video | Prepare one [N×N grid](../skills/amp/references/video.md) locally. Attach that PNG and an optional separate WAV excerpt. No direct video transmission. |
 
 At most four regular files, 8 MiB per input and 8 MiB combined after preparation. Direct symlinks, URLs, empty files, known credential filenames and unsupported formats fail before dispatch. This is not a secret scanner. Only select trusted local files. Review all content including screenshots and source code. Prepared attachments are extra evidence, separate from the soft text target.
 

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/baby-astra.jpg" width="610" alt="Baby Astra · Astra宝宝 — a star holding a sleeping moon">
+  <img src="assets/baby-astra.jpg" width="610" alt="amp: baby astra — a star holding a sleeping moon">
 </p>
 
-<h1 align="center">Baby Astra · Astra宝宝</h1>
+<h1 align="center">amp: baby astra</h1>
 
 <p align="center">
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a>
@@ -14,11 +14,13 @@
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/research-preview%201-6456a6" alt="Research Preview 1"></a>
 </p>
 
+**输入 `$amp`，一次综合产品、工程、故障恢复、图像、视频、音频和教学指导。**
+
 **一个小模型卡住时，向更强的模型请教一句，能走多远？**
 
 有时值得请教，有时自己再试一次就够了。Astra宝宝 想找到两者的分界。第一版研究预览收录了真实实验记录，以及一套可以离线测试的 Rust 命令行工具。已发布的预览版只返回模拟结果。复核实验和默认构建无需账号或密钥。
 
-**主分支新功能** · [按需选用七个技能](skills/README.md) · [图片、WAV、代码和视频九宫格](docs/ATTACHMENTS.md) · [对照评测](experiments/README.md)
+**主分支新功能** · [安装统一技能 $amp](skills/README.md) · [图片、WAV、代码和视频九宫格](docs/ATTACHMENTS.md) · [对照评测](experiments/README.md)
 
 附件可在本地验证。真实咨询需要单独启用 Codex 功能、明确选择提供方并使用已获授权的订阅。
 

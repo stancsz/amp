@@ -1,6 +1,6 @@
-# Baby Astra
+# amp: baby astra
 
-Borrow frontier intelligence in its smallest useful form.
+Use skills/amp/SKILL.md and all its guides together. Keep one discoverable skill named amp.
 
 Keep the Rust CLI standalone. Respect the one-request boundary and separate subscription credentials from custom endpoints. Preserve historical evidence. Use a new dated folder for new research. Never run live inference in CI.
 

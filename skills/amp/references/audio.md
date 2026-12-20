@@ -1,8 +1,3 @@
----
-name: baby-astra-audio
-description: Prepare a listening check for one disputed sound, onset, transition or short passage in authorized audio.
----
-
 # Isolate a listening question
 
 Name the event and the comparison that would change the edit. Use an authorized local excerpt. Start around eight seconds for a known event or fifteen across a transition. Include both sides and keep the source offset. Widen only when needed. If you cannot hear the clip, request observations or suitable access and avoid claims about its sound.

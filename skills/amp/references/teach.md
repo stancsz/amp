@@ -1,8 +1,3 @@
----
-name: baby-astra-teach
-description: Design a short hint or worked demonstration and an unseen transfer test when the goal is learning a reusable capability.
----
-
 # Check what transfers
 
 Identify the missing concept from an actual attempt. If the learner already succeeds independently, stop. For a one-off blocked task, focus on the next check instead of starting a lesson.

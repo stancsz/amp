@@ -6,7 +6,7 @@ import tempfile
 import cv2
 import numpy as np
 
-helper = Path(__file__).resolve().parents[1] / "skills/baby-astra-visual/scripts/grid.py"
+helper = Path(__file__).resolve().parents[1] / "skills/amp/scripts/grid.py"
 with tempfile.TemporaryDirectory() as d:
     clip = Path(d) / "demo.avi"
     writer = cv2.VideoWriter(str(clip), cv2.VideoWriter_fourcc(*"MJPG"), 10, (160, 90))
