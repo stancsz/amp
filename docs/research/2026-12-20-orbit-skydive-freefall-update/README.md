@@ -32,7 +32,7 @@ Experiment040 transferred the integrated Rust HWND capture and unchanged gate to
 
 Orbit has a plausible cost-reduction path if it reuses Freefall's architectural idea of suppressing unchanged frames before model dispatch, while keeping Rust responsible for bounded parsing, preview and review. That only matters if the gate detects meaningful UI transitions without increasing task misses. The current data rejects using Qwen4B as the sole safe planner; Luna may provide stronger planning, but its actual billing is unknown and the synthetic evaluation is not a full task loop.
 
-Next transfer the integrated capture/gate/replay to multiple independent app workflows with annotated transitions. Measure transition misses, queue drops, task success, capture/processing latency, model calls, completion time, credits/cash and valid whole-route energy. Keep desktop input disabled. Preserve the Orbit-driver and Amp Up-adapter names in the coordinated rename TODO; do not claim Skydive/Freefall parity from the current synthetic fixture.
+Next test fresh independent app workflows with annotated transitions. Measure transition misses, queue drops, task success, capture/processing latency, model calls, completion time, credits/cash and valid whole-route energy. Keep desktop input disabled. Preserve the Orbit-driver and Amp Up-adapter names in the coordinated rename TODO; do not claim Skydive/Freefall parity from the current synthetic fixtures.
 
 Working names: **Orbit** is the Rust driver, **Amp Up** is its amp adapter, and **Luna** is the hosted reasoning route. Rustfall is the current source/package name.
 
