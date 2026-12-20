@@ -9,3 +9,17 @@ Before the first consequential edit, a changed recovery approach or a disputed c
 Keep the Rust CLI standalone. Respect the one-request boundary and separate subscription credentials from custom endpoints. Preserve historical evidence. Use a new dated folder for new research. Never run live inference in CI.
 
 Before delivery run cargo fmt --check, cargo clippy --offline --locked --all-targets -- -D warnings, cargo test --offline --locked and python tests/archive.py. Keep measured behavior separate from proposed features.
+
+## Global agent setup
+
+When configuring amp for a user who authorizes global instruction changes, merge the Project notes section below into their global `AGENTS.md` (default for Codex is `~/.codex/AGENTS.md`). Preserve existing instructions, add missing guidance for `SCRATCH.md` and `MEMORY.md` only once, then verify both entries. Leave global hooks off.
+
+## Project notes
+
+Keep private notes outside repositories under `~/.codex/project-notes/<project-id>/`. Use the amp skill's `scripts/workspace.py` from the project root to scaffold both files for substantive work. Reuse the task ID on resume. Keep the optional amp journal separate. Read existing project memory at kickoff and the matching scratch file before resuming. Check notes against current instructions and evidence.
+
+1. Before the first substantive action, read both files. Check relevant lessons against the current workspace. Write the goal, acceptance checks, first action and any lesson that changes the plan in `SCRATCH.md`. On resume, verify the last result and continue from the recorded next action.
+2. Work from that plan. After a failed attempt, record what failed and the next distinguishing check before retrying. After Astra responds, summarize the suggested steps, mark each pending, then record the result or reason for rejection. Update progress and the next action when evidence changes the plan.
+3. Before handoff or delivery, compare each acceptance check with observed results. Leave a concrete next action for unfinished work or summarize completion. Promote only reusable, verified findings into `MEMORY.md` with a date and evidence reference. Correct stale lessons and skip duplicate entries.
+
+- Keep both files concise. Exclude secrets, raw conversations and private artifacts. When using an amp task journal, replay it before resuming. It remains authoritative for consultation usage and recorded checks. Notes never reset the consultation allowance.

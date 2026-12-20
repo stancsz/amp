@@ -8,12 +8,14 @@ Precedence runs from CLI flags to operation-specific environment variables, glob
 
 | Flag | Default | Maximum or choices |
 |---|---|---|
-| --model | gpt-6.3-astra | gpt-6.3-astra, gpt-6.2-astra, fake |
+| --model | gpt-6.3-astra | gpt-6.3-astra, gpt-6.2-astra, gpt-6-luna, fake |
 | --effort | low | low, medium, high |
 | --context | 800 | 65536 |
 | --answer | 100 | 8192 |
 | --edit-words | 25 | 2048 |
 | --prompt-tokens | 250 | 8192 |
 | --timeout-ms | 30000 | 120000 |
+
+For the skill, inspect the actual operation with `amp config resolve --operation ask` (substitute the operation in use). Pin the authorized Astra model on both [review and dispatch](CONTRACTS.md). Standalone callers may still select Luna for text.
 
 Token and word settings are soft targets. The optional Codex build enforces a global request deadline. The context target guides callers and does not truncate packets. There is no exact local tokenizer. An explicit --hard-tokens requirement is rejected as unsupported. Only an explicit CLI --provider fake permits a synthetic dispatch. Live use on main requires an explicit --provider codex and the codex build feature.

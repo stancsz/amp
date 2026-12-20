@@ -111,7 +111,10 @@ pub fn resolve(flags: &Flags, op: Operation) -> Result<Profile> {
     number!(edit_words, "edit-words", 2048);
     number!(prompt_tokens, "prompt-tokens", 8192);
     number!(timeout_ms, "timeout-ms", 120000);
-    if !matches!(p.model.as_str(), "gpt-6.3-astra" | "gpt-6.2-astra" | "fake") {
+    if !matches!(
+        p.model.as_str(),
+        "gpt-6.3-astra" | "gpt-6.2-astra" | "gpt-6-luna" | "fake"
+    ) {
         return Err("unsupported_model");
     }
     if setting(flags, op, "hard-tokens")?.is_some() {

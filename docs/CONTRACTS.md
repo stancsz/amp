@@ -14,6 +14,21 @@ Help exits successfully with local, human-readable usage. Use `-h`, `help`, or a
 
 Use `--request -` for one UTF-8 document from stdin. Run emits JSON. Decide uses plain text unless given --json. Its comma-separated labels serve as both IDs and descriptions. Use run for distinct descriptions. Config returns the resolved profile. Validate returns schema_version, valid and operation. Inspection errors return schema_version, rejected status and code. Inspection never dispatches or persists receipts.
 
+## Reviewed runs
+
+The skill requires these checks. Existing standalone commands remain available. Use a trusted private directory and a stable task ID. Review every input first. This offline example uses the fake provider and a fresh **test** marker.
+
+```sh
+amp validate --request request.json --model gpt-6.3-astra --review
+amp run --request request.json --provider fake --model gpt-6.3-astra --review-sha256 HASH --once test.once
+```
+
+Replace HASH with the local `review_sha256` from validation. Check the returned `model`. The fingerprint binds the parsed request, resolved profile and ordered raw and prepared attachment contents. A mismatch returns `review_mismatch` with zero dispatches. Inspect changes before revalidating. Keep fingerprints private. They are absent from provider inputs, receipts, task journals and telemetry.
+
+With `--review-sha256`, Codex requires an explicit Astra `--model` and a matching served model for a completed contribution. Use `ask` for a diagnostic explanation. A Codex `decide` response has one ID line and, only with `why`, one reason line.
+
+`--once FILE` creates and flushes an exclusive intent marker containing the receipt ID after local checks and before dispatch. Any existing marker blocks another attempt. Keep one dedicated path per task across restarts. Never use a test marker for real work. The CLI cannot detect another path or an unrelated unguarded invocation. For [journal integration](reference/CONTINUITY.md), add `--journal JOURNAL`. A failed post-dispatch journal write preserves the original outcome and returns exit 8.
+
 ## Input
 
 See [request v1](../schemas/request-v1.json) and the [decision fixture](../tests/fixtures/decide.json). Every operation requires schema_version 1, operation, goal and payload. Evidence and constraints are optional arrays of nonblank strings.

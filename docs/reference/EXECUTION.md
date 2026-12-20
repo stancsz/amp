@@ -21,6 +21,20 @@ Use complete plain text from a single trusted run, including stderr, and the act
 - `cargo` sums passed tests across standard Rust test summaries. Empty suites are permitted alongside executed tests. Ignored, measured and filtered tests do not count.
 - `unittest` accepts one standard English summary with OK and optional skipped count. Skipped tests do not count. Other status formats require separate review.
 
+With amp 0.3, pass a nonempty `expected_tests` array to require exact passing names.
+For Cargo use the name between `test ` and ` ... ok`. For verbose unittest use the
+full label before ` ... ok`, including the parenthesized path. The verifier checks
+that verbose pass lines account for every counted pass. Use one trusted invocation.
+Omitting this field keeps count-only behavior. A named check works as the preflight
+for the guard below. Record its outcome in a [local handoff](CONTINUITY.md).
+
+For skill checks on named Cargo tests, select one package and target, e.g.
+`cargo test --offline -p selection --test required -- export --exact`. Include
+`"single_suite":true` and `"expected_tests":["export"]` in the verifier request.
+Multiple Cargo summaries then fail with `multiple_suites`. Confirm the target
+from the invocation independently. Omitting the flag retains aggregate behavior,
+which can match the same test name in another target.
+
 Both verifiers print JSON with status and reason. Exit 0 means verified, 1 means failed or insufficient evidence, and 2 means invalid input. A positive count alone cannot establish that a specific test ran.
 
 ## Guard local execution
