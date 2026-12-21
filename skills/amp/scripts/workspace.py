@@ -1,9 +1,11 @@
 """Create a private amp workspace without replacing existing notes."""
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
+import subprocess
 
 
 def paths(project, task, base):
@@ -16,7 +18,7 @@ def paths(project, task, base):
     return root / "MEMORY.md", scratch
 
 
-def remaining(scratch):
+def remaining(scratch, inspected_now=None):
     if not scratch.is_file():
         print("No outcomes. Read or create the task plan first.")
         return 2
@@ -27,17 +29,39 @@ def remaining(scratch):
         print("No outcomes or duplicate Outcomes section. Reconcile the original request.")
         return 2
     status = 0
+    expected = []
+    opened = set()
     for row in rows:
         match = re.fullmatch(r"- \[([ xX])\] (.+)", row)
         if not match or not match[2].partition("|")[0].strip():
             print("Invalid outcome:", row)
             status = 2
-        elif match[1] == " ":
-            print(row)
+            continue
+        label = match[2].partition("|")[0].strip()
+        expected.append(label)
+        if match[1] == " ":
+            opened.add(label)
+            if inspected_now is None:
+                print(row)
             status = max(status, 1)
         elif not match[2].partition("|")[2].strip():
             print("Missing evidence:", row)
             status = 2
+    if inspected_now is not None and status != 2:
+        try:
+            record = scratch.with_name("evidence.json")
+            evidence = json.loads(record.read_text(encoding="utf-8")) if record.exists() else {}
+            if not isinstance(evidence, dict):
+                raise ValueError("Expected an evidence object")
+            estimates = scratch.with_name("candidates.json")
+            candidates = json.loads(estimates.read_text(encoding="utf-8")) if estimates.exists() else {}
+            packet = dict(expected=expected, inspected_now=inspected_now, candidates=candidates,
+                          evidence={k: evidence[k] for k in expected if k not in opened and k in evidence})
+            return subprocess.run(["amp", "verify", "outcomes", "--request", "-"],
+                                  input=json.dumps(packet).encode()).returncode
+        except (OSError, ValueError) as error:
+            print("Checkpoint unavailable:", error)
+            return 2
     if not status:
         print("All listed outcomes marked. Check evidence against the original request.")
     return status
@@ -69,8 +93,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("task")
     parser.add_argument("--remaining", action="store_true", help="List open outcomes without editing notes")
+    parser.add_argument("--checkpoint", action="store_true", help="Verify evidence and ask amp for the next outcome")
+    parser.add_argument("--inspected-now", action="append", default=[], metavar="LABEL")
     args = parser.parse_args()
+    if (args.inspected_now and not args.checkpoint) or (args.remaining and args.checkpoint):
+        parser.error("Use --checkpoint separately from --remaining, with optional --inspected-now")
     inputs = Path.cwd(), args.task, Path.home() / ".codex" / "project-notes"
+    if args.checkpoint:
+        raise SystemExit(remaining(paths(*inputs)[1], args.inspected_now))
     if args.remaining:
         raise SystemExit(remaining(paths(*inputs)[1]))
     for note in scaffold(*inputs):

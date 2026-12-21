@@ -12,7 +12,7 @@ struct Request {
     expected_sha256: Option<String>,
 }
 
-fn digest(mut file: File) -> std::io::Result<String> {
+pub(super) fn digest(mut file: File) -> std::io::Result<String> {
     let mut hash = Sha256::new();
     let mut buffer = [0; 16384];
     loop {

@@ -2,6 +2,44 @@
 
 These local commands use a separate JSON input from consultation v1. They never consult a provider or write receipts. Use `--request FILE` or `--request -` for UTF-8 stdin, up to 1 MiB. Examples use a POSIX shell or PowerShell from the repository root after installation.
 
+## Select one verifiable bet
+
+Luna supplies evidence. Amp selects one next bet offline. Run the workspace helper
+with the same task ID and `--checkpoint` on resume, after each result or failure,
+and before delivery. It reads unique Outcomes labels from SCRATCH.md and sends
+the following shape to `amp verify outcomes --request -`. Keep the two maps in
+private candidates.json and evidence.json beside the notes. No journal is required.
+
+```json
+{
+  "expected": ["CSV", "Report"],
+  "candidates": {
+    "CSV": {"benefit":80,"effort":4,"basis":"80 requests need CSV","check":"Compare reopened rows with source"},
+    "Report":{"benefit":20,"effort":16,"basis":"20 requests need print","check":"Inspect the final printed label"}
+  },
+  "evidence": {}
+}
+```
+
+Exit 1 reports open labels in `reopen`. Amp ranks ready bets by benefit per
+minute including verification, breaking ties in request order. Mark dependency
+or user constraints with `blocked: true`. The example selects CSV alone.
+Estimated shares are [selected, remaining total], including blocked work.
+Missing inputs suppress the 20/80 claim. Estimates never prove realized benefit.
+If the selected bet exceeds 20 minutes, `priority.split` replaces the selection.
+Keep that parent blocked, split into smaller checked outcomes and reserve a
+separate end-to-end parent check. Avoid counting the same benefit twice.
+
+After one bet, record actual observations, update the remaining estimates and
+rerun. For a checked label supply inspected, observed and why strings plus a
+files map of absolute paths to SHA-256 digests at inspection. Include dependencies.
+For mutable state or a judgment without files, supply a recheck rule and pass
+`--inspected-now LABEL` only after checking it again (CLI array `inspected_now`).
+These are Luna's attestations. Rust checks completeness and file contents.
+Unchecked rows always reopen. Exit 0 covers the listed evidence only. Exit 2
+means the request or checkpoint needs repair. Compare with the user's request
+separately to catch omitted labels.
+
 ## Verify a file
 
 ```sh
