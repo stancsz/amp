@@ -4,7 +4,7 @@ const OVERVIEW: &str = r#"amp - one bounded contribution per request
 
 Usage:
   amp task show JOURNAL | amp task append JOURNAL --request <FILE|->
-  amp verify <artifact|tests> --request <FILE|->
+  amp verify <artifact|tests|outcomes> --request <FILE|->
   amp guard --request <FILE|-> [--timeout SECONDS]
   amp validate --request <FILE|-> [--attach FILE] [PROFILE OPTIONS]
   amp run --request <FILE|-> --provider <fake|codex|ollama> [OPTIONS]
@@ -150,7 +150,7 @@ Exit 0 means replay succeeded. Inspect decision, next and outcomes for delivery.
 "#.into();
     }
     if topic == "verify" {
-        return "Usage: amp verify <artifact|tests> --request <FILE|->\nArtifact JSON: expected_path, observed_path, optional expected_sha256.\nTests JSON: runner (cargo or unittest), exit_code, output (complete text), optional expected_tests (exact verbose names).\nFor a named Cargo gate use single_suite=true and run one package and target.\nExit: 0 verified, 1 failed, 2 invalid request.\n".into();
+        return "Usage: amp verify <artifact|tests|outcomes> --request <FILE|->\nOutcomes JSON: expected labels, evidence map, optional candidates and inspected_now. See docs/reference/EXECUTION.md.\nArtifact JSON: expected_path, observed_path, optional expected_sha256.\nTests JSON: runner (cargo or unittest), exit_code, output (complete text), optional expected_tests (exact verbose names).\nFor a named Cargo gate use single_suite=true and run one package and target.\nExit: 0 verified, 1 failed, 2 invalid request.\n".into();
     }
     if topic == "guard" {
         return "Usage: amp guard --request <FILE|-> [--timeout SECONDS]\nTrusted JSON only: preflight and broad argv arrays. Runs local commands in order.\nDefault 60 seconds per child. Exits 2 for invalid input, 124 on timeout, 126 on launch failure, otherwise child status.\n".into();
