@@ -166,7 +166,7 @@ with tempfile.TemporaryDirectory() as temp:
         assert decision({examples[context], "Available and material"}) == expected
     assert all(flag in main for flag in ("--review", "--model", "--once", "--review-sha256", "--journal"))
     assert "single_suite" in (folder / "references/engineering.md").read_text(encoding="utf8")
-    assert "If permission is missing, pause" not in (folder / "references/recovery.md").read_text(encoding="utf8")
+    assert "If permission is missing, pause" not in (folder / "references/RECOVERY.md").read_text(encoding="utf8")
     for rule in ("Compare consequence of error first", "earliest decision",
                  "unknown in the handoff", "Mark spent on dispatch or uncertain dispatch",
                  "reject conflicting or unauthorized actions", "regression of a prior pass",
@@ -181,7 +181,7 @@ with tempfile.TemporaryDirectory() as temp:
         title = "# amp" if doc.startswith("skills/") else '<h1 align="center">amp</h1>'
         assert title in (root / doc).read_text(encoding="utf8").splitlines()
     guides = set((folder / "references").rglob("*.md"))
-    assert {p.stem for p in guides} >= {"engineering", "product", "recovery", "teach", "visual", "audio", "video"}
+    assert {p.stem for p in guides} >= {"engineering", "product", "RECOVERY", "teach", "visual", "audio", "video"}
     assert {folder / link for link in re.findall(r"\]\((references/[^)]+)\)", main)} == guides
     for path in [entry, *sorted(guides)]:
         body = path.read_text(encoding="utf8")

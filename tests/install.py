@@ -30,6 +30,26 @@ with tempfile.TemporaryDirectory() as temp:
 
     memory, scratch = notes(home, "first")
     assert memory.name == "MEMORY.md" and "Objective" in scratch.read_text()
+    def remaining(code, expected):
+        result = subprocess.run(workspace + ["first", "--remaining"], cwd=home,
+                                env=env, text=True, capture_output=True)
+        assert result.returncode == code and expected in result.stdout, result
+
+    remaining(2, "No outcomes")
+    plan = scratch.read_text().replace("## Outcomes", """## Outcomes
+- [x] CSV opens | reopened v1
+- [ ] PDF opens
+""") + "\n- [ ] unrelated suggestion\n"
+    scratch.write_text(plan)
+    notes(home, "first")
+    remaining(1, "PDF opens")
+    assert scratch.read_text() == plan
+    scratch.write_text(plan.replace("[ ] PDF opens", "[x] PDF opens"))
+    remaining(2, "Missing evidence")
+    scratch.write_text(plan.replace("[ ] PDF opens", "[x] PDF opens | reopened v2"))
+    remaining(0, "Check evidence")
+    scratch.write_text(plan.replace("[x] CSV opens | reopened v1", "[ ] CSV opens"))
+    remaining(1, "CSV opens")
     memory.write_text("verified lesson")
     scratch.write_text("next check")
     assert notes(home, "first") == (memory, scratch)

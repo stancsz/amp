@@ -25,6 +25,16 @@ python "$HOME/.agents/skills/amp/scripts/workspace.py" 2026-12-20-export-check
 
 The helper prints two private paths under `~/.codex/project-notes/<project-id>/`. The resolved project root determines the ID. Run the same command again to resume. Existing edits survive. A new task ID shares project memory and starts a fresh scratch file.
 
+For a long export task, try one file before running the batch. If the CSV opens but the PDF loses a page, keep the CSV evidence and isolate the failing page. After an interruption, the scratch list might read
+
+```md
+## Outcomes
+- [x] CSV round trip | v1 reopened with 12 rows
+- [ ] PDF preserves all four pages
+```
+
+Append `--remaining` to the command above to see the open PDF check (exit 1). Keep other notes under separate level-two headings. Missing or malformed lists and checked rows without a nonempty evidence note after `|` return 2. Exit 0 means every listed row has a check and a note. The agent still needs to verify the evidence and reconcile the list with the request.
+
 1. Read `MEMORY.md` and `tasks/<task-id>/SCRATCH.md`. Check past lessons against the current project.
 2. Write the goal, checks and next action in scratch before editing. Track attempts, Astra suggestions and verification as you work.
 3. At handoff, include the task ID and next action. At completion, record results and promote dated, verified lessons to memory.
