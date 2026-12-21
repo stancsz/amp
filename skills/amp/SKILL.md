@@ -25,6 +25,26 @@ For example, if a test filter ran zero tests, record the failed filter and next 
 
 The optional amp task journal is separate. Creating notes never creates a journal, authorizes a consultation or resets its allowance. Follow the journal replay rules below when applicable.
 
+## Maintain the current project's working knowledge
+
+Apply these soft word budgets in the project where the user is working. Use its private task scratch and project memory. For shared guides consider only the relevant existing repository skill and its recovery guide, respecting filename case and local instructions. Skip absent guides. Do not trim the installed amp bundle, unrelated skills or other projects. Review on schedule and whenever over budget. Count words approximately. Never truncate or block delivery to hit a number.
+
+| Project file | Target | Soft cap | Review |
+|---|---:|---:|---|
+| SKILL.md | 1000 | 1500 | After behavior changes |
+| SCRATCH.md | 300 | 600 | Each milestone |
+| MEMORY.md | 500 | 1000 | Every five distinct completed tasks |
+| RECOVERY.md | 300 | 500 | After recurring failures |
+
+At milestones consolidate repeated attempts. Preserve intent, corrections, constraints, current bet, failed assumptions, verified results and evidence, pending advice, consultation state, open and blocked outcomes and next check. Compare against the request afterward and restore omissions. Leave journals, receipts, proofs and user-authored history intact.
+
+At verified completion record the task ID once in private project memory. Check past review records to avoid recounting resumed tasks. At five distinct IDs revalidate lessons, merge duplicates, correct contradictions and archive the review date and covered IDs before clearing the tally. Retain each reusable lesson's condition, action, dated evidence and exception. Recheck before reuse.
+
+When shared edits are in scope, promote verified transferable lessons into the relevant repository guide. Merge overlapping rules, move lengthy examples to references and keep recovery triggers, actions and exit conditions. Verify links and affected behavior. Otherwise retain the recommendation privately.
+
+Append sanitized historical detail to private `archive/YYYY-MM.md` beside project memory with date, task ID and evidence references. Verify the saved entry before shortening active notes and leave a pointer. If saving fails or relevance is uncertain, keep the original. Never move unresolved commitments out of active notes.
+
+
 ## Zoom in and out without losing the mission
 
 For multi-step work keep three short lines near the top of `SCRATCH.md`. Update them in place. Keep evidence history below. Only user direction changes the mission.
