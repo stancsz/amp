@@ -13,7 +13,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/stancsz/amp/actions/workflows/ci.yml"><img src="https://github.com/stancsz/amp/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-387457" alt="MIT"></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/research-preview%201-6456a6" alt="Research Preview 1"></a>
 </p>
@@ -98,6 +97,14 @@ The last line should read `Retrospective self plus syntax correction [2] 38`. Th
 ## v0.2 — Reliable Execution (in development)
 
 The [local Rust commands](docs/reference/EXECUTION.md) verify file identity and captured test results and run a prerequisite before broad QA. They work offline without Python or provider credentials. The [amp workflow](skills/README.md) uses these checks to verify delivery.
+
+## Local CI
+
+Run `python tests/local_ci.py` from the repository root on Windows or Linux.
+It runs the offline checks in order and stops at the first failure.
+On Linux, also run `python tests/local_ci.py --schemas` for the schema consumer.
+This job installs jsonschema 4.25.1 in a temporary virtual environment using pip.
+Neither command publishes or deploys anything.
 
 ## Bring one failure
 

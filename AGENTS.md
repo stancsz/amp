@@ -10,6 +10,8 @@ Keep the Rust CLI standalone. Respect the one-request boundary and separate subs
 
 Before delivery run cargo fmt --check, cargo clippy --offline --locked --all-targets -- -D warnings, cargo test --offline --locked and python tests/archive.py. Keep measured behavior separate from proposed features.
 
+Run CI/CD only locally with `python tests/local_ci.py` and on Linux also `python tests/local_ci.py --schemas`. Stop on first failure. Keep hosted workflows disabled.
+
 ## Global agent setup
 
 When configuring amp for a user who authorizes global instruction changes, merge the Project notes section below into their global `AGENTS.md` (default for Codex is `~/.codex/AGENTS.md`). Preserve existing instructions, add missing guidance for `SCRATCH.md` and `MEMORY.md` only once, then verify both entries. Leave global hooks off.
