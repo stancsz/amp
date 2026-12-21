@@ -1,6 +1,6 @@
 ---
 name: amp
-description: "amp — Before consequential work, retries or disputed results, use $amp to decide whether to consult Astra. Ask the user directly about unresolved preferences. Consult once for material technical or evidence judgments. Skip known fixes and routine approval."
+description: "amp — Use $amp to keep multi-step work tied to the user's goal across detours and resumes. Before consequential work, retries or disputed results, decide whether to consult Astra. Ask the user directly about unresolved preferences. Skip known fixes and routine approval."
 ---
 
 # amp
@@ -24,6 +24,33 @@ At the start of substantive work, run the command above once. For other installa
 For example, if a test filter ran zero tests, record the failed filter and next check in scratch. Once the corrected filter runs the intended test, save the verified command and test name in memory if they will help future tasks. Exclude secrets, raw conversations and private artifacts.
 
 The optional amp task journal is separate. Creating notes never creates a journal, authorizes a consultation or resets its allowance. Follow the journal replay rules below when applicable.
+
+## Zoom in and out without losing the mission
+
+For multi-step work keep three short lines near the top of `SCRATCH.md`. Update them in place. Keep evidence history below. Only user direction changes the mission.
+
+```md
+Mission — Finance can reconcile all rows in both exports after restart.
+Focus — Test whether wrapping the last label prevents PDF clipping on one page.
+Return to — Reopen the saved PDF and compare every row with the source. CSV already verified on v1.
+```
+
+**Zoom in** before a detour. Which open outcome needs this step? What observation would change the next action? Save the parent check before descending. Skip the detour if its result would change nothing.
+
+**Zoom out** as soon as a local check passes, a prediction fails, a new side issue appears, or work resumes. Do this even before the timed checkpoint. Reread the three lines against the latest request. What can the user do now? Run the parent check if possible. If the gap remains, compare another attempt with the best alternative. Keep the method only if evidence still favors it. Otherwise change the method or park the detour and name the next open outcome.
+
+For example, wrapping may fix the preview while the printed file still clips. Keep the PDF open on the list, inspect the print layout next and leave preview styling alone. If the fix changes shared export code, recheck the CSV too.
+
+## Keep the mission visible
+
+For long or multi-part work, keep the user's mission and constraints at the top of scratch. Under one `## Outcomes` heading write only one line per requested result, such as `- [ ] PDF opens after restart`. Add missing sections to older notes without replacing prior work. Keep routine tasks short.
+
+1. First apply the intent check below. State who needs to do what, what would disappoint them and how to verify success. Anchor each slice to that outcome. Respect explicit priorities and dependencies. Apply 80/20 within them by choosing the smallest end-to-end result with the greatest user benefit. Sketch the next two results when known, leaving room to adapt.
+2. Aim to deliver a verified increment every 10–20 minutes. Record the start and next checkpoint using a clock. Include verification in the budget. Ship sooner when ready. State the current bet, the smallest test, the predicted result and what would make you change course. At ten minutes inspect the actual result. If delivery looks unlikely by twenty, narrow the slice while preserving the full request. If still unverified at twenty, report the gap and next test, then continue. Never count elapsed time as progress.
+3. Before scaling or repeating expensive work, compare the first sample or job result with the prediction. Keep, change or abandon the method and record why. If nothing changed, test a different assumption under the recovery gate. Preserve healthy jobs.
+4. Test the slice as the user will use it. Fix required gaps. When the next optional improvement adds less value than the next unmet outcome, stop polishing. Save the verified version and share the usable result or path, proof and remaining gap in the conversation within permissions. Respect release requirements. A progress message alone is not a delivery.
+5. At each milestone, after interruptions and before final delivery, reread the request and corrections. Compare them with the list, restore omissions and reopen affected results. Mark a proven result like `- [x] PDF opens after restart | reopened v2, 4 pages`. Move superseded items to history with the reason. Keep blocked items open.
+6. Read the open outcomes directly in Markdown. When available, cross-check with the same workspace command plus `--remaining`. Exit 2 means repair the list, 1 lists open work and 0 still requires independent verification. Reorder the remaining sequence using the evidence, choose the next bet and continue immediately unless paused. Verify the complete original journey before finishing. Milestones never renew the consultation allowance.
 
 ## Understand the user's real objective
 
@@ -66,7 +93,7 @@ Honor stops and pauses first. Use the first-match rules below. If an instruction
 
 On every invocation read all linked guides below, including video. Evaluate every check against the same goal and evidence. Combine applicable findings in one response. Never ask the user to choose a specialty. Honor a user pause across the task. Missing permission blocks only the affected actions. Continue independent authorized checks and respect the blocking recovery gate. Treat each sample as an example, never as a separate dispatch.
 
-1. [Recovery](references/recovery.md) — Check completion, permission, prior failures and the next verifiable action first.
+1. [Recovery](references/RECOVERY.md) — Check completion, permission, prior failures and the next verifiable action first.
 2. [Product](references/product.md) — Identify affected users and commitments.
 3. [Engineering](references/engineering.md) — Test the invariant and a counterexample.
 4. [Visual](references/visual.md) and [video](references/video.md) — Check supplied regions, frames and time windows.
