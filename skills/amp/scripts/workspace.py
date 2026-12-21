@@ -47,7 +47,7 @@ def scaffold(project, task, base):
     memory, scratch = paths(project, task, base)
     for path, headings in [
         (memory, ["Project memory", "Decisions and evidence", "Lessons and pitfalls"]),
-        (scratch, ["Task " + task, "Objective and plan\nUser / intended use / constraints / disappointing shortcut:",
+        (scratch, ["Task " + task, "Objective and plan\nMission / intended use / constraints / disappointing shortcut:\nFocus:\nReturn to:",
                    "Outcomes", "Milestones\n80/20 first delivery -> next -> later:"
                    "\nStart / 10-minute check / 20-minute delivery target:"
                    "\nVerified result / evidence / diminishing returns / next priority:",

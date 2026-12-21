@@ -30,6 +30,10 @@ with tempfile.TemporaryDirectory() as temp:
 
     memory, scratch = notes(home, "first")
     assert memory.name == "MEMORY.md" and "Objective" in scratch.read_text()
+    for prompt in ("Mission", "Focus:", "Return to:", "80/20", "10-minute", "20-minute", "Current bet"):
+        assert prompt in scratch.read_text(encoding="utf8"), prompt
+    assert "Every five distinct completed tasks" in (skill / "SKILL.md").read_text(encoding="utf8")
+
     def remaining(code, expected):
         result = subprocess.run(workspace + ["first", "--remaining"], cwd=home,
                                 env=env, text=True, capture_output=True)
