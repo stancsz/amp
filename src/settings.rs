@@ -1,0 +1,143 @@
+use crate::config::Result;
+use std::{env, fs, io::ErrorKind};
+
+fn value(file: &str, key: &str, process: Option<String>) -> Option<String> {
+    process
+        .or_else(|| {
+            file.trim_start_matches('\u{feff}')
+                .lines()
+                .rev()
+                .find_map(|line| {
+                    let (name, raw) = line
+                        .trim()
+                        .strip_prefix("export ")
+                        .unwrap_or(line.trim())
+                        .split_once('=')?;
+                    if name.trim() != key {
+                        return None;
+                    }
+                    let raw = raw
+                        .split_once(" #")
+                        .map_or(raw, |(before, _)| before)
+                        .trim();
+                    Some(
+                        raw.strip_prefix('"')
+                            .and_then(|s| s.strip_suffix('"'))
+                            .or_else(|| raw.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')))
+                            .unwrap_or(raw)
+                            .to_owned(),
+                    )
+                })
+        })
+        .map(|s| s.trim().to_owned())
+        .filter(|s| !s.is_empty())
+}
+
+pub struct Route {
+    pub provider: &'static str,
+    pub endpoint: String,
+    pub model: Option<String>,
+    pub effort: Option<String>,
+    #[cfg(feature = "openrouter")]
+    pub key: String,
+}
+
+impl Route {
+    pub fn load(tier: &str) -> Result<Self> {
+        let file = match env::home_dir().map(|home| fs::read_to_string(home.join(".env"))) {
+            None => String::new(),
+            Some(Ok(s)) => s,
+            Some(Err(e)) if e.kind() == ErrorKind::NotFound => String::new(),
+            _ => return Err("invalid_amp_env"),
+        };
+        Self::parse(tier, |name| value(&file, name, env::var(name).ok()))
+    }
+    fn parse(tier: &str, read: impl Fn(&str) -> Option<String>) -> Result<Self> {
+        let prefix = match tier {
+            "routine" => "AMP_ROUTINE",
+            "strong" => "AMP_STRONG",
+            _ => return Err("invalid_tier"),
+        };
+        let get = |name: &str| read(&format!("{prefix}_{name}"));
+        let model = get("MODEL");
+        let base = get("BASE_URL");
+        let mut key = get("API_KEY").unwrap_or_default();
+        let (provider, endpoint) = match get("PROVIDER").as_deref().unwrap_or("codex") {
+            "codex" if base.is_none() => ("codex", String::new()),
+            "openrouter" if base.is_none() => {
+                if key == "${OPENROUTER_API_KEY}" {
+                    key = read("OPENROUTER_API_KEY").unwrap_or_default();
+                }
+                (
+                    "openrouter",
+                    "https://openrouter.ai/api/v1/chat/completions".to_owned(),
+                )
+            }
+            "openai-compatible" => {
+                let base = base.ok_or("external_base_url_required")?;
+                let base = base.trim_end_matches('/');
+                let (scheme, rest) = base.split_once("://").ok_or("invalid_base_url")?;
+                let host = rest.split('/').next().unwrap_or_default();
+                let local = matches!(host.split(':').next(), Some("localhost" | "127.0.0.1"));
+                if !(scheme == "https" || scheme == "http" && local)
+                    || host.is_empty()
+                    || !host
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b".-:".contains(&b))
+                    || base.contains(['?', '#', '@', '\\'])
+                    || !base.bytes().all(|b| b.is_ascii_graphic())
+                {
+                    return Err("invalid_base_url");
+                }
+                ("openai-compatible", format!("{base}/chat/completions"))
+            }
+            _ => return Err("invalid_tier_provider"),
+        };
+        if provider != "codex" {
+            if model.is_none() {
+                return Err("external_model_required");
+            }
+            if key.is_empty() || key.starts_with('$') || !key.bytes().all(|b| b.is_ascii_graphic())
+            {
+                return Err("external_api_key_required");
+            }
+        } else if model
+            .as_ref()
+            .is_some_and(|id| !crate::review::codex_model_supported(id))
+        {
+            return Err("unsupported_codex_model");
+        }
+        Ok(Self {
+            provider,
+            endpoint,
+            model: model.or_else(|| (tier == "strong").then(|| "gpt-6.3-astra".into())),
+            effort: get("EFFORT"),
+            #[cfg(feature = "openrouter")]
+            key,
+        })
+    }
+}
+
+#[test]
+fn independent_tiers_and_blank_defaults() {
+    let parse = |tier, s: &str| Route::parse(tier, |k| value(s, k, None));
+    let cfg = "AMP_ROUTINE_PROVIDER=openrouter\nAMP_ROUTINE_MODEL=minimax/minimax-m4\nAMP_ROUTINE_API_KEY=example\nAMP_STRONG_MODEL=''\nAMP_STRONG_PROVIDER= ";
+    assert_eq!(parse("routine", cfg).unwrap().provider, "openrouter");
+    assert_eq!(
+        parse("strong", cfg).unwrap().model.unwrap(),
+        "gpt-6.3-astra"
+    );
+    assert!(parse("routine", "AMP_ROUTINE_PROVIDER=openrouter").is_err());
+    assert_eq!(
+        value("AMP_MODEL=sol", "AMP_MODEL", Some("astra".into())).unwrap(),
+        "astra"
+    );
+    let custom = "AMP_STRONG_PROVIDER=openai-compatible\nAMP_STRONG_MODEL=test\nAMP_STRONG_API_KEY=example\nAMP_STRONG_BASE_URL=";
+    assert!(parse("strong", &format!("{custom}http://remote.test/v1")).is_err());
+    assert_eq!(
+        parse("strong", &format!("{custom}https://remote.test/v1/"))
+            .unwrap()
+            .endpoint,
+        "https://remote.test/v1/chat/completions"
+    );
+}

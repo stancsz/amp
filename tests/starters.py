@@ -138,8 +138,8 @@ with tempfile.TemporaryDirectory() as temp:
         ({"Missing input or permission", "Available and material"}, "Gather authorized evidence locally"),
         ({"Spent or unknown", "Explicit authorized consultation", "Available and material"}, "Diagnose locally"),
         ({"Known deciding check", "Available and material"}, "Run it and reassess"),
-        ({"Required final judgment pending", "Available and material"}, "Reserve for final judgment"),
-        ({"Required final judgment pending", "Explicit authorized consultation"}, "Reserve for final judgment"),
+        ({"Required final judgment pending", "Available and material"}, "Consult once"),
+        ({"Required final judgment pending", "Explicit authorized consultation"}, "Consult once"),
         ({"No material choice"}, "Execute locally"),
         ({"Explicit authorized consultation", "Settled by evidence"}, "Consult once"),
         ({"Missing input or permission", "Explicit authorized consultation"}, "Gather authorized evidence locally"),
@@ -172,7 +172,7 @@ with tempfile.TemporaryDirectory() as temp:
                  "reject conflicting or unauthorized actions", "regression of a prior pass",
                  "retest changed outputs and their dependents", "saved baseline"):
         assert rule in main, rule
-    judgments = main.split("| Unresolved judgment", 1)[1].split("## One consultation", 1)[0]
+    judgments = main.split("| Unresolved judgment", 1)[1].split("## Consultation budget", 1)[0]
     assert set(re.findall(r"^\| (\w+) \|", judgments, re.M)) == {
         "Goal", "Decomposition", "Method", "Product", "Architecture", "Verification",
         "Diagnosis", "Recovery", "Media", "Teaching", "Delivery",

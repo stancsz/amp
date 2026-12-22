@@ -105,10 +105,24 @@ class Review(unittest.TestCase):
         self.assertEqual(self.add("observe", fact="file.open=yes", source="reader", version=1)["decision"],
                          "COMPLETE")
 
+    def test_budget_across_resumes(self):
+        self.start()
+        for i in range(20):
+            self.dispatch("--journal", "journal", "--once", str(i))
+            self.seq += 2
+            state = self.cli("task", "show", "journal")
+            self.assertEqual(state["consultation"]["remaining"], 19 - i)
+        self.rejected("consultation_spent", *self.once)
+        self.add("reserve")
+        self.add("observe", fact="file.open=yes", source="reader", version=1)
+        self.dispatch(*self.once, "--final-review")
+        self.rejected("consultation_spent", "--journal", "journal", "--once", "extra", "--final-review")
+
     def test_reservation_pause_and_timeout(self):
         self.start()
         self.assertEqual(self.add("reserve")["consultation"]["allowance"], "reserved")
-        self.rejected("reservation_mismatch", *self.once)
+        self.dispatch("--once", "early", "--journal", "journal")
+        self.seq += 2
         self.rejected("review_not_ready", *self.once, "--final-review")
         self.add("pause")
         self.rejected("paused", *self.once, "--final-review")

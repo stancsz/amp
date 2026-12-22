@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 fn profile(v: &mut Value) {
     let props = &mut v["properties"];
     props["name"]["pattern"] = json!("^[a-z0-9-]{1,48}$");
-    props["model"]["enum"] = json!(["gpt-6.3-astra", "gpt-6.2-astra", "gpt-6-luna", "fake"]);
+    props["model"]["anyOf"] = json!([{"enum":["gpt-6.2-sol","gpt-6.3-astra", "gpt-6.2-astra", "gpt-6-luna", "fake"]},{"pattern":"^[a-zA-Z0-9._:/-]{1,192}$"}]);
     props["revision"]["minimum"] = json!(1);
     for (field, max) in [
         ("answer", 8192),

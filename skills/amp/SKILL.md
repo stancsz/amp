@@ -1,6 +1,6 @@
 ---
 name: amp
-description: "amp — Use $amp to keep multi-step work tied to the user's goal across detours and resumes. Check for stalled work, repeated failures and shared symptoms before retries. Escalate unresolved triggers to Astra. Ask the user directly about unresolved preferences. Skip known fixes and routine approval."
+description: "amp — Use $amp to keep multi-step work tied to the user's goal across detours and resumes. Check for stalled work, repeated failures and shared symptoms before retries. Use routine consultations first and reserve the strong tier for high-impact judgments. Ask the user directly about unresolved preferences. Skip known fixes and routine approval."
 ---
 
 # amp
@@ -112,7 +112,13 @@ After reading the guides and checking the baseline, choose **LOCAL**, **CONSULT*
 - **CONSULT** — Once the user's direction is clear, if an unresolved judgment changes what you would do and the allowance, evidence and authorization are available, validate and dispatch now, before acting on that choice. Follow the same path for an explicit authorized request for Astra advice. Reading this skill, drafting a question and validating a packet do not consult Astra.
 - **UNAVAILABLE** — Identify a spent or uncertain allowance, missing permission, unsafe evidence or unavailable provider. Respect the boundary. Continue independent authorized work and retain the unresolved risk.
 
-Honor stops and pauses first. Use the first-match rules below. If an instruction requires a final judgment, reserve the single consultation for that judgment. Never spend it at both stages.
+Honor stops and pauses first. Use the first-match rules below. Final Astra review is optional. Reserve a separate review only on explicit user request. Continue ordinary consultations while it is pending.
+
+## Choose the consultation tier
+
+Use `--tier routine` for everyday decisions and diagnostic asks. Reserve `--tier strong` for high-impact decisions, unresolved judgments and explicit Astra requests. Defaults are Codex Sol 6.2 medium and Astra 6.3 medium. Apply this routing to general consultations throughout the guide. Explicit Astra requests, creative gates and reserved Astra reviews still require verified Astra. Report the actual model.
+
+Resolve the tier before sending. Process variables and the home `~/.env` can set PROVIDER, MODEL, EFFORT, BASE_URL and API_KEY independently with `AMP_ROUTINE_` or `AMP_STRONG_` prefixes. External tiers are text only. Confirm permission for the destination and data. Use the same tier during validation and dispatch. The diagnostic helper accepts `--tier strong`. Both tiers share the allowance and one-use markers. Never retry automatically on another tier.
 
 ## When Luna gets stuck
 
@@ -122,7 +128,7 @@ On tier-aware installations, use routine for general stalls and strong for Warli
 
 Amp includes [one PostToolUse handler](scripts/auto_amp.py). A normal install leaves user settings alone. To register it in Codex, use the [hook installer](scripts/install_hook.py) from the installed bundle. Choose detect for local guidance, selected with repeated --project paths for opt-in consultation, or all for automatic consultations across projects. Review the exact command in Codex and enable hooks only where intended. Never register the same handler in both global and project settings.
 
-The handler checks supported tool results and recent assistant updates for repeated failures of the same operation, recurring failures over 15 active minutes, ineffective changes or related regressions. It runs after a tool result, with no continuous timer or image analysis. A successful rerun clears the failed operation. For example, failure then success then failure must not trigger a repeat. --warlink ROOT enables extra hand and rig patterns in that workspace. Only predefined observations go to Astra. A response is a hypothesis to test. Record the outcome using the reported ledger. A rejected or uncertain attempt needs reconciliation.
+The handler checks supported tool results and recent assistant updates for repeated failures of the same operation, recurring failures over 15 active minutes, ineffective changes or related regressions. It runs after a tool result, with no continuous timer or image analysis. A successful rerun clears the failed operation. For example, failure then success then failure must not trigger a repeat. --warlink ROOT enables extra hand and rig patterns in that workspace. Only predefined observations go to the selected routine advisor. A response is a hypothesis to test. Record the outcome using the reported ledger. A rejected or uncertain attempt needs reconciliation.
 
 Create .codex/NO_AUTO_AMP in a working directory to opt out. NO_DISPATCH on its own line in task scratch holds calls. A fresh thread without kickoff gets a private ledger at its first signal. Keep the same task across retries. An active journal, conflicting receipts or missing evidence require manual reconciliation. When a host does not surface hook events, use the manual check below.
 
@@ -142,7 +148,7 @@ After reconciling authorization and the applicable allowance below, pipe the app
 
 - **inspect-and-revalidate** requires a matching rejection receipt, zero dispatch, no served model and absent marker. Inspect packet, profile, attachments and fingerprint. Reconcile journal and prior intent. Only after correcting the discrepancy and confirming no dispatch, explicitly rerun validation through the helper with the same slot. Never retry automatically.
 - **spent** includes interrupted dispatch. Record it and continue independent work. **unknown**, missing output, conflicting evidence or an unmatched marker blocks further calls pending reconciliation. Never replace an intent marker.
-- **advice-pending-verification** requires a matching private receipt and one completed live Astra answer. Inspect relevance. Record each proposed test, run the smallest authorized one, restore the control and mark verified, contradicted with evidence or pending. Do not equate a receipt with a fix.
+- **advice-pending-verification** requires a matching private receipt and one completed live answer from the selected model. Inspect relevance. Record each proposed test, run the smallest authorized one, restore the control and mark verified, contradicted with evidence or pending. Do not equate a receipt with a fix.
 
 In scratch record decision, trigger, receipt ID, dispatch count, usable response, action changed, observed outcome, corrections, time to acceptance, tokens and confirmed cost. At handoff total distinct receipts, usable answers per dispatch, accepted changes and unresolved checks. Include failed calls. Compare with matched local work when available. Keep unknowns unknown and label estimated savings. No raw conversations or secrets.
 
@@ -174,7 +180,7 @@ Require Astra for each material choice. Deliver only the selected wording after 
 
 For delegated creative work under the user's standing Astra-first mandate, Luna must obtain a fresh Astra decision for every material delegated creative choice before delivery. This takes precedence over local shortcuts. Freeze the brief, alternatives, constraints and initial choice. Never substitute a principle card, previous answer or personal judgment. Block every unresolved concern, missing decision or hold. Never reroll.
 
-Only when explicitly authorized, plan N distinct primary decisions and 30–50% extra grouped reviews capped at floor(N/2). Count consumed markers across resumes against the original budget. This scoped exception supersedes the ordinary one-consultation limit for these authorized calls. Each packet still requires authorized inputs, validation and its own one-use marker. For N=1 use the primary call and hold any residual doubt.
+Only when explicitly authorized, plan N distinct primary decisions and 30–50% extra grouped reviews capped at floor(N/2). Count consumed markers across resumes against the original budget. This scoped exception supersedes the ordinary consultation budget for these authorized calls. Each packet still requires authorized inputs, validation and its own one-use marker. For N=1 use the primary call and hold any residual doubt.
 
 Use `python "<amp-skill-dir>/scripts/astra_release.py" prepare plan.json TASK` from the project root. Reuse the original workspace task slug. Example plan is `[{"brief":"Direct users to verify","texts":["Open email","Check your inbox for the verification link"],"constraints":["Under ten words"],"initial":"0","kind":"text"}]`. Use zero-based string indices. For visual, audio or interaction set kind accordingly and supply candidate descriptions. This replaces the old two-argument command. Historical v1 records and standalone taste_gate.py checks are diagnostic only.
 
@@ -218,22 +224,22 @@ Pick one question at the point where the answer would change the work. These are
 | Teaching | Which misconception blocks transfer? | Test a fresh case and a misleading lookalike |
 | Delivery | Which claim still lacks decisive evidence? | Verify the final target, version and property |
 
-## One consultation per task
+## Consultation budget
 
-Across guides, retries, subtasks and resumed sessions share **at most one consultation per task**. Carry available, reserved, spent or unknown in the handoff with the same task ID and sanitized receipt metadata. Reconcile prior attempts first. Treat unknown as spent unless independent evidence proves no dispatch. A new stage or failed check never resets the allowance.
+Across guides, retries, subtasks and resumed sessions share **up to 20 focused consultations per task**. Use each slot for a distinct decision or materially changed evidence. Record the decision, used count and remaining slots. Carry available, reserved, spent or unknown in the handoff with the same task ID and sanitized receipt metadata. Reconcile prior attempts first. Treat unknown as spent unless independent evidence proves no dispatch. A new stage or failed check never resets the allowance.
 
 Give Astra the original objective, binding constraints, decisive and conflicting observations, open obligations and Luna's proposed approach. Use `ask` for a diagnostic question, counterexample or predicted test results. Use `decide` only for an option ID and optionally one line of reasoning. Request no patch or final solution. Omit secrets and unrelated history. Never silently truncate conditions. If safe evidence is insufficient, continue locally.
 
-If the user prohibits model calls, skip all dispatches including final review and verify locally. Otherwise, for a required final review, reserve immediately in scratch and append a `reserve` event once if using a journal. Work locally until the other outcomes are verified. Never use that reservation for early advice.
+If the user prohibits model calls, skip all dispatches including final review and verify locally. Otherwise, for a required final review, reserve immediately in scratch and append a `reserve` event once if using a journal. Ordinary consultations remain available during the work. Never use that reservation for early advice.
 
 Before any authorized consultation follow these steps.
 
-1. For the single ordinary slot use `consultation.01.once` and count a legacy `consultation.once` as the same slot beside this task's `SCRATCH.md`. Check that marker, scratch and any authorized journal on resume. An existing marker, missing handoff evidence or an unmatched intent means no new dispatch. Never delete or switch the marker to retry. Never infer availability from an empty usage list.
-2. Check `amp config resolve --operation OP` for the actual operation. Resolve conflicts with the authorized Astra model before sending. Use a stable, private copy of reviewed inputs. Run `amp validate --request - --review --model MODEL` with all reviewed `--attach` arguments. Confirm the returned model and keep `review_sha256` locally.
-3. Only with permission for all data and an enabled build use `amp run --provider codex --request - --model MODEL --review-sha256 HASH --once FILE`. Replace MODEL, HASH and FILE with that same authorized model, fingerprint and marker path. Pass the parsed review_sha256 variable directly after checking 64 lowercase hex characters. Supply the same packet, profile and ordered attachments. With an active journal add `--journal JOURNAL` and add `--final-review` only when `next.final_review` is true. The CLI records intent before sending. A mismatch requires inspecting the changed inputs and validating again. Keep subscription credentials separate from custom endpoints.
-4. Mark spent on dispatch or uncertain dispatch. Preserve unknown when the outcome is uncertain. Abstention, partial output and insufficient evidence end the consultation. Never retry automatically or add a second review call.
+1. Use numbered markers `consultation.01.once` through `consultation.20.once` beside `SCRATCH.md` and `consultation.final.once` for a requested review. Count legacy `consultation.once` against its original purpose. Reconcile markers and receipts with scratch and any journal on resume. Count each receipt once. Missing handoff evidence or an unmatched intent blocks dispatch. Never delete or switch the marker to retry. Never infer availability from an empty usage list.
+2. Check `amp config resolve --operation OP --tier TIER` for the actual operation. Replace TIER with routine or strong. Resolve conflicts with the authorized provider and model before sending. Use a stable, private copy of reviewed inputs. Run `amp validate --request - --review --tier TIER --model MODEL` with all reviewed `--attach` arguments. Confirm the returned model and keep `review_sha256` locally.
+3. Only with permission for all data and an enabled build use `amp run --provider advisor --tier TIER --request - --model MODEL --review-sha256 HASH --once FILE`. Replace MODEL, HASH and FILE with that same authorized model, fingerprint and marker path. Pass the parsed review_sha256 variable directly after checking 64 lowercase hex characters. Supply the same packet, profile and ordered attachments. With an active journal add `--journal JOURNAL` and add `--final-review` only when `next.final_review` is true. The CLI records intent before sending. A mismatch requires inspecting the changed inputs and validating again. Keep subscription credentials separate from custom endpoints.
+4. Mark spent on dispatch or uncertain dispatch for that slot only. Stop further calls on unknown state. With a journal check `consultation.remaining` for ordinary calls even when reserved. Preserve unknown when the outcome is uncertain. Abstention, partial output and insufficient evidence end the consultation. Never retry automatically or add a second review call.
 
-Apply the first matching row. A local action never spends the allowance. A pause always stops work immediately. For substantive work, apply the delivery check below before classifying the task as complete. A settled subquestion closes only that decision.
+Apply the first matching row. Evaluate spent for the relevant budget. A local action never spends the allowance. A pause always stops work immediately. For substantive work, apply the delivery check below before classifying the task as complete. A settled subquestion closes only that decision.
 
 | Condition | Action |
 |---|---|
@@ -241,7 +247,6 @@ Apply the first matching row. A local action never spends the allowance. A pause
 | Unresolved user preference | Ask the user |
 | Spent or unknown | Diagnose locally |
 | Missing input or permission | Gather authorized evidence locally |
-| Required final judgment pending | Reserve for final judgment |
 | Required final judgment ready | Consult once |
 | Explicit authorized consultation | Consult once |
 | Settled by evidence | Execute locally |

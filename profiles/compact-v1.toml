@@ -1,8 +1,8 @@
 schema_version = 1
 name = "compact-v1"
-revision = 1
-model = "gpt-6.3-astra"
-effort = "low"
+revision = 2
+model = "gpt-6.2-sol"
+effort = "medium"
 context = 400
 answer = 50
 edit_words = 25

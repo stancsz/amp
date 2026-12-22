@@ -72,7 +72,46 @@ After [installation](skills/README.md), invoke `$amp` in Codex or `/amp` in Clau
 
 **Research Preview 1** includes real archived experiments and an offline Rust CLI. The [published preview](https://github.com/stancsz/amp/releases/tag/v0.1.0-preview.1) uses synthetic answers only. Replays and the default build need no account.
 
-Local validation is offline. Live answers require a separately enabled Codex build, explicit provider selection and an authorized subscription.
+### Choose an advisor
+
+Use **routine** for everyday questions (Codex Sol 6.2 medium) and **strong** for consequential decisions (Codex Astra 6.3 medium). Build both Codex and external support with `cargo build --release --locked --offline --features codex,openrouter`. Inspect either tier offline.
+
+```sh
+amp config resolve --tier routine
+amp config resolve --tier strong
+```
+
+Set variables in your process or home `~/.env`. See the [two-tier template](profiles/tiers.env.example). Empty values use defaults. Process values override file entries. Amp ignores project dotenv files. To route routine text questions to MiniMax M4 through OpenRouter, set these entries and supply `OPENROUTER_API_KEY` in the process.
+
+```dotenv
+AMP_ROUTINE_PROVIDER=openrouter
+AMP_ROUTINE_MODEL=minimax/minimax-m4
+AMP_ROUTINE_EFFORT=medium
+AMP_ROUTINE_API_KEY=${OPENROUTER_API_KEY}
+```
+
+For another OpenAI-compatible service, set the provider to `openai-compatible`, specify `AMP_ROUTINE_BASE_URL` ending in the API version (for example `https://api.example.com/v1`), and use a dedicated key and exact model ID. Replace `ROUTINE` with `STRONG` to configure the other tier independently. The generic adapter appends `/chat/completions`, sends `reasoning_effort`, and requires HTTPS except on localhost or 127.0.0.1. The OpenRouter adapter uses its fixed URL and nested reasoning settings. Only the OpenRouter adapter expands the literal key reference above. Keep keys out of source control.
+
+Use `--provider advisor --tier routine` for the selected route. Pass the same tier and resolved model to validation and dispatch. The consultation helper defaults to routine and accepts `--tier strong`. External requests are text only and billed by the selected service. Missing required settings stop dispatch. There is no automatic retry or escalation. Astra-specific release checks still require Astra.
+
+Both tiers can use OpenRouter. Set `OPENROUTER_API_KEY` in your environment or home `~/.env` and use the literal reference below in `~/.env`. Never commit credentials. Choose model IDs and effort levels supported by the provider.
+
+```dotenv
+AMP_ROUTINE_PROVIDER=openrouter
+AMP_ROUTINE_MODEL=minimax/minimax-m4
+AMP_ROUTINE_EFFORT=medium
+AMP_ROUTINE_API_KEY=${OPENROUTER_API_KEY}
+AMP_STRONG_PROVIDER=openrouter
+AMP_STRONG_MODEL=minimax/minimax-m4
+AMP_STRONG_EFFORT=high
+AMP_STRONG_API_KEY=${OPENROUTER_API_KEY}
+```
+
+Build with `cargo build --release --locked --features codex,openrouter,openai-api` to include all three adapters. Run `python tools/install.py --upgrade` to upgrade an existing installation. For optional automatic consultations see [stall detection](skills/README.md#codex-stall-detection). External consultations may incur charges.
+
+For a direct OpenAI API request, select `--provider openai-api` with an explicit `--model` and set `OPENAI_API_KEY` in the process environment. This adapter uses the fixed Responses endpoint and separate API billing. It does not use the Codex subscription or either tier key. See [provider details](docs/reference/PROVIDERS.md).
+
+Local validation is offline. Live answers require an enabled provider and its credentials.
 
 With current stable Rust and the vendored dependencies, try both profiles offline.
 

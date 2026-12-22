@@ -7,8 +7,8 @@ Usage:
   amp verify <artifact|tests|outcomes> --request <FILE|->
   amp guard --request <FILE|-> [--timeout SECONDS]
   amp validate --request <FILE|-> [--attach FILE] [PROFILE OPTIONS]
-  amp run --request <FILE|-> --provider <fake|codex|ollama> [OPTIONS]
-  amp decide "GOAL" --options A,B --provider <fake|codex|ollama> [OPTIONS]
+  amp run --request <FILE|-> --provider <fake|codex|openai-api|ollama|openrouter|openai-compatible|advisor> [OPTIONS]
+  amp decide "GOAL" --options A,B --provider <fake|codex|openai-api|ollama|openrouter|openai-compatible|advisor> [OPTIONS]
   amp config resolve [--operation <decide|improve|ask|prompt>] [PROFILE OPTIONS]
   amp --help | -h | --version
 
@@ -46,9 +46,9 @@ Examples (save any request above as request.json):
   amp run --request request.json --provider fake
   PowerShell stdin: Get-Content request.json -Raw | amp validate --request -
 
-Reviewed skill workflow (substitute the authorized Astra model and private paths):
-  amp validate --request - --review --model MODEL
-  amp run --provider codex --request - --model MODEL --review-sha256 HASH --once FILE
+Reviewed skill workflow (substitute the selected model and private paths):
+  amp validate --request - --review --tier routine --model MODEL
+  amp run --provider advisor --tier routine --request - --model MODEL --review-sha256 HASH --once FILE
   Check model and use the local review_sha256 from validation. Keep the request,
   profile and ordered attachments identical. Changes require fresh review.
   FILE is one exclusive intent marker per task. Reuse its path on resume.
@@ -62,7 +62,7 @@ Attachments: repeat --attach FILE for local PNG, JPEG, WAV or UTF-8 text/source.
 "#;
 
 const RUN: &str = r#"Run and decide options:
-  --provider fake|codex|ollama  Required for dispatch. Fake is synthetic.
+  --provider fake|codex|openai-api|ollama|openrouter|openai-compatible|advisor  Required for dispatch. Fake is synthetic.
   --receipt-file FILE   Write v1 receipts here instead of ~/.amp/telemetry.jsonl.
   --no-telemetry        Disable local logging for this run or decide.
                         AMP_TELEMETRY=0 disables automatic logging.
@@ -81,7 +81,7 @@ Decide shorthand:
 
 const PROFILE: &str = r#"Profile options:
   --profile NAME|FILE   default-v1, compact-v1, full-evidence-v1, or a .toml file
-  --model MODEL         Astra models, fake, qwen3.5:4b, gemma4:e4b, or nemotron-3.5-bolt:e4b
+  --model MODEL         gpt-6.2-sol (default), gpt-6.3-astra, gpt-6.2-astra, gpt-6-luna, fake, or a supported local model
   --effort LEVEL        low, medium, high
   --context N           Context target (default 800)
   --answer N            Answer token target (default 100)
@@ -91,7 +91,10 @@ const PROFILE: &str = r#"Profile options:
   Token and word targets are soft; --hard-tokens is unsupported.
   Inspect resolved values with amp config resolve --operation ask.
   Precedence: flags, operation-specific BABY_ASTRA_* variables, global
-  BABY_ASTRA_* variables, selected profile. No .env files are loaded.
+  BABY_ASTRA_* variables, AMP_* environment, ~/.env, selected profile.
+  --provider advisor selects Codex Sol medium by default. Use --tier routine or
+  --tier strong (Astra medium). Configure AMP_ROUTINE_* or AMP_STRONG_*:
+  PROVIDER, MODEL, EFFORT, BASE_URL and API_KEY. External tiers are text only.
 "#;
 
 const RESULTS: &str = r#"Results and exit codes:
@@ -141,7 +144,7 @@ After performing the action and checking the replacement:
 {"seq":7,"event":{"kind":"observe","fact":"file.opens=yes","version":2,"source":"reader"}}
 Now next.final_review is true. Stop the example here. Real, authorized runs
 with --once FILE --journal JOURNAL append consult_intent and consult_result.
-Add --final-review for a reservation. Treat unknown or spent as unavailable.
+Allow 20 ordinary consultations with distinct markers. Add --final-review only for a separately requested reservation. Treat unknown or spent as unavailable.
 Only after independently verifying a completed non-synthetic review append
 a reviewed event with its receipt ID. Log usage separately if needed.
 Events: start, method, observe, change, recommend, act, reject, block, job, finish,
@@ -157,9 +160,11 @@ Exit 0 means replay succeeded. Inspect decision, next and outcomes for delivery.
     }
     let mut sections = vec![match topic {
         "validate" => "Usage: amp validate --request <FILE|-> [--attach FILE] [PROFILE OPTIONS]\n",
-        "run" => "Usage: amp run --request <FILE|-> --provider <fake|codex|ollama> [OPTIONS]\n",
+        "run" => {
+            "Usage: amp run --request <FILE|-> --provider <fake|codex|openai-api|ollama|openrouter|openai-compatible|advisor> [OPTIONS]\n"
+        }
         "decide" => {
-            "Usage: amp decide \"GOAL\" --options A,B --provider <fake|codex|ollama> [OPTIONS]\n"
+            "Usage: amp decide \"GOAL\" --options A,B --provider <fake|codex|openai-api|ollama|openrouter|openai-compatible|advisor> [OPTIONS]\n"
         }
         "config" => {
             "Usage: amp config resolve [--operation <decide|improve|ask|prompt>] [PROFILE OPTIONS]\n"
@@ -180,6 +185,16 @@ Exit 0 means replay succeeded. Inspect decision, next and outcomes for delivery.
             "Codex provider: enabled in this build. Requires file-backed ChatGPT sign-in\n  and explicit authorization for the request and attachments.\n"
         } else {
             "Codex provider: disabled in this build. Build with --features codex to enable;\n  requires file-backed ChatGPT sign-in and authorization for all supplied data.\n"
+        });
+        sections.push(if cfg!(feature = "openrouter") {
+            "OpenRouter provider: enabled. Supports OpenRouter and OpenAI-compatible Chat Completions via --provider advisor. Separate API key and billing.\n"
+        } else {
+            "OpenRouter provider: disabled. Build with --features openrouter.\n"
+        });
+        sections.push(if cfg!(feature = "openai-api") {
+            "OpenAI API provider: enabled in this build. Explicitly select --provider openai-api and --model gpt-6-luna, gpt-6.2-astra, or gpt-6.3-astra. Reads OPENAI_API_KEY only and sends one request to the fixed https://api.openai.com/v1/responses endpoint; API usage is billed separately from ChatGPT/Codex. No custom endpoints are supported.\n"
+        } else {
+            "OpenAI API provider: disabled in this build. Build with --features openai-api to enable; it reads OPENAI_API_KEY only, uses the fixed api.openai.com Responses endpoint, and is billed separately from ChatGPT/Codex.\n"
         });
     }
     sections.extend([PROFILE, RESULTS]);

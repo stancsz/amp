@@ -5,6 +5,8 @@ use std::collections::{BTreeMap as Map, BTreeSet};
 use std::fs::OpenOptions;
 use std::io::{Read, Write};
 
+const LIMIT: usize = 20;
+
 type Result<T> = std::result::Result<T, &'static str>;
 
 #[derive(Serialize, Deserialize, PartialEq)]
@@ -120,6 +122,8 @@ struct State<'a> {
     usage: Map<&'a str, &'a Event>,
     paused: bool,
     reserved: bool,
+    receipts: BTreeSet<&'a str>,
+    final_started: bool,
     intent: Option<&'a str>,
     result: Option<(&'a str, bool)>,
     reviewed: bool,
@@ -306,17 +310,21 @@ impl<'a> State<'a> {
             }
             Pause {} => self.paused = true,
             Resume {} if self.paused => self.paused = false,
-            Reserve {} if !self.reserved && self.allowance() == "available" => {
+            Reserve {} if !self.reserved && self.allowance() != "unknown" => {
                 self.reserved = true;
             }
             ConsultIntent {
                 receipt,
                 final_review,
             } if valid(receipt) => {
-                if self.intent.is_some() || !self.usage.is_empty() {
+                if self.final_started
+                    || self.allowance() == "unknown"
+                    || self.receipts.contains(receipt.as_str())
+                    || (!final_review && self.remaining() == 0)
+                {
                     return Err("consultation_spent");
                 }
-                if self.reserved != *final_review {
+                if *final_review && !self.reserved {
                     return Err("reservation_mismatch");
                 }
                 let state = self.summary(seq - 1);
@@ -326,6 +334,11 @@ impl<'a> State<'a> {
                 if *final_review && state["next"]["final_review"] != true {
                     return Err("review_not_ready");
                 }
+                self.final_started = *final_review;
+                if !final_review {
+                    self.receipts.insert(receipt);
+                }
+                self.result = None;
                 self.intent = Some(receipt);
             }
             ConsultResult {
@@ -367,6 +380,9 @@ impl<'a> State<'a> {
                 && confirmed_usd.is_none_or(|cost| cost >= 0.)
                 && !self.usage.contains_key(receipt.as_str()) =>
             {
+                if !self.final_started || self.intent != Some(receipt) {
+                    self.receipts.insert(receipt);
+                }
                 self.usage.insert(receipt, &entry.event);
             }
             _ => return Err("invalid_transition"),
@@ -374,14 +390,18 @@ impl<'a> State<'a> {
         Ok(())
     }
 
+    fn remaining(&self) -> usize {
+        LIMIT.saturating_sub(self.receipts.len())
+    }
+
     fn allowance(&self) -> &'static str {
         match self.result {
             Some(("uncertain", _)) => "unknown",
-            Some(_) => "spent",
             None if self.intent.is_some() => "unknown",
-            None if !self.usage.is_empty() => "spent",
-            None if self.reserved => "reserved",
-            None => "available",
+            _ if self.final_started => "spent",
+            _ if self.reserved => "reserved",
+            _ if self.remaining() == 0 => "spent",
+            _ => "available",
         }
     }
 
@@ -493,7 +513,7 @@ impl<'a> State<'a> {
             "COMPLETE"
         };
         json!({"schema_version":1,"seq":seq,"objective":self.objective,"decision":decision,
-            "consultation":{"allowance":self.allowance(),"receipt":self.intent,
+            "consultation":{"remaining":self.remaining(),"allowance":self.allowance(),"receipt":self.intent,
                 "status":self.result.map(|r|r.0),"synthetic":self.result.map(|r|r.1),
                 "final_required":self.reserved,"reviewed":self.reviewed},
             "next":next,"outcomes":outcomes,"accepted":accepted,"requested":self.goals.len(),

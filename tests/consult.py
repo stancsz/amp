@@ -27,13 +27,13 @@ class Replay(unittest.TestCase):
 
     def cli(self, args, data=None):
         self.calls.append((args, data))
-        body = dict(model=consult.MODEL, operation="ask", valid=True, review_sha256=self.digest)
+        body = dict(model=consult.MODEL, provider="codex", effort="medium", operation="ask", valid=True, review_sha256=self.digest)
         if args[0] == "run":
             self.assertEqual(args[args.index("--review-sha256")+1], DIGEST)
             self.assertEqual(args[3:args.index("--review-sha256")], self.calls[-2][0][2:])
             self.assertEqual(self.calls[-2][1], data)
             receipt = dict(receipt_id="test", synthetic=False, operation="ask",
-                           profile=dict(model=consult.MODEL), provider="codex",
+                           profile=dict(model=consult.MODEL, effort="medium"), provider="codex",
                            served_model=consult.MODEL, dispatch_count=1, outcome="completed")
             if self.reject:
                 receipt.update(dispatch_count=0, outcome="rejected", provider=None, served_model=None)

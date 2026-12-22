@@ -1,4 +1,4 @@
-"""Offline stuck check and single reviewed Astra ask. Never retries a run."""
+"""Offline stuck check and single reviewed tiered ask. Never retries a run."""
 import argparse
 import json
 from pathlib import Path
@@ -7,7 +7,7 @@ import subprocess
 import sys
 import time
 
-MODEL = "gpt-6.3-astra"
+MODEL = "gpt-6.2-sol"
 
 
 def triggers(failures, minutes, symptoms, negligible, replacement):
@@ -27,7 +27,7 @@ def invoke(args, data=None):
     return subprocess.run(["amp", *args], input=data, stdout=subprocess.PIPE)
 
 
-def check_receipt(result, receipt, marker, code):
+def check_receipt(result, receipt, marker, code, model=MODEL, provider="codex", effort="medium"):
     if (result.get("receipt") != receipt or not receipt.get("receipt_id")
             or result.get("receipt_id") != receipt["receipt_id"]
             or result.get("receipt_write_failed") is not False
@@ -47,25 +47,32 @@ def check_receipt(result, receipt, marker, code):
     answer = result.get("contribution") or {}
     if (code == 0 and marker.is_file() and count == 1
             and result.get("status") == receipt.get("outcome") == "completed"
-            and receipt.get("provider") == "codex"
-            and receipt.get("served_model") == receipt["profile"]["model"] == MODEL
+            and receipt.get("provider") == provider
+            and receipt["profile"]["effort"] == effort
+            and receipt.get("served_model") == receipt["profile"]["model"] == model
             and answer.get("type") == "insight" and isinstance(answer.get("text"), str)
             and answer["text"].strip()):
         return "advice-pending-verification"
     return "spent" if count == 1 and marker.is_file() else "unknown"
 
 
-def consult(packet, marker, attachments, journal, run=invoke):
+def consult(packet, marker, attachments, journal, run=invoke, tier="routine"):
     if marker.with_name("consultation.once").exists() and marker.name == "consultation.01.once":
         raise ValueError("legacy intent occupies first slot")
     if marker.exists() or not marker.with_name("SCRATCH.md").is_file():
         raise ValueError("check scratch and existing intent before dispatch")
     if json.loads(packet)["operation"] != "ask":
         raise ValueError("diagnostic ask required")
-    config = run(["config", "resolve", "--operation", "ask"])
-    if config.returncode or json.loads(config.stdout)["model"] != MODEL:
-        raise ValueError("resolve model conflict")
-    profile = ["--request", "-", "--model", MODEL, "--effort", "high",
+    config = run(["config", "resolve", "--operation", "ask", "--tier", tier])
+    if config.returncode:
+        raise ValueError("tier configuration rejected")
+    resolved = json.loads(config.stdout)
+    provider, model, effort = resolved["provider"], resolved["model"], resolved["effort"]
+    if provider not in ("codex", "openrouter", "openai-compatible"):
+        raise ValueError("unsupported tier provider")
+    if provider != "codex" and attachments:
+        raise ValueError("external tiers are text only")
+    profile = ["--request", "-", "--tier", tier, "--model", model, "--effort", effort,
                "--timeout-ms", "120000", "--context", "4096", "--prompt-tokens", "2000", "--answer", "600"]
     for path in attachments:
         profile.extend(["--attach", path])
@@ -73,13 +80,13 @@ def consult(packet, marker, attachments, journal, run=invoke):
     review = json.loads(validated.stdout)
     digest = review.get("review_sha256", "")
     if (validated.returncode or review.get("valid") is not True
-            or review.get("model") != MODEL or review.get("operation") != "ask"
+            or review.get("model") != model or review.get("operation") != "ask"
             or not re.fullmatch("[0-9a-f]{64}", digest)):
         raise ValueError("invalid local review; no run attempted")
     # Unique evidence per attempt, same one-use marker across corrections.
     base = marker.parent / (marker.stem + "-" + str(time.time_ns()))
     log = Path(str(base) + ".jsonl")
-    args = ["run", "--provider", "codex", *profile, "--review-sha256", digest,
+    args = ["run", "--provider", "advisor", *profile, "--review-sha256", digest,
             "--once", str(marker), "--receipt-file", str(log)]
     if journal:
         args.extend(["--journal", journal])
@@ -87,8 +94,8 @@ def consult(packet, marker, attachments, journal, run=invoke):
     proc = run(args, packet)
     result = json.loads(proc.stdout)
     receipt = json.loads(log.read_bytes())
-    state = check_receipt(result, receipt, marker, proc.returncode)
-    report = dict(state=state, receipt_file=log.name, seconds=round(time.monotonic()-start, 2))
+    state = check_receipt(result, receipt, marker, proc.returncode, model, provider, effort)
+    report = dict(state=state, tier=tier, model=model, provider=provider, effort=effort, receipt_file=log.name, seconds=round(time.monotonic()-start, 2))
     if state == "advice-pending-verification":
         report["advice"] = result["contribution"]["text"]
     else:
@@ -104,6 +111,7 @@ def main():
     parser.add_argument("--replacement", action="store_true")
     parser.add_argument("--authorized-slot", type=int, choices=range(1, 21))
     parser.add_argument("--attach", action="append", default=[])
+    parser.add_argument("--tier", choices=["routine", "strong"], default="routine")
     parser.add_argument("--journal")
     parser.add_argument("scratch", type=Path)
     args = parser.parse_args()
@@ -118,7 +126,7 @@ def main():
     if args.authorized_slot > 1 and "up to 20 focused consultations per task" not in skill:
         parser.error("this bundle only permits one ordinary consultation")
     marker = args.scratch.with_name(f"consultation.{args.authorized_slot:02}.once")
-    report = consult(sys.stdin.buffer.read(), marker, args.attach, args.journal)
+    report = consult(sys.stdin.buffer.read(), marker, args.attach, args.journal, tier=args.tier)
     print(json.dumps(dict(report, reasons=reasons)))
     return 0 if "advice" in report else 3
 

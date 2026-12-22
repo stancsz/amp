@@ -16,6 +16,12 @@ pub fn fingerprint(request: &Validated, profile: &Profile, files: &[Attachment])
         hash.update(bytes);
     };
     part(&serde_json::to_vec(&(request.request(), profile)).map_err(|_| "invalid_review")?);
+    if let Some(route) = &profile.route
+        && !route.endpoint.is_empty()
+    {
+        part(route.provider.as_bytes());
+        part(route.endpoint.as_bytes());
+    }
     for file in files {
         part(&file.source_sha256);
         part(&serde_json::to_vec(&file.info).map_err(|_| "invalid_review")?);
@@ -25,7 +31,10 @@ pub fn fingerprint(request: &Validated, profile: &Profile, files: &[Attachment])
 }
 
 pub fn codex_model_supported(model: &str) -> bool {
-    matches!(model, "gpt-6.3-astra" | "gpt-6.2-astra" | "gpt-6-luna")
+    matches!(
+        model,
+        "gpt-6.2-sol" | "gpt-6.3-astra" | "gpt-6.2-astra" | "gpt-6-luna"
+    )
 }
 
 // Never truncate or reuse an existing marker, even an empty or torn one.
