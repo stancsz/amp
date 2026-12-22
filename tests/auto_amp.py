@@ -63,6 +63,106 @@ class Automatic(unittest.TestCase):
         self.append(type="custom_tool_call", input="python 'scripts/workspace.py' reload")
         return hook.workspace.scaffold(self.root,"reload",self.home/"project-notes")[1]
 
+    def child_scope(self, task="reload", agent_id="child-1", expires_at=1200):
+        self.bind()
+        event = dict(self.event, agent_id=agent_id, tool_use_id="child-tool-1",
+                     tool_response={"exit_code":1})
+        scope = dict(enabled=True, parent_session_id=event["session_id"], agent_id=agent_id,
+                     cwd=event["cwd"], task_id=task, expires_at=expires_at)
+        (self.home/"amp-child-scope.json").write_text(json.dumps(scope))
+        return event
+
+    def child_call(self, event, now=1000):
+        return hook.handle(event, self.root, self.home, self.ask, lambda:now)
+
+    def test_child_scope_success_is_silent_and_local(self):
+        event = self.child_scope()
+        event.update(tool_use_id="child-success", tool_response={"exit_code":0})
+        with patch.object(hook, "observe", wraps=hook.observe) as observe:
+            self.assertIsNone(self.child_call(event))
+        self.assertEqual(observe.call_count, 0)
+        self.assertFalse(self.sent)
+
+    def test_child_scope_is_inactive_in_detect_mode(self):
+        event = self.child_scope()
+        result = hook.handle(event, self.root, self.home, self.ask, lambda:1000, live=False)
+        self.assertIsNone(result)
+        self.assertFalse(list((self.home/"amp-child-escalation").glob("*.json")))
+        self.assertFalse(self.sent)
+
+    def test_child_repeated_failure_is_deduplicated_and_escalates_once(self):
+        event = self.child_scope()
+        with patch.object(hook, "observe", wraps=hook.observe) as observe:
+            self.assertIsNone(self.child_call(event))
+            self.assertIsNone(self.child_call(event))  # duplicate tool_use_id
+            second = dict(event, tool_use_id="child-tool-2")
+            self.assertEqual(self.child_call(second), hook.CHILD_DIAGNOSTIC)
+            self.assertIsNone(self.child_call(second))
+            third = dict(event, tool_use_id="child-tool-3")
+            self.assertIsNone(self.child_call(third))  # one diagnostic per scope
+        self.assertEqual(observe.call_count, 0)
+        self.assertFalse(self.sent)
+
+    def test_child_success_resets_consecutive_failure_count(self):
+        event = self.child_scope()
+        self.assertIsNone(self.child_call(event))
+        success = dict(event, tool_use_id="child-success", tool_response={"isError":False})
+        self.assertIsNone(self.child_call(success))
+        self.assertIsNone(self.child_call(dict(event, tool_use_id="child-tool-2")))
+        self.assertEqual(self.child_call(dict(event, tool_use_id="child-tool-3")), hook.CHILD_DIAGNOSTIC)
+        self.assertFalse(self.sent)
+
+    def test_child_unknown_or_text_only_failure_is_ignored(self):
+        event = self.child_scope()
+        event.update(tool_response="Process exited with code 1")
+        self.assertIsNone(self.child_call(event))
+        event.update(tool_use_id="child-tool-2", tool_response={"exit_code":None,"text":"failed"})
+        self.assertIsNone(self.child_call(event))
+        self.assertFalse(list((self.home/"amp-child-escalation").glob("*.json")))
+        self.assertFalse(self.sent)
+
+    def test_child_scope_opt_out_is_silent(self):
+        event = self.child_scope()
+        (self.root/".codex").mkdir()
+        (self.root/".codex"/"NO_AUTO_AMP").touch()
+        self.assertIsNone(self.child_call(event))
+        self.assertFalse(list((self.home/"amp-child-escalation").glob("*.json")))
+        (self.root/".codex"/"NO_AUTO_AMP").unlink()
+        (self.home/"project-notes"/"NO_AUTO_AMP").touch()
+        self.assertIsNone(self.child_call(dict(event, tool_use_id="child-tool-2")))
+        (self.home/"project-notes"/"NO_AUTO_AMP").unlink()
+        scope_path = self.home/"amp-child-scope.json"
+        scope = json.loads(scope_path.read_text())
+        scope["enabled"] = False
+        scope_path.write_text(json.dumps(scope))
+        self.assertIsNone(self.child_call(dict(event, tool_use_id="child-tool-3")))
+        self.assertFalse(list((self.home/"amp-child-escalation").glob("*.json")))
+        self.assertFalse(self.sent)
+
+    def test_child_scope_expired_or_wrong_agent_is_silent(self):
+        event = self.child_scope(expires_at=1000)
+        self.assertIsNone(self.child_call(event, now=1000))
+        event = self.child_scope(agent_id="authorized-child")
+        self.assertIsNone(self.child_call(dict(event, agent_id="other-child")))
+        self.assertFalse(list((self.home/"amp-child-escalation").glob("*.json")))
+        self.assertFalse(self.sent)
+
+    def test_child_scope_rejects_parent_cwd_and_task_mismatch(self):
+        event = self.child_scope()
+        mismatches = [
+            dict(event, session_id="other-parent"),
+            dict(event, cwd=str(self.root/"other")),
+        ]
+        for mismatch in mismatches:
+            self.assertIsNone(self.child_call(mismatch))
+        scope_path = self.home/"amp-child-scope.json"
+        scope = json.loads(scope_path.read_text())
+        scope["task_id"] = "other-task"
+        scope_path.write_text(json.dumps(scope))
+        self.assertIsNone(self.child_call(dict(event, tool_use_id="child-task-mismatch")))
+        self.assertFalse(list((self.home/"amp-child-escalation").glob("*.json")))
+        self.assertFalse(self.sent)
+
     def range_resume(self, prompt="Continue fixing the hands."):
         self.bind()
         self.append(type="message", role="assistant", phase="final_answer",

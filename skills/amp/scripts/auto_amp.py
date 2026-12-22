@@ -33,6 +33,11 @@ FACTS = {
 
 
 RESUMABLE_HAND_FAILURES = frozenset({"aligned", "deformation", "rotation", "surface", "ineffective"})
+CHILD_SCOPE_MAX_SECONDS = 900
+CHILD_DIAGNOSTIC = (
+    "Repeated tool failures detected in this authorized child scope. "
+    "Ask your parent to decide: retry with a different approach, or stop?"
+)
 
 
 def classify(text, warlink=False):
@@ -239,6 +244,120 @@ def tier_for(reason, warlink):
     return "strong" if warlink and reason in (RESUMABLE_HAND_FAILURES | {"grip", "shared"}) else "routine"
 
 
+def canonical_cwd(value):
+    if not isinstance(value, str) or not value.strip():
+        return None
+    path = str(Path(value).resolve())
+    if os.name == "nt" and path.startswith("\\\\?\\"):
+        path = path[4:]
+    return os.path.normcase(os.path.normpath(path))
+
+
+def child_failure_kind(event):
+    """Use only structured status metadata; never inspect child tool text."""
+    output = event.get("tool_response")
+    if not isinstance(output, dict):
+        return None
+    if output.get("isError") is True:
+        return "failure"
+    for key in ("exit_code", "exitCode"):
+        code = output.get(key)
+        if isinstance(code, int) and not isinstance(code, bool):
+            return "failure" if code != 0 else "success"
+    if output.get("isError") is False:
+        return "success"
+    return None
+
+
+def child_scope(event, root, home, now):
+    """Load one exact, explicit local child scope without reading transcripts."""
+    agent_id = event.get("agent_id")
+    session = event.get("session_id")
+    cwd = canonical_cwd(event.get("cwd"))
+    if not all(isinstance(value, str) and value.strip() for value in (agent_id, session)) or not cwd:
+        return None
+    scope_path = home / "amp-child-scope.json"
+    try:
+        scope = json.loads(scope_path.read_bytes())
+    except (OSError, ValueError, TypeError):
+        return None
+    required = {"enabled", "parent_session_id", "agent_id", "cwd", "task_id", "expires_at"}
+    if (not isinstance(scope, dict) or set(scope) != required or scope.get("enabled") is not True
+            or scope.get("parent_session_id") != session or scope.get("agent_id") != agent_id
+            or canonical_cwd(scope.get("cwd")) != cwd):
+        return None
+    task = scope.get("task_id")
+    expiry = scope.get("expires_at")
+    if (not isinstance(task, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,79}", task)
+            or not isinstance(expiry, (int, float)) or isinstance(expiry, bool)
+            or not now < expiry <= now + CHILD_SCOPE_MAX_SECONDS):
+        return None
+    if (Path(root) / ".codex" / "NO_AUTO_AMP").exists():
+        return None
+    if (Path(cwd) / ".codex" / "NO_AUTO_AMP").exists() or (home / "project-notes" / "NO_AUTO_AMP").exists():
+        return None
+    scratch = workspace.paths(Path(root), task, home / "project-notes")[1]
+    if not scratch.is_file():
+        return None
+    tool_id = event.get("tool_use_id")
+    if not isinstance(tool_id, str) or not tool_id.strip():
+        return None
+    return dict(parent_session_id=session, agent_id=agent_id, cwd=cwd, task_id=task,
+                expires_at=expiry, tool_use_id=tool_id, outcome=child_failure_kind(event))
+
+
+def handle_child(event, root, home, now=time.time):
+    """Terminal local-only path for explicitly scoped child tool events."""
+    scope = child_scope(event, root, home, now())
+    if not scope or scope["outcome"] is None:
+        return
+    key = hashlib.sha256(json.dumps(
+        [scope["parent_session_id"], scope["agent_id"], scope["cwd"], scope["task_id"], scope["expires_at"]],
+        separators=(",", ":")).encode()).hexdigest()
+    folder = home / "amp-child-escalation"
+    folder.mkdir(parents=True, exist_ok=True)
+    lock = folder / (key + ".lock")
+    try:
+        with lock.open("x", encoding="utf8"):
+            pass
+    except FileExistsError:
+        return
+    try:
+        statefile = folder / (key + ".json")
+        state = {}
+        if statefile.exists():
+            try:
+                state = json.loads(statefile.read_bytes())
+            except (OSError, ValueError, TypeError):
+                return
+        if not isinstance(state, dict):
+            return
+        seen = state.get("seen_tool_use_ids", [])
+        if not isinstance(seen, list) or scope["tool_use_id"] in seen:
+            return
+        if len(seen) >= 64:
+            return
+        seen = (seen + [scope["tool_use_id"]])[-64:]
+        failures = state.get("consecutive_failures", 0)
+        if not isinstance(failures, int) or isinstance(failures, bool) or failures < 0:
+            return
+        if scope["outcome"] == "success":
+            failures = 0
+        else:
+            failures += 1
+        emitted = state.get("diagnostic_emitted") is True
+        should_emit = scope["outcome"] == "failure" and failures >= 2 and not emitted
+        updated = dict(schema_version=1, parent_session_id=scope["parent_session_id"],
+                       agent_id=scope["agent_id"], cwd=scope["cwd"], task_id=scope["task_id"],
+                       expires_at=scope["expires_at"], seen_tool_use_ids=seen,
+                       consecutive_failures=failures, diagnostic_emitted=emitted or should_emit)
+        statefile.write_text(json.dumps(updated), encoding="utf8")
+        if should_emit:
+            return CHILD_DIAGNOSTIC
+    finally:
+        lock.unlink(missing_ok=True)
+
+
 def installed_ask(packet, marker, attachments, journal, *, tier="routine", trial=None, event=None):
     paid = trial is not None and tier == "routine"
     env = trial_env() if paid else None
@@ -268,8 +387,10 @@ def installed_ask(packet, marker, attachments, journal, *, tier="routine", trial
 
 
 def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=True, live=True, trial=None):
-    if event.get("hook_event_name") != "PostToolUse" or event.get("agent_id"):
+    if event.get("hook_event_name") != "PostToolUse":
         return
+    if event.get("agent_id"):
+        return handle_child(event, root, home, now) if live else None
     cwd = Path(event["cwd"]).resolve()
     if cwd != root and not (warlink and cwd == root/"WarlinkRange"):
         return
