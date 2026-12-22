@@ -116,9 +116,17 @@ class Automatic(unittest.TestCase):
             self.assertEqual(self.child_call(second), hook.CHILD_RECOVERY_GUIDANCE)
             self.assertIsNone(self.child_call(second))
             third = dict(event, tool_use_id="child-tool-3")
-            self.assertIsNone(self.child_call(third))  # one diagnostic per scope
+            self.assertIsNone(self.child_call(third))  # first post-guidance failure
+            self.assertIsNone(self.child_call(third))  # duplicate cannot spend budget
+            fourth = dict(event, tool_use_id="child-tool-4")
+            self.assertEqual(self.child_call(fourth), hook.CHILD_RECOVERY_ESCALATION)
+            self.assertIsNone(self.child_call(dict(event, tool_use_id="child-tool-5")))
         self.assertEqual(observe.call_count, 0)
         self.assertFalse(self.sent)
+        state = json.loads(next((self.home/"amp-child-escalation").glob("*.json")).read_text())
+        self.assertEqual(state["recovery_phase"], "escalated")
+        self.assertEqual(state["guidance_emitted"], ["recovery", "escalation"])
+        self.assertNotIn("exhausted", hook.CHILD_RECOVERY_ESCALATION.lower())
 
     def test_child_success_resets_consecutive_failure_count(self):
         event = self.child_scope()
@@ -128,6 +136,22 @@ class Automatic(unittest.TestCase):
         self.assertIsNone(self.child_call(dict(event, tool_use_id="child-tool-2")))
         self.assertEqual(self.child_call(dict(event, tool_use_id="child-tool-3")), hook.CHILD_RECOVERY_GUIDANCE)
         self.assertFalse(self.sent)
+
+    def test_child_legacy_recovery_state_starts_a_fresh_budget(self):
+        event = self.child_scope()
+        self.assertIsNone(self.child_call(event))
+        self.assertEqual(self.child_call(dict(event, tool_use_id="child-tool-2")),
+                         hook.CHILD_RECOVERY_GUIDANCE)
+        state_path = next((self.home/"amp-child-escalation").glob("*.json"))
+        state = json.loads(state_path.read_text())
+        state.pop("recovery_phase")
+        state["consecutive_failures"] = 2  # legacy counter included initial failures
+        state_path.write_text(json.dumps(state))
+        self.assertIsNone(self.child_call(dict(event, tool_use_id="child-tool-3")))
+        migrated = json.loads(state_path.read_text())
+        self.assertEqual(migrated["recovery_phase"], "guided")
+        self.assertEqual(migrated["consecutive_failures"], 1)
+        self.assertEqual(migrated["guidance_emitted"], ["recovery"])
 
     def test_child_unknown_or_text_only_failure_is_ignored(self):
         event = self.child_scope()
@@ -173,6 +197,47 @@ class Automatic(unittest.TestCase):
         scope["recovery_status"] = "exhausted"
         scope_path.write_text(json.dumps(scope))
         self.assertIn("exhausted", self.child_call(dict(event, tool_use_id="child-tool-3")) or "")
+        self.assertFalse(self.sent)
+
+    def test_child_success_resets_only_consecutive_post_recovery_failures(self):
+        event = self.child_scope()
+        self.assertIsNone(self.child_call(event))
+        self.assertEqual(self.child_call(dict(event, tool_use_id="child-tool-2")),
+                         hook.CHILD_RECOVERY_GUIDANCE)
+        # Tool outcome metadata does not reveal whether a command resolved the task.
+        self.assertIsNone(self.child_call(dict(event, tool_use_id="child-tool-3")))
+        unrelated_success = dict(event, tool_use_id="unrelated-success",
+                                 tool_response={"exit_code": 0})
+        self.assertIsNone(self.child_call(unrelated_success))
+        same_failure_class = dict(event, tool_use_id="child-tool-4")
+        self.assertIsNone(self.child_call(same_failure_class))
+        state = json.loads(next((self.home/"amp-child-escalation").glob("*.json")).read_text())
+        self.assertEqual(state["recovery_phase"], "guided")
+        self.assertEqual(state["consecutive_failures"], 1)
+        self.assertEqual(state["guidance_emitted"], ["recovery"])
+        self.assertEqual(self.child_call(dict(event, tool_use_id="child-tool-5")),
+                         hook.CHILD_RECOVERY_ESCALATION)
+        state = json.loads(next((self.home/"amp-child-escalation").glob("*.json")).read_text())
+        self.assertEqual(state["recovery_phase"], "escalated")
+        self.assertEqual(state["guidance_emitted"], ["recovery", "escalation"])
+
+    def test_child_explicit_ambiguity_precedes_post_recovery_budget(self):
+        cases = [
+            ({"ambiguity": True}, "ambiguity"),
+            ({"recovery_status": "permission_missing"}, "permission"),
+        ]
+        for index, (change, reason) in enumerate(cases):
+            with self.subTest(reason=reason):
+                event = self.child_scope(task=f"child-precedence-{index}")
+                self.assertIsNone(self.child_call(event))
+                self.assertEqual(self.child_call(dict(event, tool_use_id="child-tool-2")),
+                                 hook.CHILD_RECOVERY_GUIDANCE)
+                scope_path = self.home/"amp-child-scope.json"
+                scope = json.loads(scope_path.read_text())
+                scope.update(change)
+                scope_path.write_text(json.dumps(scope))
+                self.assertEqual(self.child_call(dict(event, tool_use_id="child-tool-3")),
+                                 hook.CHILD_ESCALATION_GUIDANCE[reason])
         self.assertFalse(self.sent)
 
     def test_child_malformed_decision_metadata_fails_closed(self):

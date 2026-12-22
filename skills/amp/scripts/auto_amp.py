@@ -39,6 +39,10 @@ CHILD_RECOVERY_GUIDANCE = (
     "Do not repeat the failing action, expand scope, or incur automatic spending. "
     "If no authorized alternative remains or permission is unclear, stop and ask your parent."
 )
+CHILD_RECOVERY_ESCALATION = (
+    "The recovery attempt failed after two distinct confirmed tool failures since the recovery guidance. "
+    "Parent decision requested on whether and how to proceed."
+)
 CHILD_ESCALATION_GUIDANCE = {
     "ambiguity": "Ask your parent to clarify the ambiguous task or result before proceeding. Stay within existing authorization.",
     "permission": "Ask your parent to confirm whether another recovery action is permitted. Do not proceed until permission is explicit.",
@@ -426,28 +430,55 @@ def handle_child(event, root, home, now=time.time):
         failures = state.get("consecutive_failures", 0)
         if not isinstance(failures, int) or isinstance(failures, bool) or failures < 0:
             return
-        if scope["outcome"] == "success":
-            failures = 0
-        else:
-            failures += 1
         emitted = state.get("guidance_emitted", [])
         if "guidance_emitted" not in state and state.get("diagnostic_emitted") is True:
             emitted = ["escalation"]
         if (not isinstance(emitted, list)
                 or any(value not in ("recovery", "escalation") for value in emitted)):
             return
+        phase = state.get("recovery_phase")
+        if phase is None:
+            if "escalation" in emitted:
+                phase = "escalated"
+            elif "recovery" in emitted:
+                phase = "guided"
+                failures = 0
+            else:
+                phase = "initial"
+        if phase not in ("initial", "guided", "escalated"):
+            return
+        if scope["outcome"] == "success":
+            failures = 0
+        else:
+            failures += 1
         guidance = scope["guidance"]
         history_key = "recovery" if guidance == "recovery" else "escalation"
-        should_emit = scope["outcome"] == "failure" and failures >= 2 and history_key not in emitted
-        updated_history = emitted + ([history_key] if should_emit else [])
+        explicit_escalation = guidance != "recovery" and history_key not in emitted
+        budget_escalation = phase == "guided" and failures >= 2 and "escalation" not in emitted
+        should_emit = (scope["outcome"] == "failure" and
+                       (explicit_escalation and (failures >= 2 or phase == "guided")
+                        or budget_escalation))
+        recovery_emitted = (scope["outcome"] == "failure" and guidance == "recovery"
+                            and phase == "initial" and failures >= 2 and "recovery" not in emitted)
+        if recovery_emitted:
+            phase = "guided"
+            failures = 0
+        elif should_emit:
+            phase = "escalated"
+        emitted_key = "escalation" if budget_escalation else history_key
+        updated_history = emitted + ([emitted_key] if should_emit else [])
+        if recovery_emitted:
+            updated_history = updated_history + ["recovery"]
         updated = dict(schema_version=1, parent_session_id=scope["parent_session_id"],
                        agent_id=scope["agent_id"], cwd=scope["cwd"], task_id=scope["task_id"],
                        expires_at=scope["expires_at"], seen_tool_use_ids=seen,
-                       consecutive_failures=failures, guidance_emitted=updated_history)
+                       consecutive_failures=failures, guidance_emitted=updated_history,
+                       recovery_phase=phase)
         statefile.write_text(json.dumps(updated), encoding="utf8")
         if should_emit:
-            return (CHILD_RECOVERY_GUIDANCE if guidance == "recovery"
-                    else CHILD_ESCALATION_GUIDANCE[guidance])
+            return CHILD_RECOVERY_ESCALATION if budget_escalation else CHILD_ESCALATION_GUIDANCE[guidance]
+        if recovery_emitted:
+            return CHILD_RECOVERY_GUIDANCE
     finally:
         lock.unlink(missing_ok=True)
 
