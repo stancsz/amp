@@ -18,14 +18,7 @@ HOME = Path(os.environ.get("CODEX_HOME", Path.home()/".codex")).resolve()
 BLOCK = re.compile(r"\b(?:pause|stop now|stop working|do not continue|no (?:external |model )?calls|local only|offline only|(?:disable|skip|no|never|don't|do not|without|avoid)\b.{0,45}\b(?:amp|astra|model calls|external|consultations?))\b", re.I)
 TASK = re.compile(r"""workspace\.py['"\\ ]*\s+['"]?([a-z0-9][a-z0-9_-]{0,79})\b""")
 FACTS = {
-    "chain": "A finger-chain adjustment worsened the visible hand. The failure could reflect the transform convention, cumulative changes along the hierarchy, or the chosen target.",
-    "ineffective": "A hand trial changed vertices but a matched capture showed no meaningful grip improvement. The next decision is whether a broader local edit is justified or the diagnosis needs to change.",
-    "surface": "Mapped joint transforms agree but the rendered hand is still distorted. This alone cannot locate the fault. Challenge the assumption that changing skin weights is justified.",
-    "rotation": "Resetting mapped hand rotations to rest worsened residuals and left the render fragmented. Separate parent-space conversion, pose evaluation and skin deformation using a matched control. Do not assume which stage is wrong.",
-    "aligned": "A reversible snap aligned sampled hand bone positions, yet the rendered hand stayed stretched. Rotation, parent space and skin deformation are unverified. Which measurement separates them?",
-    "focus": "Window activation has failed repeatedly. A desktop automation tool must confirm the intended foreground window before input. Focus policy, desktop activity and stale identity are competing causes. Give a safe read-only discriminator; no input or policy bypass.",
-    "grip": "A finger relaxation adjustment made no clear difference to the hand silhouette in matched reload views. Contact and finger separation both matter.",
-    "deformation": "A replacement arm mesh shows deformation issues. Check whether the distortion follows driven transforms or the mesh. Bind pose and helper transforms need independent verification.",
+    "focus": "A requested foreground action failed repeatedly. Check one safe, read-only signal that distinguishes stale identity from unavailable focus. Do not send input or bypass policy.",
     "shared": "Multiple related regions still show defects after a local change. A shared cause and separate local defects are both plausible.",
     "weak": "An attempted change produced negligible measurable improvement. The cause remains unresolved.",
     "repeat": "The same tool operation failed twice. Exact errors and environment are unavailable.",
@@ -33,7 +26,7 @@ FACTS = {
 }
 
 
-RESUMABLE_HAND_FAILURES = frozenset({"aligned", "deformation", "rotation", "surface", "ineffective", "chain"})
+RESUMABLE_FAILURES = frozenset({"weak", "shared"})
 CHILD_SCOPE_MAX_SECONDS = 900
 CHILD_RECOVERY_GUIDANCE = (
     "Use one independent safe alternative explicitly authorized within this exact task scope. "
@@ -51,31 +44,29 @@ CHILD_ESCALATION_GUIDANCE = {
 }
 
 
-def classify(text, warlink=False):
+def classify(text):
     s = re.sub(r"\b(?:removed|eliminated|corrected) (?:the )?stretched silhouette\b", "", text.lower())
     if re.search(r"\b(?:resolved|fixed now|no longer|regression test|example|would trigger)\b", s):
         return None
-    if warlink and re.search(r"\bfinger[- ]chain\b.{0,85}\b(?:worse|worsened|regressed)\b", s):
-        return "chain"
-    if (warlink and re.search(r"\b(?:changed|moved|displaced) (?:exactly |only )?[1-9][\d,]* vertices\b", s)
-            and re.search(r"\bmatched (?:capture|view|render|comparison)\b.{0,70}\bno (?:meaningful |visible |clear )?(?:grip|hand) improvement\b", s)):
-        return "ineffective"
-    if (warlink and re.search(r"\b(?:matching (?:mapped )?joint transforms alone|(?:joint|bone) transforms (?:match|agree)\b)", s)
-            and re.search(r"\b(?:render|mesh|hand|surface)\b.{0,55}\bstill\b.{0,55}\b(?:detached|stretched|fragmented|distorted)\b", s)):
-        return "surface"
-    if (warlink and re.search(r"\b(?:resetting|reset|restoring)\b.{0,55}\brotations?\b.{0,30}\brest\b", s)
-            and re.search(r"\b(?:worse|worsened|increased)\b.{0,80}\b(?:fragmented|broken|stretched)\b", s)):
-        return "rotation"
-    if warlink and re.search(r"\bsnap aligned\b.{0,45}\bsampled bones\b.{0,70}\bhand (?:stayed|remained) stretched", s):
-        return "aligned"
-    if warlink and re.search(r"(?:still|both captures|persists|remains).{0,55}(?:stretching|stretched arm|distortion|broken strips)|stretching (?:persists|remains)", s):
-        return "deformation"
-    if warlink and re.search(r"distorted|stretched|spikes|broken strips|still stretches", s) and re.search(r"bind.pose|driven|mesh|wrist|hand", s):
-        return "deformation" if re.search(r"clean.{0,65}driven|bind.pose.{0,30}clean|centers line up|still stretches", s) else "shared"
-    if re.search(r"no (?:clear |meaningful |visible |measurable )*(?:improvement|difference)|do(?:es)? not show a clear improvement|indistinguishable from|barely (?:changed|improved)", s):
-        return "grip" if warlink and re.search(r"finger|grip|hand|contact pose|cm cap", s) else "weak"
-    if warlink and re.search(r"still|wrong|broken|failed", s) and len(set(re.findall(r"\b(?:wrist|fingers?|palm|thumb|forearm)\b", s))) >= 2:
-        return "shared"
+    measured_change = re.search(r"\b(?:measured|quantified|recorded)\b.{0,80}\b(?:changed|change|difference|delta|shift)\b", s)
+    observed_miss = re.search(
+        r"\b(?:outcome|result|acceptance|target)\b.{0,80}\b(?:still fails?|remains? (?:below|unmet|unchanged|inadequate|fragmented|unacceptable)|(?:did|does) not meet)\b", s)
+    completed_nonpass = re.search(r"\bneither (?:candidate|option|variant) passed\b", s)
+    pending_or_future = re.search(r"\b(?:will|pending|unverified|untested|unknown)\b", s)
+    if measured_change and re.search(r"\bbut\b", s) and (observed_miss or completed_nonpass) and not pending_or_future:
+        return "weak"
+    if observed_miss and not pending_or_future:
+        return "weak"
+    if re.search(r"\b(?:made|left)\b.{0,60}\bworse\b|\bworsened\b", s):
+        return "weak"
+    if re.search(r"\bmatching\b.{0,80}\balone\b.{0,45}\b(?:does|do) not fix\b", s):
+        return "weak"
+    if re.search(r"\b(?:aligned|changed|moved|shifted)\b.{0,100}\b(?:yet|but|while)\b.{0,80}\b(?:stayed|remained|still)\b.{0,80}\b(?:stretched|fragmented|distorted|broken)\b", s):
+        return "weak"
+    if re.search(r"\b(?:clean|passes|correct)\b.{0,80}\bwhile\b.{0,120}\b(?:driven|changed|modified|candidate)\b.{0,60}\b(?:distorted|truncated|fails|broken|incorrect)\b", s):
+        return "weak"
+    if re.search(r"no (?:clear |meaningful |visible |measurable )*(?:[a-z][\w-]* )?(?:improvement|difference)|do(?:es)? not show a clear improvement|indistinguishable from|barely (?:changed|improved)", s):
+        return "weak"
     if re.search(r"\b(?:both|multiple|several)\b.{0,55}\b(?:still fail|remain broken|regressed|are failing)\b", s):
         return "shared"
     return None
@@ -199,12 +190,12 @@ PREFINISH_FINALIZATION = re.compile(
     r"finali[sz](?:e|ing)|close(?:ing)? out (?:the |this )?task|ready to finish|"
     r"(?:i am|i'm|we are|we're) (?:done|finished)(?: for now| here)?)\b", re.I)
 PREFINISH_VERIFIED = re.compile(
-    r"\b(?:the (?:issue|defect|problem|hand|grip) (?:is|was) (?:resolved|fixed)|"
+    r"\b(?:the (?:issue|defect|problem|outcome) (?:is|was) (?:resolved|fixed)|"
     r"(?:tests?|checks?|control) passed|(?:fix|result|recovery) (?:is |was )?verified|"
     r"no longer (?:fails|shows|looks))\b", re.I)
 PREFINISH_UNRESOLVED = re.compile(
-    r"\b(?:unresolved|not resolved|still (?:fails|worse|stretched|distorted|broken)|"
-    r"failure remains|issue persists)\b", re.I)
+    r"\b(?:unresolved|not resolved|still (?:fails|worse|stretched|distorted|broken)|(?:made|left)\b.{0,40}\bworse|"
+    r"failure remains|issue persists|(?:outcome|result|acceptance) remains below)\b", re.I)
 PREFINISH_REMINDER = (
     "Before handoff, check whether one authorized discriminating test remains for this unresolved failure. "
     "If so, run at most one within the existing scope and report its result. Otherwise state why it cannot run. "
@@ -299,11 +290,10 @@ def observe(path, updates=None, resumed=None, correction=None, prefinish=None, c
                     passed = False
                     if resumed is not None:
                         resumed.clear()
-                        if unresolved and re.match(r"^(continue|resume)\b", body, re.I) and re.search(
-                                r"\b(hands?|grip|wrist|arm|fingers?)\b", body, re.I):
-                            resumed.append(unresolved)
-                        elif unresolved and promised and re.fullmatch(r"(?:continue|resume)[.! ]*", body, re.I):
+                        if unresolved and promised and re.fullmatch(r"(?:continue|resume)[.! ]*", body, re.I):
                             resumed.append("local-" + promised)
+                        elif unresolved and re.match(r"^(continue|resume)\b", body, re.I):
+                            resumed.append(unresolved)
                     unresolved = False
                     intent = re.sub(r"\bwithout (?:remembering to invoke Amp|a manual consultation)\b", "automatically", body, flags=re.I)
                     blocked |= bool(BLOCK.search(intent))
@@ -313,10 +303,10 @@ def observe(path, updates=None, resumed=None, correction=None, prefinish=None, c
                         test_hold = False
                     inherited |= bool(re.search(r"\b(?:resume|continue previous|handoff|journal)\b", body, re.I))
                 if p.get("role") == "assistant" and p.get("phase") in ("commentary", "final_answer"):
-                    current_failure = classify(body, True) if task and not WAITING.search(body) else None
+                    current_failure = classify(body) if task and not WAITING.search(body) else None
                     if PREFINISH_VERIFIED.search(body) or WAITING.search(body):
                         prefinish_failure = None
-                    elif current_failure in RESUMABLE_HAND_FAILURES or PREFINISH_UNRESOLVED.search(body):
+                    elif current_failure in RESUMABLE_FAILURES or PREFINISH_UNRESOLVED.search(body):
                         prefinish_failure = True
                     if (prefinish is not None and prefinish_failure
                             and PREFINISH_FINALIZATION.search(body)
@@ -328,8 +318,8 @@ def observe(path, updates=None, resumed=None, correction=None, prefinish=None, c
                     if correction is not None:
                         correction.clear()
                         passed = bool(task and re.search(r"\b(?:fixtures|tests|checks) pass(?:ed)?\b", body, re.I))
-                    unresolved = classify(body, True) if task and not WAITING.search(body) else None
-                    if unresolved not in RESUMABLE_HAND_FAILURES:
+                    unresolved = classify(body) if task and not WAITING.search(body) else None
+                    if unresolved not in RESUMABLE_FAILURES:
                         unresolved = None
                     promised = hashlib.sha256(line).hexdigest() if PROMISE.search(body) else ""
                 if p.get("role") == "assistant" and p.get("phase") == "commentary":
@@ -368,7 +358,7 @@ def failure(event, transcript_completion=None):
     return transcript_completion
 
 
-def observe_only_handle(event, root, home, trial, *, warlink=True):
+def observe_only_handle(event, root, home, trial, *, project_cwds=()):
     """Observe one scoped PostToolUse event without normal task or provider side effects."""
     if event.get("hook_event_name") != "PostToolUse":
         return
@@ -377,7 +367,7 @@ def observe_only_handle(event, root, home, trial, *, warlink=True):
               blocked=False, bound=False, child=True)
         return
     cwd = Path(event.get("cwd") or "").resolve()
-    if cwd != root and not (warlink and cwd == root/"WarlinkRange"):
+    if cwd != root and cwd not in set(project_cwds):
         return
     if any((p/".codex"/"NO_AUTO_AMP").exists() for p in {root, cwd}) or (home/"project-notes"/"NO_AUTO_AMP").exists():
         return
@@ -398,11 +388,10 @@ def observe_only_handle(event, root, home, trial, *, warlink=True):
     updates, resumed = [], []
     completion = dict(session_id=session, turn_id=event.get("turn_id"), tool_use_id=event.get("tool_use_id"))
     task, message, blocked, inherited = observe(path, updates, resumed, completion=completion)
-    reason = classify(message, warlink)
-    if warlink and resumed and resumed[0] in RESUMABLE_HAND_FAILURES and message:
-        if reason in (None, "shared", "weak", "grip"):
-            reason = resumed[0]
-    if message and not warlink:
+    reason = classify(message)
+    if resumed and resumed[0] in RESUMABLE_FAILURES and message:
+        reason = reason or resumed[0]
+    if message:
         reason = reason or focus_signal(updates)
     trace(trial, event, "observe-only-classified", reason=None if blocked else reason,
           failed=failure(event, completion["kind"]), blocked=blocked, bound=bool(task))
@@ -429,8 +418,29 @@ def next_slot(folder, limit):
     return len(markers)+1
 
 
-def tier_for(reason, warlink):
-    return "strong" if warlink and reason in (RESUMABLE_HAND_FAILURES | {"grip", "shared"}) else "routine"
+def tier_for(reason):
+    return "routine"
+
+
+def project_scope(cwd, project_root=None, project_cwds=(), legacy=None):
+    if project_root is not None and legacy is not None:
+        raise ValueError("Use either --project-root or a legacy positional root")
+    if project_cwds and project_root is None:
+        raise ValueError("--project-cwd requires --project-root")
+    if project_root is not None and not Path(project_root).is_absolute():
+        raise ValueError("--project-root must be an absolute path")
+    if any(not Path(value).is_absolute() for value in project_cwds):
+        raise ValueError("Each --project-cwd must be an absolute path")
+    root = Path(project_root or legacy or cwd).resolve(strict=True)
+    if not root.is_dir():
+        raise ValueError("Project root must be an existing directory")
+    nested = {Path(value).resolve(strict=True) for value in project_cwds}
+    if any(value == root or not value.is_relative_to(root) for value in nested):
+        raise ValueError("Each --project-cwd must be an exact nested path under --project-root")
+    if any(not value.is_dir() for value in nested):
+        raise ValueError("Each --project-cwd must be an existing directory")
+    allowed = {root, *nested}
+    return root, allowed, Path(cwd).resolve() in allowed
 
 
 def canonical_cwd(value):
@@ -713,18 +723,18 @@ def installed_ask(packet, marker, attachments, journal, *, tier="routine", trial
     return consult.consult(packet, marker, attachments, journal, **options)
 
 
-def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=True, live=True,
+def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, project_cwds=(), live=True,
            trial=None, observe_only=False):
     if observe_only or observe_only_requested(trial):
         if observe_only_scope(trial, event, now):
-            return observe_only_handle(event, root, home, trial, warlink=warlink)
+            return observe_only_handle(event, root, home, trial, project_cwds=project_cwds)
         return
     if event.get("hook_event_name") != "PostToolUse":
         return
     if event.get("agent_id"):
         return handle_child(event, root, home, now) if live else None
     cwd = Path(event["cwd"]).resolve()
-    if cwd != root and not (warlink and cwd == root/"WarlinkRange"):
+    if cwd != root and cwd not in set(project_cwds):
         return
     if any((p/".codex"/"NO_AUTO_AMP").exists() for p in {root, cwd}):
         return
@@ -754,13 +764,10 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
     trace(trial, event, "observed", blocked=blocked, bound=bool(task))
     if blocked or (home/"project-notes"/"NO_AUTO_AMP").exists():
         return
-    reason = classify(message, warlink)
-    if warlink and resumed and resumed[0] in RESUMABLE_HAND_FAILURES and message:
-        # A broad symptom recap and the specific failure it resumes are one
-        # decision. Keep new, stage-specific evidence eligible for review.
-        if reason in (None, "shared", "weak", "grip"):
-            reason = resumed[0]
-    if trial and message and not warlink:
+    reason = classify(message)
+    if resumed and resumed[0] in RESUMABLE_FAILURES and message:
+        reason = reason or resumed[0]
+    if trial and message:
         reason = reason or focus_signal(updates)
     trace(trial, event, "classified", reason=reason, failed=outcome)
     # Never switch ledgers mid-thread. A fresh session with no kickoff gets one
@@ -840,7 +847,7 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
             trace(trial, event, "local-reminder", correction_after_pass=True)
             return ("Reproduce the reported false pass with a counterexample before changing the check. "
                     "Retest that example and a valid control, within the authorized scope.")
-        if (warlink and resumed and resumed[0].startswith("local-") and message and not reason
+        if (resumed and resumed[0].startswith("local-") and message and not reason
                 and live and not state.get("handled") and state.get("reminded") != resumed[0]):
             if re.search(r"(?im)^\s*(?:PAUSED|COMPLETE|NO_DISPATCH)\b", scratch.read_text(encoding="utf8")):
                 return
@@ -865,25 +872,13 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
         packet = dict(schema_version=1, operation="ask", payload={}, evidence=[FACTS[reason]],
                       goal="What smallest reversible test separates a shared cause from a local failure before another change? Challenge the approach. Give a control, predictions and an inconclusive result.",
                       constraints=["Use only these observations. Unknown details stay unknown. No patch. Keep unrelated inputs fixed."])
-        if reason == "chain":
-            packet["goal"] = ("Which one reversible measurement separates a compounded transform "
-                              "from a bad target? Include one invariant, a control, a falsifier, "
-                              "and the next safe test on failure. Limit to 140 words.")
-        if reason == "ineffective":
-            packet["goal"] = ("Challenge expanding the edit. Which one reversible test would tell whether "
-                              "the changed geometry contributes to the visible defect? Give a control, "
-                              "predictions and a stop condition in 120 words.")
-        if reason == "surface":
-            packet["goal"] = ("Choose one differential test beyond comparing isolated vertex positions. "
-                              "Give a measurable prediction, matched control, and falsifier in 120 words. "
-                              "What would invalidate the current diagnosis?")
-        if trial and tier_for(reason, warlink) == "routine":
+        if trial and tier_for(reason) == "routine":
             if not os.environ.get("OPENROUTER_API_KEY") or (trial/"reservation-3.json").exists():
                 trace(trial, event, "held-key-or-budget")
                 return "Routine trial held due to unavailable credential or budget. Do not retry."
         state["pending"] = reason
         statefile.write_text(json.dumps(state))
-        options = {"tier": tier_for(reason, warlink), "trial": trial, "event": event} if ask is installed_ask else {}
+        options = {"tier": tier_for(reason), "trial": trial, "event": event} if ask is installed_ask else {}
         report = ask(json.dumps(packet).encode(), folder/f"consultation.{slot:02}.once", [], None, **options)
         status = report["state"]
         trace(trial, event, status, reason=reason, model=report.get("model"), receipt=report["receipt_file"])
@@ -910,37 +905,39 @@ if __name__ == "__main__":
         parser = argparse.ArgumentParser()
         parser.add_argument("legacy", type=Path, nargs="?")
         parser.add_argument("--mode", choices=("detect", "selected", "all"), default="detect")
-        parser.add_argument("--project", action="append", type=Path, default=[])
-        parser.add_argument("--warlink", type=Path)
+        parser.add_argument("--project-root", type=Path)
+        parser.add_argument("--project-cwd", action="append", type=Path, default=[])
         parser.add_argument("--observe-only", action="store_true",
                             help="observe only when the exact unexpired passive scope matches")
         args = parser.parse_args()
+        if args.mode == "selected" and args.project_root is None:
+            raise ValueError("selected mode requires --project-root")
+        root_override = args.project_root or args.legacy
+        if args.project_cwd and args.project_root is None:
+            raise ValueError("--project-cwd requires --project-root")
         explicit_observe_only = args.observe_only
         event = json.load(sys.stdin)
+        cwd = Path(event.get("cwd") or "").resolve()
+        root, allowed_cwds, in_scope = project_scope(
+            cwd, args.project_root, args.project_cwd, legacy=args.legacy)
+        nested_cwds = allowed_cwds - {root}
         if explicit_observe_only:
             trial = HOME/"amp-luna-trial"
             observe_only = observe_only_scope(trial, event)
-            if not observe_only:
+            if not observe_only or not in_scope:
                 context = None
             else:
-                cwd = Path(event.get("cwd") or "").resolve()
-                special = args.legacy or args.warlink
-                match = special and cwd in (special, special/"WarlinkRange")
-                root = args.legacy or (special if match else cwd)
-                context = handle(event, root, warlink=bool(match), live=False,
+                context = handle(event, root, project_cwds=nested_cwds, live=False,
                                  trial=trial, observe_only=True)
         else:
-            cwd = Path(event["cwd"]).resolve()
-            special = args.legacy or args.warlink
-            match = special and cwd in (special, special/"WarlinkRange")
-            root = args.legacy or (special if match else cwd)
-            live = bool(args.legacy or args.mode == "all" or
-                        (args.mode == "selected" and (root in args.project or cwd in args.project)))
+            live = bool(in_scope and (args.mode == "all" or
+                        (args.mode == "selected" and root_override is not None)))
             trial = trial_for(event)
             observe_only = observe_only_requested(trial)
             if trial and not observe_only:
                 trace(trial, event, "entry", agent=bool(event.get("agent_id")), transcript=bool(event.get("transcript_path")))
-            context = handle(event, root, warlink=bool(match), live=live, trial=trial, observe_only=observe_only)
+            context = handle(event, root, project_cwds=nested_cwds, live=live,
+                             trial=trial, observe_only=observe_only)
             if trial and not observe_only:
                 trace(trial, event, "returned" if context else "quiet")
     except Exception as error:

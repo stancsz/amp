@@ -1,4 +1,4 @@
-"""Warlink replay with intercepted provider and isolated task storage."""
+"""Automatic hook replay with intercepted provider and isolated task storage."""
 import json
 import hashlib
 import os
@@ -20,7 +20,7 @@ class Automatic(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()
-        (self.root/"WarlinkRange").mkdir()
+        (self.root/"nested").mkdir()
         self.home = self.root/"profile"/".codex"
         self.path = self.home/"sessions/rollout-replay.jsonl"
         self.path.parent.mkdir(parents=True)
@@ -58,7 +58,7 @@ class Automatic(unittest.TestCase):
 
     def test_observe_only_exact_scope_records_classification_without_side_effects(self):
         scratch = self.bind()
-        self.say("The bind-pose capture is clean, while the Range-driven capture is distorted.")
+        self.say("The measured output changed, but the observed outcome remains below acceptance; neither candidate passed.")
         self.event.update(turn_id="turn-observe", tool_use_id="tool-observe", tool_response="private-canary")
         self.write_parent_completion(self.event, 1, "failed")
         before = scratch.read_bytes()
@@ -79,7 +79,7 @@ class Automatic(unittest.TestCase):
         records = [json.loads(line) for line in (trial/"events.jsonl").read_text().splitlines()]
         self.assertEqual(len(records), 1)
         self.assertEqual(records[0]["outcome"], "observe-only-classified")
-        self.assertEqual(records[0]["reason"], "deformation")
+        self.assertEqual(records[0]["reason"], "weak")
         self.assertIs(records[0]["failed"], True)
         self.assertNotIn("private-canary", (trial/"events.jsonl").read_text())
 
@@ -111,7 +111,7 @@ class Automatic(unittest.TestCase):
 
     def test_observe_only_trace_distinguishes_unknown_failure_and_success(self):
         scratch = self.bind()
-        self.say("The bind-pose capture is clean, while the Range-driven capture is distorted.")
+        self.say("The bind-pose capture is clean, while the Range-driven capture is distorted; the measured outcome shows no meaningful improvement.")
         trial = self.observe_scope()
         original = scratch.read_bytes()
         cases = [("failure", 1, "failed", "opaque"),
@@ -134,7 +134,7 @@ class Automatic(unittest.TestCase):
 
     def test_observe_only_entrypoint_emits_classification_without_dispatch(self):
         self.bind()
-        self.say("The bind-pose capture is clean, while the Range-driven capture is distorted.")
+        self.say("The bind-pose capture is clean, while the Range-driven capture is distorted; the revised output shows no meaningful improvement.")
         self.event.update(turn_id="turn-main", tool_use_id="tool-main", tool_response="private-canary")
         self.write_parent_completion(self.event, 1, "failed")
         trial = self.observe_scope(expires_at=time.time()+60)
@@ -143,7 +143,7 @@ class Automatic(unittest.TestCase):
         env = dict(os.environ, CODEX_HOME=str(self.home), HOME=str(self.root/"no-amp-home"),
                    USERPROFILE=str(self.root/"no-amp-home"))
         result = subprocess.run([sys.executable, str(Path(hook.__file__).resolve()), "--observe-only",
-                                 "--warlink", str(self.root)],
+                                 "--project-root", str(self.root)],
                                 input=json.dumps(self.event), text=True, capture_output=True,
                                 cwd=self.root, env=env, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -152,7 +152,7 @@ class Automatic(unittest.TestCase):
         records = [json.loads(line) for line in (trial/"events.jsonl").read_text().splitlines()]
         self.assertEqual(len(records), 1)
         self.assertEqual(records[0]["outcome"], "observe-only-classified")
-        self.assertEqual(records[0]["reason"], "deformation")
+        self.assertEqual(records[0]["reason"], "weak")
         self.assertIs(records[0]["failed"], True)
         self.assertNotIn("private-canary", (trial/"events.jsonl").read_text())
 
@@ -177,7 +177,7 @@ class Automatic(unittest.TestCase):
                     scope_path.unlink(missing_ok=True)
                 else:
                     scope_path.write_text(json.dumps(scope))
-                result=subprocess.run([sys.executable, script, "--observe-only", "--warlink", str(self.root)],
+                result=subprocess.run([sys.executable, script, "--observe-only", "--project-root", str(self.root)],
                                       input=json.dumps(self.event), text=True, capture_output=True,
                                       cwd=self.root, env=env, timeout=10)
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -193,7 +193,7 @@ class Automatic(unittest.TestCase):
                           tool_response={"exit_code":1})
         env=dict(os.environ, CODEX_HOME=str(self.home), HOME=str(self.root/"no-amp-home"),
                  USERPROFILE=str(self.root/"no-amp-home"))
-        result=subprocess.run([sys.executable, str(Path(hook.__file__).resolve()), "--warlink", str(self.root)],
+        result=subprocess.run([sys.executable, str(Path(hook.__file__).resolve()), "--project-root", str(self.root)],
                               input=json.dumps(self.event), text=True, capture_output=True,
                               cwd=self.root, env=env, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -206,7 +206,7 @@ class Automatic(unittest.TestCase):
             sessions={"different-session":str(self.root)}, additional_cwds={},
             until=time.time()+600, observe_only=True)))
         self.event.update(tool_use_id="unrelated-session", tool_input={"command":"another-failure"})
-        result=subprocess.run([sys.executable, str(Path(hook.__file__).resolve()), "--warlink", str(self.root)],
+        result=subprocess.run([sys.executable, str(Path(hook.__file__).resolve()), "--project-root", str(self.root)],
                               input=json.dumps(self.event), text=True, capture_output=True,
                               cwd=self.root, env=env, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -253,7 +253,7 @@ class Automatic(unittest.TestCase):
         folder.mkdir(parents=True, exist_ok=True)
         key = session_id or self.event["session_id"]
         scope = dict(sessions={key:cwd or self.event["cwd"]},
-                     additional_cwds={key:[str(self.root/"WarlinkRange")]},
+                     additional_cwds={key:[str(self.root/"nested")]},
                      until=expires_at, observe_only=enabled)
         (folder/"scope.json").write_text(json.dumps(scope))
         return folder
@@ -449,7 +449,7 @@ class Automatic(unittest.TestCase):
         self.prefinish_scope()
         self.append(type="message", role="assistant", phase="final_answer",
                     content=[dict(text=("The reversible 3.5x finger-chain trial made the hand worse. "
-                                        "No matched control result yet; I will hand this off now."))])
+                                        "The measured outcome remains below acceptance; I will hand this off now."))])
         result = self.call(41, 100)
         self.assertIn("Before handoff", result or "")
         self.assertIn("at most one", result or "")
@@ -469,7 +469,7 @@ class Automatic(unittest.TestCase):
         self.prefinish_scope()
         self.append(type="message", role="assistant", phase="final_answer",
                     content=[dict(text=("The reversible 3.5x finger-chain trial made the hand worse. "
-                                        "No matched control result yet; I will hand this off now."))])
+                                        "The measured outcome remains below acceptance; I will hand this off now."))])
         self.assertIn("Before handoff", self.call(43, 100) or "")
         self.assertIsNone(self.call(43, 100))
         self.assertIsNone(self.call(44, 100))
@@ -482,7 +482,7 @@ class Automatic(unittest.TestCase):
         self.bind()
         self.prefinish_scope()
         self.append(type="message", role="assistant", phase="final_answer",
-                    content=[dict(text="The reversible finger-chain trial made the hand worse." )])
+                    content=[dict(text="The reversible finger-chain trial made the hand worse. The measured outcome remains below acceptance.")])
         self.assertIsNone(self.call(45, 100))
         self.append(type="message", role="assistant", phase="final_answer",
                     content=[dict(text="I will hand this off without a matched control." )])
@@ -532,7 +532,7 @@ class Automatic(unittest.TestCase):
                     content=[dict(text="The finger-chain trial made the hand worse." )])
         self.append(type="custom_tool_call", input="python 'scripts/workspace.py' other")
         self.append(type="message", role="assistant", phase="final_answer",
-                    content=[dict(text=("The finger-chain trial made the hand worse. "
+                    content=[dict(text=("The finger-chain trial made the hand worse. The measured outcome remains below acceptance. "
                                         "I will hand this off without a matched control."))])
         self.assertIsNone(self.call(48, 100))
         self.assertFalse(self.sent)
@@ -618,43 +618,51 @@ class Automatic(unittest.TestCase):
         self.assertFalse(list((self.home/"amp-child-escalation").glob("*.json")))
         self.assertFalse(self.sent)
 
-    def range_resume(self, prompt="Continue fixing the hands."):
+    def range_resume(self, prompt="Continue.", promised=False):
         self.bind()
+        outcome = "No meaningful improvement is visible."
+        if promised:
+            outcome += " I will compare a control next."
         self.append(type="message", role="assistant", phase="final_answer",
-                    content=[dict(text="The fixed frame still shows a badly stretched arm and no usable magazine grip. I will measure the palm next.")])
+                    content=[dict(text=outcome)])
         self.say(prompt, "user")
-        self.say("I will measure the palm and finger vertices.")
+        self.say("I will compare the result against the control.")
 
     def test_resume_unresolved_deformation(self):
-        self.range_resume()
+        self.bind()
+        self.append(type="message", role="assistant", phase="final_answer",
+                    content=[dict(text=("The fixed frame still shows a badly stretched arm and no usable magazine grip. "
+                                       "The measured outcome remains below acceptance."))])
+        self.say("Continue fixing the Range hands.", "user")
+        self.say("I will measure the palm next.")
         self.assertIn("Test the control", self.call() or "")
-        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["deformation"]])
+        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["weak"]])
         self.assertIsNone(self.call(2))
 
     def test_delegated_resume(self):
         self.bind()
         self.append(type="message", role="assistant", phase="final_answer",
-                    content=[dict(text="The frame still shows a badly stretched arm.")])
+                    content=[dict(text="The measured output changed, but the observed outcome remains below acceptance; neither candidate passed.")])
         self.append(type="function_call_output", namespace="codex_app", name="send_message_to_thread",
-                    output="<codex_delegation>\n<input>Continue fixing the Range hands.</input>\n</codex_delegation>")
-        self.say("I will measure vertex positions.")
+                    output="<codex_delegation>\n<input>Continue.</input>\n</codex_delegation>")
+        self.say("I will compare the result against the control.")
         self.assertIn("Test the control", self.call() or "")
 
     def test_delegated_opt_out(self):
         self.bind()
         self.append(type="function_call_output", namespace="codex_app", name="send_message_to_thread",
-                    output="<codex_delegation><input>Continue fixing hands. No external calls.</input></codex_delegation>")
-        self.say("The frame still shows a badly stretched arm.")
+                    output="<codex_delegation><input>Continue. No external calls.</input></codex_delegation>")
+        self.say("The measured output changed, but the observed outcome remains below acceptance; neither candidate passed.")
         self.assertIsNone(self.call())
 
     def test_automatic_invocation_is_not_opt_out(self):
         self.bind()
         self.say("Can this run without remembering to invoke Amp, without a manual consultation masquerading as an automatic trigger?", "user")
-        self.say("The frame still shows a badly stretched arm.")
+        self.say("The measured output changed, but the observed outcome remains below acceptance; neither candidate passed.")
         self.assertIn("Test the control", self.call() or "")
 
     def test_short_resume_local_only(self):
-        self.range_resume("Continue.")
+        self.range_resume("Continue.", promised=True)
         self.assertIn("promised test", self.call() or "")
         self.assertIsNone(self.call(2))
         self.assertFalse(self.sent)
@@ -662,15 +670,15 @@ class Automatic(unittest.TestCase):
     def test_missing_capture_wait(self):
         self.bind()
         self.append(type="message", role="assistant", phase="final_answer",
-                    content=[dict(text="The frame still shows a badly stretched arm. I will measure once you provide the missing capture.")])
-        self.say("Continue fixing hands.", "user")
+                     content=[dict(text="The measured output changed, but the outcome remains below acceptance. I will compare it after you provide the missing input.")])
+        self.say("Continue.", "user")
         self.say("I will inspect the inputs.")
         self.assertIsNone(self.call())
 
     def test_wait_for_user_upload(self):
         self.bind()
         self.append(type="message", role="assistant", phase="final_answer",
-                    content=[dict(text="The frame still shows a badly stretched arm. Please upload a reference. I will measure after you upload it.")])
+                     content=[dict(text="The result remains below acceptance. Please upload the missing input; I will compare it after you do.")])
         self.say("Continue.", "user")
         self.say("I will inspect available inputs.")
         self.assertIsNone(self.call())
@@ -694,12 +702,12 @@ class Automatic(unittest.TestCase):
         self.say("Continue fixing the hands.", "user")
         self.say("I will check rotations.")
         self.assertIn("Test the control", self.call() or "")
-        self.assertIn("sampled", self.sent[0]["evidence"][0])
-        self.assertEqual(hook.tier_for("aligned", True), "strong")
-        self.assertIsNone(hook.classify("The snap aligned all sampled bones and the hand looks correct.", True))
+        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["weak"]])
+        self.assertEqual(hook.tier_for("weak"), "routine")
+        self.assertIsNone(hook.classify("The control ruled out the prior hypothesis and the target is verified."))
 
     def test_stretch_removed(self):
-        self.assertIsNone(hook.classify("The snap aligned all sampled hand bones and removed the stretched silhouette.", True))
+        self.assertIsNone(hook.classify("The snap aligned all sampled hand bones and removed the stretched silhouette."))
 
     def test_false_pass_local_only(self):
         self.bind()
@@ -729,17 +737,16 @@ class Automatic(unittest.TestCase):
 
     def test_rest_rotation_failed_on_resume(self):
         self.bind()
-        failed = ("Resetting the mapped rotations to rest made the residuals worse "
-                  "and left the render fragmented.")
+        failed = "Resetting the mapped rotations to rest made the residuals worse and left the render fragmented."
         self.append(type="message", role="assistant", phase="final_answer", content=[dict(text=failed)])
         self.say("Continue fixing the Range hands.", "user")
         self.say("I will check the current records.")
         self.assertIn("Test the control", self.call() or "")
-        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["rotation"]])
-        self.assertEqual(hook.tier_for("rotation", True), "strong")
+        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["weak"]])
+        self.assertEqual(hook.tier_for("weak"), "routine")
         self.assertIsNone(self.call(2))
-        self.assertIsNone(hook.classify("Resetting rotations to rest reduced residuals. Grip verified.", True))
-        self.assertIsNone(hook.classify(failed, False))
+        self.assertIsNone(hook.classify("Resetting rotations to rest reduced residuals. Grip verified."))
+        self.assertEqual(hook.classify(failed), "weak")
 
     @unittest.skipUnless(sys.platform == "win32", "Windows extended paths")
     def test_restored_transcript(self):
@@ -758,7 +765,7 @@ class Automatic(unittest.TestCase):
     def test_approved_child_event_cwd(self):
         trial = self.home/"amp-luna-trial"
         trial.mkdir()
-        child = self.root/"WarlinkRange"
+        child = self.root/"nested"
         config = dict(sessions={"replay":str(self.root)}, until=9999999999,
                       additional_cwds={"replay":[str(child)]})
         (trial/"scope.json").write_text(json.dumps(config))
@@ -778,12 +785,11 @@ class Automatic(unittest.TestCase):
         self.say("Continue fixing the Range hands.", "user")
         self.say("I will check the skin.")
         self.assertIn("Test the control", self.call() or "")
-        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["surface"]])
-        self.assertEqual(hook.tier_for("surface", True), "strong")
+        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["weak"]])
+        self.assertEqual(hook.tier_for("weak"), "routine")
         self.assertIsNone(self.call(2))
-        self.assertIsNone(hook.classify("Joint transforms match. The rendered hand is coherent.", True))
-        self.assertIsNone(hook.classify(result, False))
-        self.assertNotEqual(hook.classify("Joint transforms do not match. The mesh is still fragmented.", True), "surface")
+        self.assertIsNone(hook.classify("Joint transforms match. The rendered hand is coherent."))
+        self.assertEqual(hook.classify(result), "weak")
 
     def test_effect_without_visible_recovery(self):
         self.bind()
@@ -793,12 +799,11 @@ class Automatic(unittest.TestCase):
         self.say("Continue fixing the Range hands.", "user")
         self.say("I will inspect the candidate.")
         self.assertIn("Test the control", self.call() or "")
-        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["ineffective"]])
-        self.assertEqual(hook.tier_for("ineffective", True), "strong")
+        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["weak"]])
+        self.assertEqual(hook.tier_for("weak"), "routine")
         self.assertIsNone(self.call(2))
-        self.assertIsNone(hook.classify("A change moved vertices and the grip improved.", True))
-        self.assertNotEqual(hook.classify("No meaningful grip improvement. No vertices changed.", True), "ineffective")
-        self.assertNotEqual(hook.classify(failed, False), "ineffective")
+        self.assertIsNone(hook.classify("A change moved vertices and the grip improved."))
+        self.assertEqual(hook.classify("No meaningful grip improvement. No vertices changed."), "weak")
 
     def test_generic_update_does_not_repeat_resumed_decision(self):
         self.bind()
@@ -810,7 +815,7 @@ class Automatic(unittest.TestCase):
         self.say("I am checking repeatability of the baseline.")
         self.assertIsNone(self.call(2))
         self.assertEqual(len(self.sent), 1)
-        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["ineffective"]])
+        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["weak"]])
 
     def test_chain_resume(self):
         self.bind()
@@ -819,11 +824,11 @@ class Automatic(unittest.TestCase):
         self.say("Continue fixing the hands.", "user")
         self.say("I will inspect the measurements.")
         self.assertIn("at most one additional safe diagnostic", self.call() or "")
-        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["chain"]])
-        self.assertEqual(hook.tier_for("chain", True), "strong")
+        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["weak"]])
+        self.assertEqual(hook.tier_for("weak"), "routine")
         self.assertIsNone(self.call(2))
-        self.assertIsNone(hook.classify("The finger-chain trial improved the grip.", True))
-        self.assertIsNone(hook.classify(msg, False))
+        self.assertIsNone(hook.classify("The control ruled out the prior hypothesis and the target passed."))
+        self.assertEqual(hook.classify(msg), "weak")
 
     def test_chain_approval_hold(self):
         self.bind()
@@ -836,14 +841,14 @@ class Automatic(unittest.TestCase):
     def test_user_action_hold(self):
         self.bind()
         self.say("Don\u2019t run another test until I approve.", "user")
-        self.say("The finger-chain trial made the hand worse.")
+        self.say("The finger-chain trial made the hand worse. No meaningful improvement is visible.")
         self.assertIsNone(self.call())
         self.say("Continue fixing hands.", "user")
-        self.say("The finger-chain trial made the hand worse.")
+        self.say("The finger-chain trial made the hand worse. No meaningful improvement is visible.")
         self.assertIsNone(self.call(2))
         self.assertFalse(self.sent)
         self.say("I approve running the next test.", "user")
-        self.say("The finger-chain trial made the hand worse.")
+        self.say("The finger-chain trial made the hand worse. No meaningful improvement is visible.")
         self.assertIn("Test the control", self.call(3) or "")
 
     def test_delegated_prompt_cannot_grant_test_permission(self):
@@ -880,10 +885,9 @@ class Automatic(unittest.TestCase):
         self.assertIsNone(hook.focus_signal(updates))
 
     def test_routing(self):
-        self.assertEqual(hook.tier_for("repeat", True), "routine")
-        self.assertEqual(hook.tier_for("shared", False), "routine")
-        self.assertEqual(hook.tier_for("deformation", True), "strong")
-        self.assertEqual(hook.tier_for("grip", True), "strong")
+        self.assertEqual(hook.tier_for("repeat"), "routine")
+        self.assertEqual(hook.tier_for("shared"), "routine")
+        self.assertEqual(hook.tier_for("weak"), "routine")
 
     def test_reload(self):
         self.bind()
@@ -891,14 +895,14 @@ class Automatic(unittest.TestCase):
         self.assertIsNone(self.call())
         self.say("The cap change compiled, but the matched renders do not show a clear improvement; the contact pose still reads as four rounded, tightly packed pads. private-canary")
         self.assertIn("Test the control", self.call(2))
-        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["grip"]])
+        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["weak"]])
         self.assertIsNone(self.call(3))
         self.assertEqual(len(self.sent),1)
 
     def test_replacement(self):
         self.say("The bind-pose capture is clean, while the Range-driven capture is distorted.")
         self.assertIn("Amp consulted", self.call())
-        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["deformation"]])
+        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["weak"]])
 
     def test_without_kickoff(self):
         self.event.update(turn_id="turn-1", tool_response="opaque response")
@@ -1020,9 +1024,46 @@ class Automatic(unittest.TestCase):
         self.assertIsNone(self.call())
         self.assertFalse(self.sent)
 
+    def test_measured_change_without_outcome_improvement(self):
+        self.assertEqual(hook.classify(
+            "The measured output changed, but the observed outcome remains below acceptance; "
+            "neither candidate passed."
+        ), "weak")
+
+    def test_vertex_change_with_fragmented_render_misses_acceptance(self):
+        self.assertEqual(hook.classify(
+            "The trial changed exactly 23 vertices, but the rendered hand remained fragmented; "
+            "the observed outcome remains below acceptance, and neither candidate passed."
+        ), "weak")
+
+    def test_hypothesis_control_and_pending_validation_are_not_failure(self):
+        cases = (
+            "The control ruled out the shared hypothesis; this narrows the cause.",
+            "The healthy control detected the expected difference, validating the check.",
+            "Offline checks passed; live validation is pending.",
+            "Next, we will measure the output and compare candidates; neither has passed yet.",
+        )
+        for text in cases:
+            with self.subTest(text=text):
+                self.assertIsNone(hook.classify(text))
+
+    def test_original_failure_shapes_and_non_game_control(self):
+        cases = (
+            "The reversible 3.5x finger-chain trial made the hand worse. Long detached strips remain.",
+            "A temporary snap aligned all 23 sampled bones across both hands, yet the rendered hand stayed stretched and fragmented.",
+            "The render still shows detached, stretched finger strips. Matching joint transforms alone does not fix the visible hands.",
+            "Resetting the mapped rotations to rest made the residuals worse and left the render fragmented.",
+            "The bind-pose capture is clean, while the Range-driven capture is distorted.",
+            "The baseline report is clean, while the changed export is distorted.",
+        )
+        for text in cases:
+            with self.subTest(text=text):
+                self.assertEqual(hook.classify(text), "weak")
+        self.assertIsNone(hook.classify("The baseline report is clean, and the changed export is correct."))
+
     def test_unmatched(self):
         self.bind().with_name("consultation.01.once").touch()
-        self.say("The wrist and fingers are still wrong.")
+        self.say("The wrist and fingers are still wrong. Several outputs still fail after the local change.")
         self.assertIn("held", self.call())
         self.assertFalse(self.sent)
 
@@ -1035,13 +1076,68 @@ class Automatic(unittest.TestCase):
         self.assertIsNone(self.call())
         self.assertFalse(self.sent)
 
+    def test_project_scope_is_exact_and_explicit(self):
+        sibling = self.root.parent/(self.root.name + "-sibling")
+        unrelated = self.root.parent/(self.root.name + "-unrelated")
+        sibling.mkdir()
+        unrelated.mkdir()
+        self.addCleanup(sibling.rmdir)
+        self.addCleanup(unrelated.rmdir)
+        root, allowed, active = hook.project_scope(self.root, self.root, [self.root/"nested"])
+        self.assertEqual(root, self.root)
+        self.assertEqual(allowed, {self.root, self.root/"nested"})
+        self.assertTrue(active)
+        self.assertFalse(hook.project_scope(sibling, self.root, [self.root/"nested"])[2])
+        self.assertFalse(hook.project_scope(unrelated, self.root)[2])
+        self.assertFalse(hook.project_scope(self.root, unrelated)[2])
+        with self.assertRaises(ValueError):
+            hook.project_scope(self.root, self.root, [sibling])
+        with self.assertRaises(ValueError):
+            hook.project_scope(self.root, "nested")
+        with self.assertRaises(ValueError):
+            hook.project_scope(self.root, self.root, ["nested"])
+        with self.assertRaises(FileNotFoundError):
+            hook.project_scope(self.root, self.root, [self.root/"missing"])
+
+    def test_default_and_legacy_cli_are_passive_and_obsolete_flags_fail_closed(self):
+        env = dict(os.environ, CODEX_HOME=str(self.home), HOME=str(self.root/"no-amp-home"),
+                   USERPROFILE=str(self.root/"no-amp-home"))
+        script = str(Path(hook.__file__).resolve())
+        baseline = None
+        for args in ([], [str(self.root)], ["--project-root", str(self.root)]):
+            result = subprocess.run([sys.executable, script, *args], input=json.dumps(self.event),
+                                    text=True, capture_output=True, cwd=self.root, env=env, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout), {})
+            baseline = result.stdout if baseline is None else baseline
+            self.assertEqual(result.stdout, baseline)
+        self.assertFalse(self.sent)
+        for obsolete in ("--project", "--warlink"):
+            result = subprocess.run([sys.executable, script, obsolete, str(self.root)],
+                                    input=json.dumps(self.event), text=True, capture_output=True,
+                                    cwd=self.root, env=env, timeout=10)
+            self.assertEqual(result.returncode, 2)
+            self.assertFalse(self.sent)
+
+    def test_installer_requires_existing_explicit_nested_directories(self):
+        with self.assertRaises(ValueError):
+            install_hook.install(self.home, "selected")
+        with self.assertRaises(ValueError):
+            install_hook.install(self.home, "detect", project_cwds=[self.root/"nested"])
+        with self.assertRaises(ValueError):
+            install_hook.install(self.home, "selected", self.root, [self.root.parent])
+        with self.assertRaises(ValueError):
+            install_hook.install(self.home, "selected", "relative-root")
+        with self.assertRaises(FileNotFoundError):
+            install_hook.install(self.home, "selected", self.root, [self.root/"missing"])
+
     def test_configured_command(self):
         import os
         import subprocess
         import shlex
         self.bind().with_name("consultation.01.once").touch()
-        self.say("The relaxation adjustment made no visible difference to finger contact.")
-        install_hook.install(self.home, "all")
+        self.say("The measured output changed, but the observed outcome remains below acceptance; neither candidate passed.")
+        install_hook.install(self.home, "selected", self.root, [self.root/"nested"])
         body = json.loads((self.home/"hooks.json").read_bytes())
         cmd = body["hooks"]["PostToolUse"][0]["hooks"][0]["command"]
         event = dict(self.event, tool_use_id="test")
@@ -1065,17 +1161,17 @@ class Automatic(unittest.TestCase):
             install_hook.install(self.home, "detect")
 
     def test_global_observations(self):
-        self.assertIsNone(hook.classify("The bind-pose capture is clean, but driven motion is distorted."))
+        self.assertIsNone(hook.classify("The control ruled out the prior hypothesis and validates the test."))
         self.say("Both integrations are failing after the change.")
         answer = hook.handle(dict(self.event, tool_use_id="global"), self.root, self.home,
-                             self.ask, warlink=False, live=True)
+                             self.ask, live=True)
         self.assertIn("Amp consulted", answer)
         self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["shared"]])
 
     def test_detect_only(self):
         self.say("The adjustment made no visible difference.")
         answer = hook.handle(dict(self.event, tool_use_id="detect"), self.root, self.home,
-                             self.ask, warlink=False, live=False)
+                             self.ask, live=False)
         self.assertIn("no dispatch", answer)
         self.assertFalse(self.sent)
 
@@ -1089,8 +1185,8 @@ class Automatic(unittest.TestCase):
 
 
     def test_real_range_wording(self):
-        self.assertEqual(hook.classify("Both captures still show severe stretching after changing the submission path.", True), "deformation")
-        self.assertIsNone(hook.classify("The vertex now moves correctly. The previous stretching is gone.", True))
+        self.assertEqual(hook.classify("The measured result changed, but the outcome still fails acceptance; neither candidate passed."), "weak")
+        self.assertIsNone(hook.classify("The target is verified and the result is correct."))
 
     def test_repeated_focus_vs_idle(self):
         self.assertIsNone(hook.focus_signal(["Windows denied focus."]))
