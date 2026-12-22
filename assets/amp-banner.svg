@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title desc">
+  <title id="title">amp — Show the work. Then ask.</title>
+  <desc id="desc">amp command-line tool and agent skill banner.</desc>
+  <rect width="1200" height="300" fill="#f3efe5"/>
+  <path d="M48 38H1152M48 262H1152" stroke="#b8c2b8" stroke-width="1"/>
+  <text x="72" y="88" fill="#174c3e" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="15" font-weight="700" letter-spacing="2">amp   /   CLI + AGENT SKILL</text>
+  <text x="68" y="196" fill="#17231f" font-family="Arial, Helvetica, sans-serif" font-size="76" font-weight="700" letter-spacing="-4">Show the work.</text>
+  <text x="694" y="196" fill="#f05c35" font-family="Georgia, 'Times New Roman', serif" font-size="76" font-style="italic">Then ask.</text>
+</svg>

@@ -1,30 +1,14 @@
-<p align="center">
-  <img src="assets/baby-astra.jpg" width="138" alt="amp 与 Luna 制作游戏模型的八个场景">
-</p>
-
 <h1 align="center">amp</h1>
 
-<p align="center"><strong>Luna + amp = Mini Astra</strong></p>
+![amp · 命令行工具与智能体技能](assets/amp-banner.svg)
 
-<p align="center">Luna 动手做游戏，amp 让她借用 Astra 的眼睛、耳朵和审美。</p>
+**让编程助手带着证据，找另一个模型问一个关键问题。**
 
-<p align="center">
-  <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a>
-</p>
+测试通过了。可这条测试真的能抓住原来的错误吗？用 amp，编程助手可以把失败用例和补丁放在一起，请另一个模型指出遗漏，再回到本地验证建议，留下可供复查的记录。
 
-<p align="center">
-  <a href="https://github.com/stancsz/amp/actions/workflows/ci.yml"><img src="https://github.com/stancsz/amp/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-387457" alt="MIT"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/research-preview%201-6456a6" alt="Research Preview 1"></a>
-</p>
+[安装与试用](skills/README.md) · [项目主页](https://stancsz.github.io/amp/) · [研究记录](docs/RESEARCH.md) · [English](README.md)
 
-<p align="center">
-  <a href="skills/README.md">安装 amp</a> · <a href="docs/reference/ATTACHMENTS.md">图像与音频</a> · <a href="docs/RESEARCH.md">研究记录</a>
-</p>
-
-<p align="center"><sub>WARLINK RANGE 07　 /　 Unreal Engine　 /　 游戏实机截图</sub></p>
-
-[可选 Codex 配置](skills/README.md)提供单人、均衡、节省和自定义模式。运行 `python tools/install.py --setup preview` 预览，普通安装不会改写全局规则。
+在可选的 Codex **Balanced** 配置中，Astra 担任主编，亲自撰写创意文案、提示词和重要文档。Luna 负责查证、排版、实现与测试。安装配套工具后，使用 Python 3.11 或更高版本运行 `python tools/install.py --setup preview --mode balanced`，可先查看配置差异。
 
 ## Balanced 模式下，谁把握品味，谁负责执行？
 
@@ -87,7 +71,7 @@ Luna 先在本地验证。如果还有影响结果的选择，[amp 技能](skill
 
 [安装](skills/README.md)后，在 Codex 中输入 `$amp`，在 Claude Code 中输入 `/amp`。也可以直接在仓库根目录运行以下命令，离线体验命令行工具。
 
-[研究预览版 1](https://github.com/stancsz/amp/releases/tag/v0.1.0-preview.1) 只返回模拟结果。默认构建和实验复核无需账号。实时咨询需要单独启用 Codex、明确选择提供方并使用已获授权的订阅。
+[研究预览版 1](https://github.com/stancsz/amp/releases/tag/v0.1.0-preview.1) 只返回模拟结果。默认构建和实验复核无需账号。当前源码支持 Codex、OpenRouter 和直连 OpenAI API。在线咨询需要授权、相应的构建功能和凭据。外部 API 可能另行计费。
 
 安装当前稳定版 Rust 后，可用仓库自带的依赖离线构建。
 
@@ -98,6 +82,10 @@ cargo run --locked --offline -- run --request tests/fixtures/decide.json --profi
 ```
 
 第一条决策命令返回 A，第二条在 JSON 中返回 C。这个差异用于检查配置切换是否生效。[命令契约](docs/reference/CONTRACTS.md) · [配置](docs/reference/CONFIGURATION.md) · [执行记录](docs/reference/TELEMETRY.md)
+
+## 按问题选择顾问
+
+日常问题和涉及数据迁移的关键决策可以交给不同的模型。安装后运行 `amp config resolve --tier routine` 和 `amp config resolve --tier strong`，即可在本地查看两条路线的配置。[分级配置示例](profiles/tiers.env.example) · [服务商与计费](docs/reference/PROVIDERS.md)
 
 ## 一分钟复核 40 个任务
 
@@ -117,6 +105,6 @@ python -X utf8 docs/research/2026-12-19-r56/replay.py
 
 第一轮想收集 **10 个新案例**。只需描述哪里卡住、如何判断修好。提示让结果变差的案例同样有价值。也欢迎复核分数，或设计一组对照实验。
 
-[从一句提示开始](CONTRIBUTING.md) · [挑选实验](docs/research/EXPERIMENTS.md) · [提交案例](https://github.com/stancsz/amp/issues/new/choose)
+[从一句提示开始](CONTRIBUTING.md) · [挑选实验](docs/RESEARCH.md) · [提交案例](https://github.com/stancsz/amp/issues/new/choose)
 
 [路线图](docs/ROADMAP.md) · [文档](docs/README.md) · [版本说明](CHANGELOG.md) · [MIT 许可](LICENSE) · [第三方材料和品牌](NOTICE.md)
