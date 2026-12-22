@@ -45,6 +45,18 @@ class ScopedStop(unittest.TestCase):
         self.assertNotIn("private-canary", str(answer))
         self.assertEqual(self.call(), {})
 
+    def test_remaining_uncertainty_requires_explicit_followup(self):
+        msg = "The next safe check is a distance test. The remaining uncertainty is surface placement."
+        self.assertFalse(self.call(last_assistant_message=msg))
+        data = json.loads(self.scope.read_text())
+        data.update(allow_uncertainty=True, record_decision=True)
+        self.scope.write_text(json.dumps(data))
+        self.assertFalse(self.call(last_assistant_message="The comparison passed."))
+        note = next(self.scope.parent.glob("stop-*.jsonl")).read_text()
+        self.assertNotIn("comparison", note)
+        self.assertIn("no-signal", note)
+        self.assertEqual(self.call(last_assistant_message=msg)["decision"], "block")
+
     def test_held(self):
         for word in ("waiting for approval", "blocked", "stop now", "need your input"):
             self.assertFalse(self.call(last_assistant_message=self.event["last_assistant_message"]+" "+word))
@@ -54,6 +66,14 @@ class ScopedStop(unittest.TestCase):
                    dict(turn_id=str(uuid4())), dict(session_id=str(uuid4())), dict(cwd=str(self.home)),
                    dict(last_assistant_message="The test passed.")):
             self.assertFalse(self.call(**kw))
+
+    def test_unproven_with_available_check(self):
+        data = json.loads(self.scope.read_text())
+        data["allow_uncertainty"] = True
+        self.scope.write_text(json.dumps(data))
+        self.assertFalse(self.call(last_assistant_message="This does not establish contact."))
+        self.assertFalse(self.call(last_assistant_message="This does not establish contact. The next check requires your approval."))
+        self.assertEqual(self.call(last_assistant_message="This doesn\u2019t prove contact. Next check: compare the control.")["decision"], "block")
 
     def test_steering(self):
         self.append("response_item", type="message", role="user")

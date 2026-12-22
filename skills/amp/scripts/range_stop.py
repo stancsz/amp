@@ -73,8 +73,19 @@ def decide(event, home, clock=time.time):
             or any((p/".codex"/"NO_AUTO_AMP").exists() for p in (root, cwd))
             or (home/"project-notes"/"NO_AUTO_AMP").exists()):
         return {}
+    def note(status):
+        if scope.get("record_decision") is True:
+            with (folder/("stop-" + turn + ".jsonl")).open("a", encoding="utf8") as f:
+                f.write(json.dumps({"at": clock(), "decision": status}) + "\n")
+
+    note("entered")
     msg = event.get("last_assistant_message") or ""
-    if HOLD.search(msg) or not (OPEN.search(msg) and NEXT.search(msg)):
+    uncertain = scope.get("allow_uncertainty") is True and re.search(
+        r"\b(?:remaining uncertainty|remains unclear|still uncertain|cannot yet determine|"
+        r"(?:do(?:es)? not|doesn['\u2019]t|don['\u2019]t|cannot|can['\u2019]t) (?:yet )?"
+        r"(?:prove|establish|verify|confirm|determine|rule out))\b", msg, re.I)
+    if HOLD.search(msg) or not ((OPEN.search(msg) or uncertain) and NEXT.search(msg)):
+        note("no-signal")
         return {}
     path = Path(event["transcript_path"]).resolve(strict=True)
     sessions = (home/"sessions").resolve(strict=True)
@@ -89,6 +100,7 @@ def decide(event, home, clock=time.time):
             return {}
         path = normal
     if not unchanged_request(path, turn, scope["prompt_sha256"]):
+        note("request-mismatch")
         return {}
     if config.read_bytes() != raw or clock() >= scope["until"]:
         return {}
@@ -96,6 +108,7 @@ def decide(event, home, clock=time.time):
         (folder/("stop-" + turn + ".once")).touch(exist_ok=False)
     except FileExistsError:
         return {}
+    note("continue")
     return {"decision": "block", "reason": REASON}
 
 
@@ -105,4 +118,3 @@ if __name__ == "__main__":
     except Exception:
         result = {}
     print(json.dumps(result))
-
