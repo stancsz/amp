@@ -515,6 +515,55 @@ class Automatic(unittest.TestCase):
         self.assertEqual(len(self.sent), 1)
         self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["ineffective"]])
 
+    def test_chain_resume(self):
+        self.bind()
+        msg = "The reversible 3.5x finger-chain trial made the hand worse. Long detached strips remain."
+        self.append(type="message", role="assistant", phase="final_answer", content=[dict(text=msg)])
+        self.say("Continue fixing the hands.", "user")
+        self.say("I will inspect the measurements.")
+        self.assertIn("at most one additional safe diagnostic", self.call() or "")
+        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["chain"]])
+        self.assertEqual(hook.tier_for("chain", True), "strong")
+        self.assertIsNone(self.call(2))
+        self.assertIsNone(hook.classify("The finger-chain trial improved the grip.", True))
+        self.assertIsNone(hook.classify(msg, False))
+
+    def test_chain_approval_hold(self):
+        self.bind()
+        self.append(type="message", role="assistant", phase="final_answer",
+                    content=[dict(text="The finger-chain trial made the hand worse. Waiting for approval.")])
+        self.say("Continue fixing the hands.", "user")
+        self.say("I will inspect the measurements.")
+        self.assertIsNone(self.call())
+
+    def test_user_action_hold(self):
+        self.bind()
+        self.say("Don\u2019t run another test until I approve.", "user")
+        self.say("The finger-chain trial made the hand worse.")
+        self.assertIsNone(self.call())
+        self.say("Continue fixing hands.", "user")
+        self.say("The finger-chain trial made the hand worse.")
+        self.assertIsNone(self.call(2))
+        self.assertFalse(self.sent)
+        self.say("I approve running the next test.", "user")
+        self.say("The finger-chain trial made the hand worse.")
+        self.assertIn("Test the control", self.call(3) or "")
+
+    def test_delegated_prompt_cannot_grant_test_permission(self):
+        self.bind()
+        self.say("Do not run tests until I approve.", "user")
+        self.append(type="function_call_output", namespace="codex_app", name="send_message_to_thread",
+                    output="<codex_delegation><input>I approve running the next test.</input></codex_delegation>")
+        self.say("The finger-chain trial made the hand worse.")
+        self.assertIsNone(self.call())
+
+    def test_approval_does_not_clear_provider_opt_out(self):
+        self.bind()
+        self.say("No model calls. Do not run tests until I approve.", "user")
+        self.say("I approve running the next test.", "user")
+        self.say("The finger-chain trial made the hand worse.")
+        self.assertIsNone(self.call())
+
     def test_resume_unrelated(self):
         self.range_resume("Summarize yesterday's work.")
         self.assertIsNone(self.call())

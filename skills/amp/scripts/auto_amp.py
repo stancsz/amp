@@ -18,6 +18,7 @@ HOME = Path(os.environ.get("CODEX_HOME", Path.home()/".codex")).resolve()
 BLOCK = re.compile(r"\b(?:pause|stop now|stop working|do not continue|no (?:external |model )?calls|local only|offline only|(?:disable|skip|no|never|don't|do not|without|avoid)\b.{0,45}\b(?:amp|astra|model calls|external|consultations?))\b", re.I)
 TASK = re.compile(r"""workspace\.py['"\\ ]*\s+['"]?([a-z0-9][a-z0-9_-]{0,79})\b""")
 FACTS = {
+    "chain": "A finger-chain adjustment worsened the visible hand. The failure could reflect the transform convention, cumulative changes along the hierarchy, or the chosen target.",
     "ineffective": "A hand trial changed vertices but a matched capture showed no meaningful grip improvement. The next decision is whether a broader local edit is justified or the diagnosis needs to change.",
     "surface": "Mapped joint transforms agree but the rendered hand is still distorted. This alone cannot locate the fault. Challenge the assumption that changing skin weights is justified.",
     "rotation": "Resetting mapped hand rotations to rest worsened residuals and left the render fragmented. Separate parent-space conversion, pose evaluation and skin deformation using a matched control. Do not assume which stage is wrong.",
@@ -32,7 +33,7 @@ FACTS = {
 }
 
 
-RESUMABLE_HAND_FAILURES = frozenset({"aligned", "deformation", "rotation", "surface", "ineffective"})
+RESUMABLE_HAND_FAILURES = frozenset({"aligned", "deformation", "rotation", "surface", "ineffective", "chain"})
 CHILD_SCOPE_MAX_SECONDS = 900
 CHILD_RECOVERY_GUIDANCE = (
     "Use one independent safe alternative explicitly authorized within this exact task scope. "
@@ -54,6 +55,8 @@ def classify(text, warlink=False):
     s = re.sub(r"\b(?:removed|eliminated|corrected) (?:the )?stretched silhouette\b", "", text.lower())
     if re.search(r"\b(?:resolved|fixed now|no longer|regression test|example|would trigger)\b", s):
         return None
+    if warlink and re.search(r"\bfinger[- ]chain\b.{0,85}\b(?:worse|worsened|regressed)\b", s):
+        return "chain"
     if (warlink and re.search(r"\b(?:changed|moved|displaced) (?:exactly |only )?[1-9][\d,]* vertices\b", s)
             and re.search(r"\bmatched (?:capture|view|render|comparison)\b.{0,70}\bno (?:meaningful |visible |clear )?(?:grip|hand) improvement\b", s)):
         return "ineffective"
@@ -148,12 +151,19 @@ WAITING = re.compile(
 PROMISE = re.compile(r"\bI(?: will|['\u2019]ll) (?:measure|test|verify|check|compare|run|trace|inspect)\b", re.I)
 
 
+TEST_HOLD = re.compile(
+    r"\b(?:(?:do not|don['\u2019]t|never) (?:run|start|perform|execute) (?:any |more |another |the |next )*tests?"
+    r"|(?:ask|wait) for (?:my )?(?:approval|permission) before (?:testing|running tests))\b", re.I)
+TEST_RELEASE = re.compile(r"^\s*I approve running the next test[.!]?\s*$", re.I)
+
+
 def observe(path, updates=None, resumed=None, correction=None):
     passed = False
     unresolved = False
     # Stream only records useful for binding the task and reading public updates.
     task = message = ""
     blocked = False
+    test_hold = False
     inherited = False
     with path.open("rb") as stream:
         for line in stream:
@@ -167,7 +177,7 @@ def observe(path, updates=None, resumed=None, correction=None):
                 if isinstance(output, str) and output.startswith("<codex_delegation>"):
                     match = re.search(r"<input>(.*?)</input>", output, re.S)
                     if match:
-                        p = dict(type="message", role="user", content=[dict(text=match[1].strip())])
+                        p = dict(type="message", role="user", delegated=True, content=[dict(text=match[1].strip())])
             if p.get("type") in ("function_call", "custom_tool_call"):
                 command = str(p.get("input") or p.get("arguments") or "")
                 inherited |= bool(re.search(r"amp (?:run|task)|consult\.py|workspace\.py", command))
@@ -198,6 +208,10 @@ def observe(path, updates=None, resumed=None, correction=None):
                     unresolved = False
                     intent = re.sub(r"\bwithout (?:remembering to invoke Amp|a manual consultation)\b", "automatically", body, flags=re.I)
                     blocked |= bool(BLOCK.search(intent))
+                    if TEST_HOLD.search(body):
+                        test_hold = True
+                    elif not p.get("delegated") and TEST_RELEASE.fullmatch(body):
+                        test_hold = False
                     inherited |= bool(re.search(r"\b(?:resume|continue previous|handoff|journal)\b", body, re.I))
                 if p.get("role") == "assistant" and p.get("phase") == "final_answer":
                     if resumed is not None:
@@ -218,7 +232,7 @@ def observe(path, updates=None, resumed=None, correction=None):
                     message = body
                     if updates is not None:
                         updates.append(body)
-    return task, message, blocked, inherited
+    return task, message, blocked or test_hold, inherited
 
 
 def failure(event):
@@ -639,6 +653,10 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
         packet = dict(schema_version=1, operation="ask", payload={}, evidence=[FACTS[reason]],
                       goal="What smallest reversible test separates a shared cause from a local failure before another change? Challenge the approach. Give a control, predictions and an inconclusive result.",
                       constraints=["Use only these observations. Unknown details stay unknown. No patch. Keep unrelated inputs fixed."])
+        if reason == "chain":
+            packet["goal"] = ("Which one reversible measurement separates a compounded transform "
+                              "from a bad target? Include one invariant, a control, a falsifier, "
+                              "and the next safe test on failure. Limit to 140 words.")
         if reason == "ineffective":
             packet["goal"] = ("Challenge expanding the edit. Which one reversible test would tell whether "
                               "the changed geometry contributes to the visible defect? Give a control, "
@@ -667,7 +685,7 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
             return f"Amp {status}. No verified advice. Reconcile before another dispatch."
         advisor = report.get("model") or consult.MODEL
         return (f"Amp consulted {advisor} automatically for task {task} in slot {slot:02}. Keep this same ledger. Treat this as a hypothesis. Verify before editing, "
-                "run the smallest safe check now if authorized. Compare a working control. Record the suggested test and prediction in scratch. Run it or explain why it is unsuitable. Record the observed result and decision before finishing. Advice follows:\n" + report["advice"])
+                "run the smallest safe check now if authorized. Compare a working control. Record the suggested test and prediction in scratch. Run it or explain why it is unsuitable. If the result fails, run at most one additional safe diagnostic if already authorized. Then report the result. Respect stop requests and pending approvals. Record the outcome or concrete blocker. Advice follows:\n" + report["advice"])
     finally:
         lock.unlink()
 
