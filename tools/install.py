@@ -89,7 +89,19 @@ if __name__ == "__main__":
     group.add_argument("--restore", type=Path)
     parser.add_argument("--hook-mode", choices=("detect", "all"),
                         help="Register one global Codex detector. Only all allows automatic asks.")
+    parser.add_argument("--setup", nargs=argparse.REMAINDER,
+                        help="Optional Codex setup only. Try --setup --help or --setup preview.")
     args = parser.parse_args()
+    if args.setup is not None:
+        if args.upgrade or args.restore or args.hook_mode or "--binary" in sys.argv:
+            parser.error("Run setup separately from binary and hook changes")
+        if sys.version_info < (3, 11):
+            parser.error("Optional setup requires Python 3.11+")
+        import codex_setup
+        try:
+            sys.exit(codex_setup.main(args.home, args.setup))
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            parser.error(str(error))
     if args.restore and args.hook_mode:
         parser.error("Restore never changes hook registration")
     if args.restore:
@@ -100,6 +112,7 @@ if __name__ == "__main__":
     else:
         install(args.home, args.binary.resolve(), ROOT / "skills/amp", args.upgrade)
 
+        print("Optional Codex profiles: python tools/install.py --setup preview (use the same --home before --setup)")
         if args.hook_mode:
             script = args.home.resolve()/".agents/skills/amp/scripts/install_hook.py"
             env = dict(os.environ, CODEX_HOME=str(args.home.resolve()/".codex"))

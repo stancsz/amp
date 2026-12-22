@@ -24,6 +24,8 @@
 
 <p align="center"><sub>WARLINK RANGE 07　 /　 Unreal Engine　 /　 游戏实机截图</sub></p>
 
+[可选 Codex 配置](skills/README.md)提供单人、均衡、节省和自定义模式。运行 `python tools/install.py --setup preview` 预览，普通安装不会改写全局规则。
+
 ## 900 帧里，藏着什么？
 
 走进 07 号靶位时，盯住远处的白色钢靶。换弹开始时，再看左手。抽掉几帧，你才会觉得动作不对劲？

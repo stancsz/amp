@@ -5,6 +5,10 @@ description: "amp — Use $amp to keep multi-step work tied to the user's goal a
 
 # amp
 
+## Optional Codex delegation
+
+When the host selects Astra-led review, follow [lead review](review.md) alongside existing gates. Main Astra owns judgment, creative direction, architecture and final acceptance. Luna prepares evidence, implements and tests. Initialize review before work, require sample approval before expansion and final approval for the delivered version. Solo and unconfigured workspaces retain their existing checks. Setup never authorizes a consultation.
+
 ## Set up the working files
 
 During authorized global setup, merge the working-note instructions below into the host's global `AGENTS.md` once. Preserve existing rules and verify both filenames. Installation alone leaves global instructions unchanged. Follow this workflow whenever amp is active, even without global setup.

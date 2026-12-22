@@ -47,6 +47,13 @@ def remaining(scratch, inspected_now=None):
         elif not match[2].partition("|")[2].strip():
             print("Missing evidence:", row)
             status = 2
+    if status == 0 and (scratch.parent / "review.json").exists():
+        try:
+            from review import gate
+            gate(scratch.parent)
+        except (ImportError, OSError, ValueError, KeyError, TypeError, StopIteration) as error:
+            print("Review pending:", error)
+            return 2
     if inspected_now is not None and status != 2:
         try:
             record = scratch.with_name("evidence.json")
