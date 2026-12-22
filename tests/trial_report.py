@@ -30,6 +30,9 @@ class Correlation(unittest.TestCase):
         self.assertEqual(result["counts"], dict(commands=2, commands_matched=2, matched=3, pending=1,
                          duplicates=0, quiet=1, advice_returned=1, unmatched_trace_ids=1))
         self.assertNotIn("private-canary", str(result))
+        later = audit(rows, events, "s", 11, 13)
+        self.assertEqual(later["counts"]["unmatched_trace_ids"], 0)
+        self.assertEqual(later["counts"]["commands"], 0)
 
 
 if __name__ == "__main__":

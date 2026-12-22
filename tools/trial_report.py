@@ -37,13 +37,13 @@ def audit(stream, trace, session, since, until):
         event = row["payload"]
         if event.get("thread_id") != session or event.get("type") != "item_completed":
             continue
-        if not since <= datetime.fromisoformat(row["timestamp"]).timestamp() <= until:
-            continue
         item = event["item"]
         key = event["turn_id"], item.get("id")
         if key in seen:
             continue
         seen.add(key)
+        if not since <= datetime.fromisoformat(row["timestamp"]).timestamp() <= until:
+            continue
         entries = [r for r in events.get(key, []) if r["outcome"] == "entry"]
         if item["type"] == "CommandExecution":
             counts["commands"] += 1
