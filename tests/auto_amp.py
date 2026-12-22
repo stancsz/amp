@@ -142,7 +142,8 @@ class Automatic(unittest.TestCase):
         reservation.write_bytes(b"keep")
         env = dict(os.environ, CODEX_HOME=str(self.home), HOME=str(self.root/"no-amp-home"),
                    USERPROFILE=str(self.root/"no-amp-home"))
-        result = subprocess.run([sys.executable, str(Path(hook.__file__).resolve()), "--warlink", str(self.root)],
+        result = subprocess.run([sys.executable, str(Path(hook.__file__).resolve()), "--observe-only",
+                                 "--warlink", str(self.root)],
                                 input=json.dumps(self.event), text=True, capture_output=True,
                                 cwd=self.root, env=env, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -154,6 +155,64 @@ class Automatic(unittest.TestCase):
         self.assertEqual(records[0]["reason"], "deformation")
         self.assertIs(records[0]["failed"], True)
         self.assertNotIn("private-canary", (trial/"events.jsonl").read_text())
+
+    def test_explicit_observe_only_cli_fails_closed_for_invalid_scopes(self):
+        trial = self.observe_scope(expires_at=time.time()+600)
+        reservation = trial/"reservation-0.json"
+        reservation.write_bytes(b"keep")
+        env = dict(os.environ, CODEX_HOME=str(self.home), HOME=str(self.root/"no-amp-home"),
+                   USERPROFILE=str(self.root/"no-amp-home"))
+        script = str(Path(hook.__file__).resolve())
+        cases = [None,
+                 dict(sessions={"replay":str(self.root)}, additional_cwds={},
+                      until=time.time()-1, observe_only=True),
+                 dict(sessions={"replay":str(self.root/"other")}, additional_cwds={},
+                      until=time.time()+600, observe_only=True),
+                 dict(sessions={"replay":str(self.root)}, additional_cwds={},
+                      until=time.time()+901, observe_only=True)]
+        for scope in cases:
+            with self.subTest(scope=scope):
+                scope_path=trial/"scope.json"
+                if scope is None:
+                    scope_path.unlink(missing_ok=True)
+                else:
+                    scope_path.write_text(json.dumps(scope))
+                result=subprocess.run([sys.executable, script, "--observe-only", "--warlink", str(self.root)],
+                                      input=json.dumps(self.event), text=True, capture_output=True,
+                                      cwd=self.root, env=env, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout), {})
+                self.assertFalse((trial/"events.jsonl").exists())
+                self.assertEqual(reservation.read_bytes(), b"keep")
+                self.assertFalse(list((self.home/"project-notes").rglob("auto-amp.json")))
+
+    def test_expired_implicit_observe_scope_preserves_default_quiet_path(self):
+        scratch=self.bind()
+        trial=self.observe_scope(expires_at=time.time()-1)
+        self.event.update(tool_use_id="expired-implicit", tool_input={"command":"fresh-failure"},
+                          tool_response={"exit_code":1})
+        env=dict(os.environ, CODEX_HOME=str(self.home), HOME=str(self.root/"no-amp-home"),
+                 USERPROFILE=str(self.root/"no-amp-home"))
+        result=subprocess.run([sys.executable, str(Path(hook.__file__).resolve()), "--warlink", str(self.root)],
+                              input=json.dumps(self.event), text=True, capture_output=True,
+                              cwd=self.root, env=env, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {})
+        state=hook.workspace.paths(self.root, "reload", self.home/"project-notes")[1].parent/"auto-amp.json"
+        self.assertTrue(state.is_file())
+        self.assertFalse((trial/"events.jsonl").exists())
+        self.assertFalse(self.sent)
+        (trial/"scope.json").write_text(json.dumps(dict(
+            sessions={"different-session":str(self.root)}, additional_cwds={},
+            until=time.time()+600, observe_only=True)))
+        self.event.update(tool_use_id="unrelated-session", tool_input={"command":"another-failure"})
+        result=subprocess.run([sys.executable, str(Path(hook.__file__).resolve()), "--warlink", str(self.root)],
+                              input=json.dumps(self.event), text=True, capture_output=True,
+                              cwd=self.root, env=env, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {})
+        self.assertTrue(state.is_file())
+        self.assertFalse((trial/"events.jsonl").exists())
 
     def test_agent_id_guard_excludes_subagent_events_before_observation(self):
         # Same sanitized PostToolUse fixture; only agent_id differs. The parent

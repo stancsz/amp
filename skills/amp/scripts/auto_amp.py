@@ -904,30 +904,48 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
 
 if __name__ == "__main__":
     observe_only = False
+    explicit_observe_only = False
+    trial = None
     try:
         parser = argparse.ArgumentParser()
         parser.add_argument("legacy", type=Path, nargs="?")
         parser.add_argument("--mode", choices=("detect", "selected", "all"), default="detect")
         parser.add_argument("--project", action="append", type=Path, default=[])
         parser.add_argument("--warlink", type=Path)
+        parser.add_argument("--observe-only", action="store_true",
+                            help="observe only when the exact unexpired passive scope matches")
         args = parser.parse_args()
+        explicit_observe_only = args.observe_only
         event = json.load(sys.stdin)
-        cwd = Path(event["cwd"]).resolve()
-        special = args.legacy or args.warlink
-        match = special and cwd in (special, special/"WarlinkRange")
-        root = args.legacy or (special if match else cwd)
-        live = bool(args.legacy or args.mode == "all" or
-                    (args.mode == "selected" and (root in args.project or cwd in args.project)))
-        trial = trial_for(event)
-        observe_only = observe_only_requested(trial)
-        if trial and not observe_only:
-            trace(trial, event, "entry", agent=bool(event.get("agent_id")), transcript=bool(event.get("transcript_path")))
-        context = handle(event, root, warlink=bool(match), live=live, trial=trial, observe_only=observe_only)
-        if trial and not observe_only:
-            trace(trial, event, "returned" if context else "quiet")
+        if explicit_observe_only:
+            trial = HOME/"amp-luna-trial"
+            observe_only = observe_only_scope(trial, event)
+            if not observe_only:
+                context = None
+            else:
+                cwd = Path(event.get("cwd") or "").resolve()
+                special = args.legacy or args.warlink
+                match = special and cwd in (special, special/"WarlinkRange")
+                root = args.legacy or (special if match else cwd)
+                context = handle(event, root, warlink=bool(match), live=False,
+                                 trial=trial, observe_only=True)
+        else:
+            cwd = Path(event["cwd"]).resolve()
+            special = args.legacy or args.warlink
+            match = special and cwd in (special, special/"WarlinkRange")
+            root = args.legacy or (special if match else cwd)
+            live = bool(args.legacy or args.mode == "all" or
+                        (args.mode == "selected" and (root in args.project or cwd in args.project)))
+            trial = trial_for(event)
+            observe_only = observe_only_requested(trial)
+            if trial and not observe_only:
+                trace(trial, event, "entry", agent=bool(event.get("agent_id")), transcript=bool(event.get("transcript_path")))
+            context = handle(event, root, warlink=bool(match), live=live, trial=trial, observe_only=observe_only)
+            if trial and not observe_only:
+                trace(trial, event, "returned" if context else "quiet")
     except Exception as error:
         if "trial" in globals() and trial and not observe_only:
             trace(trial, event, "error", kind=type(error).__name__)
-        context = "Automatic Amp could not verify state. Check task binding and receipts before retrying."
+        context = None if explicit_observe_only else "Automatic Amp could not verify state. Check task binding and receipts before retrying."
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse",
                                              "additionalContext": context}} if context else {}))
