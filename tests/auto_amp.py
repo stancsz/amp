@@ -75,6 +75,21 @@ class Automatic(unittest.TestCase):
     def child_call(self, event, now=1000):
         return hook.handle(event, self.root, self.home, self.ask, lambda:now)
 
+    def write_child_completion(self, event, code, status, *, thread_id=None, turn_id=None, tool_id=None,
+                               path=None):
+        path = path or self.home/"sessions"/f"rollout-{event['agent_id']}.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        record = dict(type="response_item", payload=dict(type="item_completed",
+                       thread_id=thread_id or event["agent_id"], turn_id=turn_id or event["turn_id"],
+                       item=dict(type="CommandExecution", id=tool_id or event["tool_use_id"],
+                                 status=status, exit_code=code,
+                                 command="do-not-read", aggregated_output="do-not-read")))
+        with path.open("a", encoding="utf8") as stream:
+            stream.write(json.dumps(record)+"\n")
+        event["transcript_path"] = str(path)
+        event["tool_response"] = ""
+        return path
+
     def test_child_scope_success_is_silent_and_local(self):
         event = self.child_scope()
         event.update(tool_use_id="child-success", tool_response={"exit_code":0})
@@ -120,6 +135,44 @@ class Automatic(unittest.TestCase):
         self.assertIsNone(self.child_call(event))
         self.assertFalse(list((self.home/"amp-child-escalation").glob("*.json")))
         self.assertFalse(self.sent)
+
+    def test_child_uses_exact_completed_command_metadata_for_string_response(self):
+        event = self.child_scope()
+        event["turn_id"] = "child-turn-1"
+        self.write_child_completion(event, 1, "failed")
+        self.assertIsNone(self.child_call(event))
+        second = dict(event, tool_use_id="child-tool-2")
+        self.write_child_completion(second, 1, "failed")
+        self.assertEqual(self.child_call(second), hook.CHILD_DIAGNOSTIC)
+        self.assertNotIn("do-not-read", hook.CHILD_DIAGNOSTIC)
+        self.assertFalse(self.sent)
+
+    def test_child_completion_requires_exact_thread_turn_tool_and_trusted_path(self):
+        event = self.child_scope()
+        event["turn_id"] = "child-turn-1"
+        bad = [
+            dict(thread_id="other-child"),
+            dict(turn_id="other-turn"),
+            dict(tool_id="other-tool"),
+        ]
+        for index, overrides in enumerate(bad):
+            candidate = dict(event, tool_use_id=f"child-bad-{index}")
+            self.write_child_completion(candidate, 1, "failed", **overrides)
+            self.assertIsNone(self.child_call(candidate))
+        outside = self.root/"outside"/"rollout-child-1.jsonl"
+        candidate = dict(event, tool_use_id="child-outside")
+        self.write_child_completion(candidate, 1, "failed", path=outside)
+        self.assertIsNone(self.child_call(candidate))
+        self.assertFalse(list((self.home/"amp-child-escalation").glob("*.json")))
+        self.assertFalse(self.sent)
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows extended paths")
+    def test_child_extended_transcript_path(self):
+        event = self.child_scope()
+        event["turn_id"] = "child-turn-extended"
+        path = self.write_child_completion(event, 0, "completed")
+        event["transcript_path"] = "\\\\?\\" + str(path)
+        self.assertIsNone(self.child_call(event))
 
     def test_child_scope_opt_out_is_silent(self):
         event = self.child_scope()

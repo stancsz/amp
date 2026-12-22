@@ -253,11 +253,73 @@ def canonical_cwd(value):
     return os.path.normcase(os.path.normpath(path))
 
 
-def child_failure_kind(event):
+def trusted_child_transcript(event, home, agent_id):
+    """Resolve only the child transcript bound to the trusted sessions root."""
+    raw = event.get("transcript_path")
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    path = Path(raw).resolve()
+    sessions = (home / "sessions").resolve()
+    if os.name == "nt" and not path.is_relative_to(sessions) and path.is_file():
+        for parent in path.parents:
+            if parent.name.lower() == "sessions" and parent.samefile(sessions):
+                candidate = (sessions / path.relative_to(parent)).resolve(strict=True)
+                if candidate.samefile(path):
+                    path = candidate
+                break
+    if (not path.is_relative_to(sessions) or not path.is_file()
+            or not path.name.endswith("-" + agent_id + ".jsonl")):
+        return None
+    return path
+
+
+def child_transcript_failure_kind(event, home, agent_id):
+    """Match exact completed command metadata; never inspect stored body fields."""
+    turn_id = event.get("turn_id")
+    tool_id = event.get("tool_use_id")
+    if not isinstance(turn_id, str) or not turn_id or not isinstance(tool_id, str) or not tool_id:
+        return None
+    path = trusted_child_transcript(event, home, agent_id)
+    if path is None:
+        return None
+    matches = []
+    try:
+        with path.open("r", encoding="utf8") as stream:
+            for line in stream:
+                try:
+                    record = json.loads(line)
+                except (ValueError, TypeError):
+                    return None
+                if not isinstance(record, dict) or record.get("type") != "response_item":
+                    continue
+                item = record.get("payload")
+                if (not isinstance(item, dict) or item.get("type") != "item_completed"
+                        or item.get("thread_id") != agent_id or item.get("turn_id") != turn_id):
+                    continue
+                completed = item.get("item")
+                if (not isinstance(completed, dict) or completed.get("type") != "CommandExecution"
+                        or completed.get("id") != tool_id):
+                    continue
+                code = completed.get("exit_code")
+                status = completed.get("status")
+                if not isinstance(code, int) or isinstance(code, bool):
+                    return None
+                if (status, code) == ("completed", 0):
+                    matches.append("success")
+                elif status == "failed" and code != 0:
+                    matches.append("failure")
+                else:
+                    return None
+    except OSError:
+        return None
+    return matches[0] if len(matches) == 1 else None
+
+
+def child_failure_kind(event, home=None, agent_id=None):
     """Use only structured status metadata; never inspect child tool text."""
     output = event.get("tool_response")
     if not isinstance(output, dict):
-        return None
+        return child_transcript_failure_kind(event, home, agent_id) if home is not None else None
     if output.get("isError") is True:
         return "failure"
     for key in ("exit_code", "exitCode"):
@@ -266,7 +328,7 @@ def child_failure_kind(event):
             return "failure" if code != 0 else "success"
     if output.get("isError") is False:
         return "success"
-    return None
+    return child_transcript_failure_kind(event, home, agent_id) if home is not None else None
 
 
 def child_scope(event, root, home, now):
@@ -303,7 +365,8 @@ def child_scope(event, root, home, now):
     if not isinstance(tool_id, str) or not tool_id.strip():
         return None
     return dict(parent_session_id=session, agent_id=agent_id, cwd=cwd, task_id=task,
-                expires_at=expiry, tool_use_id=tool_id, outcome=child_failure_kind(event))
+                expires_at=expiry, tool_use_id=tool_id,
+                outcome=child_failure_kind(event, home, agent_id))
 
 
 def handle_child(event, root, home, now=time.time):
