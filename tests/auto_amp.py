@@ -116,6 +116,20 @@ class Automatic(unittest.TestCase):
             self.assertEqual(run.call_count, 1)
             self.assertFalse(marker.exists())
 
+    def test_snap_aligned_still_fragmented(self):
+        self.bind()
+        self.append(type="message", role="assistant", phase="final_answer",
+                    content=[dict(text="A temporary snap aligned all 23 sampled bones across both hands, yet the rendered hand stayed stretched and fragmented.")])
+        self.say("Continue fixing the hands.", "user")
+        self.say("I will check rotations.")
+        self.assertIn("Test the control", self.call() or "")
+        self.assertIn("sampled", self.sent[0]["evidence"][0])
+        self.assertEqual(hook.tier_for("aligned", True), "strong")
+        self.assertIsNone(hook.classify("The snap aligned all sampled bones and the hand looks correct.", True))
+
+    def test_stretch_removed(self):
+        self.assertIsNone(hook.classify("The snap aligned all sampled hand bones and removed the stretched silhouette.", True))
+
     def test_resume_unrelated(self):
         self.range_resume("Summarize yesterday's work.")
         self.assertIsNone(self.call())

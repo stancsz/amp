@@ -3,13 +3,24 @@ from collections import Counter, defaultdict
 from datetime import datetime
 import json
 import os
+import re
 from pathlib import Path
+
+
+def read_trace(stream):
+    for line in stream:
+        try:
+            yield json.loads(line)
+        except json.JSONDecodeError:
+            if line.endswith(b"\n"):
+                raise
+            break
 
 
 def audit(stream, trace, session, since, until):
     events = defaultdict(list)
     for record in trace:
-        if record["session_id"] == session and since <= record["at"] <= until:
+        if record["session_id"] == session:
             events[record["turn_id"], record["tool_use_id"]].append(record)
     counts = Counter()
     builds = Counter()
@@ -42,13 +53,17 @@ def audit(stream, trace, session, since, until):
             continue
         counts["matched"] += 1
         counts["duplicates"] += len(entries) - 1
-        builds[entries[0]["script"][:8]] += 1
+        digest = entries[0]["script"]
+        builds[digest[:8] if re.fullmatch("[0-9a-f]{64}", digest) else "unknown"] += 1
         outcomes = {r["outcome"] for r in events[key]}
         if {"advice-pending-verification", "returned"} <= outcomes:
             counts["advice_returned"] += 1
+        if not outcomes.intersection({"quiet", "returned", "error"}):
+            counts["pending"] += 1
         if "quiet" in outcomes:
             counts["quiet"] += 1
-    counts["unmatched_trace_ids"] = len(events.keys() - seen)
+    counts["unmatched_trace_ids"] = sum(
+        any(since <= r["at"] <= until for r in events[k]) for k in events.keys() - seen)
     return dict(counts=counts, builds=builds)
 
 
@@ -60,7 +75,8 @@ def main():
     home = Path(os.environ.get("CODEX_HOME", Path.home()/".codex"))
     trial = home/"amp-luna-trial"
     scope = json.loads((trial/"scope.json").read_bytes())
-    trace = [json.loads(line) for line in (trial/"events.jsonl").read_bytes().splitlines()]
+    with (trial/"events.jsonl").open("rb") as records:
+        trace = list(read_trace(records))
     for session in scope["sessions"]:
         from uuid import UUID
         session = str(UUID(session))

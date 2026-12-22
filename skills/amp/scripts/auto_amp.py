@@ -18,6 +18,7 @@ HOME = Path(os.environ.get("CODEX_HOME", Path.home()/".codex")).resolve()
 BLOCK = re.compile(r"\b(?:pause|stop now|stop working|do not continue|no (?:external |model )?calls|local only|offline only|(?:disable|skip|no|never|don't|do not|without|avoid)\b.{0,45}\b(?:amp|astra|model calls|external|consultations?))\b", re.I)
 TASK = re.compile(r"""workspace\.py['"\\ ]*\s+['"]?([a-z0-9][a-z0-9_-]{0,79})\b""")
 FACTS = {
+    "aligned": "A reversible snap aligned sampled hand bone positions, yet the rendered hand stayed stretched. Rotation, parent space and skin deformation are unverified. Which measurement separates them?",
     "focus": "Window activation has failed repeatedly. A desktop automation tool must confirm the intended foreground window before input. Focus policy, desktop activity and stale identity are competing causes. Give a safe read-only discriminator; no input or policy bypass.",
     "grip": "A finger relaxation adjustment made no clear difference to the hand silhouette in matched reload views. Contact and finger separation both matter.",
     "deformation": "A replacement arm mesh shows deformation issues. Check whether the distortion follows driven transforms or the mesh. Bind pose and helper transforms need independent verification.",
@@ -29,9 +30,11 @@ FACTS = {
 
 
 def classify(text, warlink=False):
-    s = text.lower()
+    s = re.sub(r"\b(?:removed|eliminated|corrected) (?:the )?stretched silhouette\b", "", text.lower())
     if re.search(r"\b(?:resolved|fixed now|no longer|regression test|example|would trigger)\b", s):
         return None
+    if warlink and re.search(r"\bsnap aligned\b.{0,45}\bsampled bones\b.{0,70}\bhand (?:stayed|remained) stretched", s):
+        return "aligned"
     if warlink and re.search(r"(?:still|both captures|persists|remains).{0,55}(?:stretching|stretched arm|distortion|broken strips)|stretching (?:persists|remains)", s):
         return "deformation"
     if warlink and re.search(r"distorted|stretched|spikes|broken strips|still stretches", s) and re.search(r"bind.pose|driven|mesh|wrist|hand", s):
@@ -149,7 +152,7 @@ def observe(path, updates=None, resumed=None):
                         resumed.clear()
                         if unresolved and re.match(r"^(continue|resume)\b", body, re.I) and re.search(
                                 r"\b(hands?|grip|wrist|arm|fingers?)\b", body, re.I):
-                            resumed.append("deformation")
+                            resumed.append(unresolved)
                         elif unresolved and promised and re.fullmatch(r"(?:continue|resume)[.! ]*", body, re.I):
                             resumed.append("local-" + promised)
                     unresolved = False
@@ -159,7 +162,9 @@ def observe(path, updates=None, resumed=None):
                 if p.get("role") == "assistant" and p.get("phase") == "final_answer":
                     if resumed is not None:
                         resumed.clear()
-                    unresolved = task and classify(body, True) == "deformation" and not WAITING.search(body)
+                    unresolved = classify(body, True) if task and not WAITING.search(body) else None
+                    if unresolved not in {"aligned", "deformation"}:
+                        unresolved = None
                     promised = hashlib.sha256(line).hexdigest() if PROMISE.search(body) else ""
                 if p.get("role") == "assistant" and p.get("phase") == "commentary":
                     if resumed and (WAITING.search(body) or re.search(r"\b(resolved|fixed now|no longer|now passes|recovered)\b", body, re.I)):
@@ -200,7 +205,7 @@ def next_slot(folder, limit):
 
 
 def tier_for(reason, warlink):
-    return "strong" if warlink and reason in {"grip", "deformation", "shared"} else "routine"
+    return "strong" if warlink and reason in {"grip", "deformation", "shared", "aligned"} else "routine"
 
 
 def installed_ask(packet, marker, attachments, journal, *, tier="routine", trial=None, event=None):
@@ -250,7 +255,7 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
     if blocked or (home/"project-notes"/"NO_AUTO_AMP").exists():
         return
     reason = classify(message, warlink)
-    if warlink and resumed == ["deformation"] and message:
+    if warlink and resumed and resumed[0] in {"aligned", "deformation"} and message:
         reason = reason or resumed[0]
     if trial and message and not warlink:
         reason = reason or focus_signal(updates)
