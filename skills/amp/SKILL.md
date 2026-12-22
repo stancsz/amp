@@ -124,6 +124,10 @@ Resolve the tier before sending. Process variables and the home `~/.env` can set
 
 ### Automatic stall detection
 
+A completed turn can still leave a promised test undone. PostToolUse can help only when the host delivers a tool event. It cannot restart an idle turn. On resuming a bound Warlink task, check the unresolved result against a working control. A short continuation after a promised deformation test can produce one local reminder. Wait for any missing approval or user input.
+
+When advice arrives, identify the assumption it challenges. If authorized, run the smallest distinguishing check now. Verify that the intervention changed its intended input, then check the outcome against the control. If the check fails and another safe test is available, continue. If blocked, name the missing input. Record advice delivery, actual use and measured outcome separately.
+
 On tier-aware installations, use routine for general stalls and strong for Warlink grip, deformation and shared failures. Single-model bundles retain their pinned advisor. Verify the actual served model from each receipt.
 
 Amp includes [one PostToolUse handler](scripts/auto_amp.py). A normal install leaves user settings alone. To register it in Codex, use the [hook installer](scripts/install_hook.py) from the installed bundle. Choose detect for local guidance, selected with repeated --project paths for opt-in consultation, or all for automatic consultations across projects. Review the exact command in Codex and enable hooks only where intended. Never register the same handler in both global and project settings.

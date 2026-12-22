@@ -115,7 +115,8 @@ WAITING = re.compile(
 PROMISE = re.compile(r"\bI(?: will|['\u2019]ll) (?:measure|test|verify|check|compare|run|trace|inspect)\b", re.I)
 
 
-def observe(path, updates=None, resumed=None):
+def observe(path, updates=None, resumed=None, correction=None):
+    passed = False
     unresolved = False
     # Stream only records useful for binding the task and reading public updates.
     task = message = ""
@@ -141,13 +142,19 @@ def observe(path, updates=None, resumed=None):
                 if m and task != m[1]:
                     task, message = m[1], ""
                     unresolved = False
-                    for signals in (updates, resumed):
+                    passed = False
+                    for signals in (updates, resumed, correction):
                         if signals is not None:
                             signals.clear()
             elif p.get("type") == "message":
                 body = "\n".join(i.get("text", "") for i in p.get("content", []))
                 if p.get("role") == "user" and not body.startswith(("# AGENTS.md", "<skill>", "<environment_context>")):
                     message = ""
+                    if correction is not None:
+                        correction.clear()
+                        if passed and re.search(r"\bstill accepts?\b.{0,45}\b(?:wrong|invalid|incorrect)\b.{0,45}\bas (?:correct|valid)\b", body, re.I):
+                            correction.append(True)
+                    passed = False
                     if resumed is not None:
                         resumed.clear()
                         if unresolved and re.match(r"^(continue|resume)\b", body, re.I) and re.search(
@@ -162,6 +169,9 @@ def observe(path, updates=None, resumed=None):
                 if p.get("role") == "assistant" and p.get("phase") == "final_answer":
                     if resumed is not None:
                         resumed.clear()
+                    if correction is not None:
+                        correction.clear()
+                        passed = bool(task and re.search(r"\b(?:fixtures|tests|checks) pass(?:ed)?\b", body, re.I))
                     unresolved = classify(body, True) if task and not WAITING.search(body) else None
                     if unresolved not in {"aligned", "deformation"}:
                         unresolved = None
@@ -169,6 +179,9 @@ def observe(path, updates=None, resumed=None):
                 if p.get("role") == "assistant" and p.get("phase") == "commentary":
                     if resumed and (WAITING.search(body) or re.search(r"\b(resolved|fixed now|no longer|now passes|recovered)\b", body, re.I)):
                         resumed.clear()
+                    if correction and (WAITING.search(body) or re.search(
+                            r"\b(?:probe|retest|counterexample|reproduce|resolved|now rejects|negative case)\b", body, re.I)):
+                        correction.clear()
                     message = body
                     if updates is not None:
                         updates.append(body)
@@ -250,7 +263,8 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
             or not path.name.endswith("-" + session + ".jsonl") or not path.is_file()):
         return
     updates, resumed = [], []
-    task, message, blocked, inherited = observe(path, updates, resumed)
+    correction = [] if trial else None
+    task, message, blocked, inherited = observe(path, updates, resumed, correction)
     trace(trial, event, "observed", blocked=blocked, bound=bool(task))
     if blocked or (home/"project-notes"/"NO_AUTO_AMP").exists():
         return
@@ -313,6 +327,14 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
                 state.pop(field, None)
         statefile.write_text(json.dumps(state))
         trace(trial, event, "checked", reason=reason, duplicate=reason in state.get("handled", []))
+        if correction and message and live and not reason and not state.get("counterexample_prompted"):
+            if re.search(r"(?im)^\s*(?:PAUSED|COMPLETE|NO_DISPATCH)\b", scratch.read_text(encoding="utf8")):
+                return
+            state["counterexample_prompted"] = True
+            statefile.write_text(json.dumps(state))
+            trace(trial, event, "local-reminder", correction_after_pass=True)
+            return ("Reproduce the reported false pass with a counterexample before changing the check. "
+                    "Retest that example and a valid control, within the authorized scope.")
         if (warlink and resumed and resumed[0].startswith("local-") and message and not reason
                 and live and not state.get("handled") and state.get("reminded") != resumed[0]):
             if re.search(r"(?im)^\s*(?:PAUSED|COMPLETE|NO_DISPATCH)\b", scratch.read_text(encoding="utf8")):

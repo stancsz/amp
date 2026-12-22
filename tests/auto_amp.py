@@ -130,6 +130,32 @@ class Automatic(unittest.TestCase):
     def test_stretch_removed(self):
         self.assertIsNone(hook.classify("The snap aligned all sampled hand bones and removed the stretched silhouette.", True))
 
+    def test_false_pass_local_only(self):
+        self.bind()
+        self.append(type="message", role="assistant", phase="final_answer",
+                    content=[dict(text="The isolated fixtures pass on all controls.")])
+        self.say("The checker still accepts some wrong displays as correct. private-canary", "user")
+        self.say("I will inspect the test harness.")
+        self.assertIsNone(self.call())
+        def trial_call(uid):
+            return hook.handle(dict(self.event, tool_use_id=uid), self.root, self.home,
+                               self.ask, trial=self.home)
+        self.assertIn("counterexample", trial_call("next") or "")
+        self.assertIsNone(trial_call("again"))
+        self.assertNotIn("private-canary", (self.home/"events.jsonl").read_text())
+        self.assertFalse(self.sent)
+        self.assertFalse(list(self.home.rglob("reservation*")))
+
+    def test_false_pass_retest_in_progress(self):
+        self.bind()
+        self.append(type="message", role="assistant", phase="final_answer",
+                    content=[dict(text="The isolated fixtures pass.")])
+        self.say("The checker still accepts wrong displays as correct.", "user")
+        self.say("I will probe the checker with a counterexample.")
+        self.assertIsNone(hook.handle(dict(self.event, tool_use_id="a"), self.root, self.home,
+                                      self.ask, trial=self.home))
+        self.assertFalse(self.sent)
+
     def test_resume_unrelated(self):
         self.range_resume("Summarize yesterday's work.")
         self.assertIsNone(self.call())
