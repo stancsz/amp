@@ -20,6 +20,8 @@ python -B tests/evidence.py
 python -B tests/review.py
 python -B tests/install.py
 python -B tests/test_codex_setup.py
+python -B tests/test_semantic_setup.py
+python -B tests/rule_matrix.py
 python -B skills/amp/scripts/test_review.py
 cargo clippy --locked --offline --all-targets --all-features -- -D warnings
 cargo test --locked --offline --all-features

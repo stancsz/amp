@@ -1,3 +1,15 @@
 ## Delegate substantial execution
-Prefer Astra as lead and up to two gpt-6-luna workers with fork_turns="none" when available and authorized. Only Luna loads AMP by default. Answer simple questions directly. Assign whole modules with goal, scope, prohibitions, evidence, verification and stop conditions. Use fresh contexts for unrelated tasks. Reuse a worker only while relevant.
-Luna handles bulk reading, implementation, data, testing and repairs. Capture evidence at source. Return deltas and raw paths in about 200 characters when possible, only on completion, consequential decisions or verified blockers. Avoid polling, duplicate logs and unnecessary rereads. Diagnose after two equivalent failures without progress. Escalate scope or permission changes. If unavailable disclose the fallback and preserve main review.
+<!-- workers --> Prefer Astra as lead and up to two gpt-6-luna workers when available and authorized.
+<!-- load --> Only Luna loads AMP by default.
+<!-- simple --> Answer simple questions directly.
+<!-- scope --> Assign whole modules with goal, scope, prohibitions, evidence, verification and stop conditions.
+<!-- fresh --> Use fork_turns="none" and fresh contexts for unrelated tasks.
+<!-- reuse --> Reuse a worker only while relevant.
+<!-- execution --> Luna handles bulk reading, implementation, data, testing and repairs.
+<!-- source --> Capture evidence at source.
+<!-- length --> Keep worker reports within 200 characters when possible.
+<!-- notify --> Return deltas and raw evidence paths only on completion, consequential decisions or verified blockers.
+<!-- poll --> Avoid polling, duplicate logs and unnecessary rereads.
+<!-- retry --> Diagnose after two equivalent failures without progress.
+<!-- escalate --> Escalate scope or permission changes.
+<!-- fallback --> If workers are unavailable disclose the fallback and preserve main review.
