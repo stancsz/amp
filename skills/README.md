@@ -93,17 +93,19 @@ python tools/install.py --setup rollback
 
 | Profile | Instructions | Execution limit and end-of-turn trigger |
 |---|---|---|
-| balanced (default) | Astra decides and visually reviews. Up to two fresh Luna workers use AMP. | 160,000 and 50% |
+| balanced (default) | Astra owns taste and authorship, views renders, listens to audio and plays games firsthand. Up to two fresh Luna workers use AMP. | 160,000 and 50% |
 | solo | Astra executes with project memory | Keep user values |
 | economy | Luna leads and executes with AMP | 100,000 and 40% |
 | custom | Exact selection via --modules | Supply --tokens or --percent for context |
+
+Balanced includes `creative-ownership`. To preview only this module on a fresh setup, run `python tools/install.py --setup preview --mode custom --modules creative-ownership`. Include any previously managed modules you want to keep. Astra writes the first draft and all revisions. Luna handles repetitive, token-heavy execution and implements approved material unchanged. Astra judges creative intent, visual quality, music, audiovisual timing and gameplay. Missing first-hand access leaves the corresponding judgment open. A review-only rule cannot satisfy authorship. An explicit all-prompts rule covers image, video and music prompts. A single medium alone leaves the broader requirement open.
 
 These are trial presets. Percentages govern when to compact. Context windows vary. Neither quality parity nor savings are guaranteed. Model selection, delegation, the optional goal clock and reporting are instructions to the host. They do not change subscriptions, force a model, schedule a daemon or authorize data transfer. A cached catalog entry does not establish account access.
 
 ```sh
 python tools/install.py --setup preview --mode custom --modules project-memory,goal-audit
 python tools/install.py --setup preview --mode custom --modules context --tokens 160000 --percent 50
-python tools/install.py --setup preview --modules astra-review,luna-execution,amp-usage,project-memory,goal-audit,context
+python tools/install.py --setup preview --modules astra-review,creative-ownership,luna-execution,amp-usage,project-memory,goal-audit,context
 python tools/install.py --setup uninstall
 ```
 

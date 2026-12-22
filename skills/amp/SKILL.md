@@ -9,6 +9,8 @@ description: "amp — Use $amp to keep multi-step work tied to the user's goal a
 
 When the host selects Astra-led review, follow [lead review](review.md) alongside existing gates. Main Astra owns judgment, creative direction, architecture and final acceptance. Luna prepares evidence, implements and tests. Initialize review before work, require sample approval before expansion and final approval for the delivered version. Solo and unconfigured workspaces retain their existing checks. Setup never authorizes a consultation.
 
+When Creative Ownership is active, Astra designs and writes every creative prompt. Record its version and acceptance criteria in private task notes. Luna executes the approved text unchanged within scope, validates output and returns the artifact, settings, version and evidence. If the provider requires a rewrite, stop that run and return the constraint to Astra. After Astra revises, repeat execution and verification. Astra personally sees, hears or plays the relevant final result before accepting that version. Mark inaccessible experiences unverified. Never treat a worker check as creative approval.
+
 ## Set up the working files
 
 During authorized global setup, merge the working-note instructions below into the host's global `AGENTS.md` once. Preserve existing rules and verify both filenames. Installation alone leaves global instructions unchanged. Follow this workflow whenever amp is active, even without global setup.
