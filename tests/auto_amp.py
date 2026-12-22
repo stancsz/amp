@@ -214,6 +214,33 @@ class Automatic(unittest.TestCase):
         self.assertIsNone(hook.classify(result, False))
         self.assertNotEqual(hook.classify("Joint transforms do not match. The mesh is still fragmented.", True), "surface")
 
+    def test_effect_without_visible_recovery(self):
+        self.bind()
+        failed = ("The trial changed exactly 23 vertices. Their post-skin displacement confirms it. "
+                  "The matched capture shows no meaningful grip improvement. The fingers remain detached.")
+        self.append(type="message", role="assistant", phase="final_answer", content=[dict(text=failed)])
+        self.say("Continue fixing the Range hands.", "user")
+        self.say("I will inspect the candidate.")
+        self.assertIn("Test the control", self.call() or "")
+        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["ineffective"]])
+        self.assertEqual(hook.tier_for("ineffective", True), "strong")
+        self.assertIsNone(self.call(2))
+        self.assertIsNone(hook.classify("A change moved vertices and the grip improved.", True))
+        self.assertNotEqual(hook.classify("No meaningful grip improvement. No vertices changed.", True), "ineffective")
+        self.assertNotEqual(hook.classify(failed, False), "ineffective")
+
+    def test_generic_update_does_not_repeat_resumed_decision(self):
+        self.bind()
+        self.append(type="message", role="assistant", phase="final_answer",
+                    content=[dict(text="The trial changed 23 vertices. The matched capture shows no meaningful grip improvement.")])
+        self.say("Continue fixing the Range hands.", "user")
+        self.say("The wrist and palm still fail. I will check finger spacing.")
+        self.assertIn("Test the control", self.call() or "")
+        self.say("I am checking repeatability of the baseline.")
+        self.assertIsNone(self.call(2))
+        self.assertEqual(len(self.sent), 1)
+        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["ineffective"]])
+
     def test_resume_unrelated(self):
         self.range_resume("Summarize yesterday's work.")
         self.assertIsNone(self.call())

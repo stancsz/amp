@@ -18,6 +18,7 @@ HOME = Path(os.environ.get("CODEX_HOME", Path.home()/".codex")).resolve()
 BLOCK = re.compile(r"\b(?:pause|stop now|stop working|do not continue|no (?:external |model )?calls|local only|offline only|(?:disable|skip|no|never|don't|do not|without|avoid)\b.{0,45}\b(?:amp|astra|model calls|external|consultations?))\b", re.I)
 TASK = re.compile(r"""workspace\.py['"\\ ]*\s+['"]?([a-z0-9][a-z0-9_-]{0,79})\b""")
 FACTS = {
+    "ineffective": "A hand trial changed vertices but a matched capture showed no meaningful grip improvement. The next decision is whether a broader local edit is justified or the diagnosis needs to change.",
     "surface": "Mapped joint transforms agree but the rendered hand is still distorted. This alone cannot locate the fault. Challenge the assumption that changing skin weights is justified.",
     "rotation": "Resetting mapped hand rotations to rest worsened residuals and left the render fragmented. Separate parent-space conversion, pose evaluation and skin deformation using a matched control. Do not assume which stage is wrong.",
     "aligned": "A reversible snap aligned sampled hand bone positions, yet the rendered hand stayed stretched. Rotation, parent space and skin deformation are unverified. Which measurement separates them?",
@@ -31,10 +32,16 @@ FACTS = {
 }
 
 
+RESUMABLE_HAND_FAILURES = frozenset({"aligned", "deformation", "rotation", "surface", "ineffective"})
+
+
 def classify(text, warlink=False):
     s = re.sub(r"\b(?:removed|eliminated|corrected) (?:the )?stretched silhouette\b", "", text.lower())
     if re.search(r"\b(?:resolved|fixed now|no longer|regression test|example|would trigger)\b", s):
         return None
+    if (warlink and re.search(r"\b(?:changed|moved|displaced) (?:exactly |only )?[1-9][\d,]* vertices\b", s)
+            and re.search(r"\bmatched (?:capture|view|render|comparison)\b.{0,70}\bno (?:meaningful |visible |clear )?(?:grip|hand) improvement\b", s)):
+        return "ineffective"
     if (warlink and re.search(r"\b(?:matching (?:mapped )?joint transforms alone|(?:joint|bone) transforms (?:match|agree)\b)", s)
             and re.search(r"\b(?:render|mesh|hand|surface)\b.{0,55}\bstill\b.{0,55}\b(?:detached|stretched|fragmented|distorted)\b", s)):
         return "surface"
@@ -184,7 +191,7 @@ def observe(path, updates=None, resumed=None, correction=None):
                         correction.clear()
                         passed = bool(task and re.search(r"\b(?:fixtures|tests|checks) pass(?:ed)?\b", body, re.I))
                     unresolved = classify(body, True) if task and not WAITING.search(body) else None
-                    if unresolved not in {"aligned", "deformation", "rotation", "surface"}:
+                    if unresolved not in RESUMABLE_HAND_FAILURES:
                         unresolved = None
                     promised = hashlib.sha256(line).hexdigest() if PROMISE.search(body) else ""
                 if p.get("role") == "assistant" and p.get("phase") == "commentary":
@@ -229,7 +236,7 @@ def next_slot(folder, limit):
 
 
 def tier_for(reason, warlink):
-    return "strong" if warlink and reason in {"grip", "deformation", "shared", "aligned", "rotation", "surface"} else "routine"
+    return "strong" if warlink and reason in (RESUMABLE_HAND_FAILURES | {"grip", "shared"}) else "routine"
 
 
 def installed_ask(packet, marker, attachments, journal, *, tier="routine", trial=None, event=None):
@@ -292,8 +299,11 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
     if blocked or (home/"project-notes"/"NO_AUTO_AMP").exists():
         return
     reason = classify(message, warlink)
-    if warlink and resumed and resumed[0] in {"aligned", "deformation", "rotation", "surface"} and message:
-        reason = reason or resumed[0]
+    if warlink and resumed and resumed[0] in RESUMABLE_HAND_FAILURES and message:
+        # A broad symptom recap and the specific failure it resumes are one
+        # decision. Keep new, stage-specific evidence eligible for review.
+        if reason in (None, "shared", "weak", "grip"):
+            reason = resumed[0]
     if trial and message and not warlink:
         reason = reason or focus_signal(updates)
     trace(trial, event, "classified", reason=reason, failed=failure(event))
@@ -383,6 +393,10 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
         packet = dict(schema_version=1, operation="ask", payload={}, evidence=[FACTS[reason]],
                       goal="What smallest reversible test separates a shared cause from a local failure before another change? Challenge the approach. Give a control, predictions and an inconclusive result.",
                       constraints=["Use only these observations. Unknown details stay unknown. No patch. Keep unrelated inputs fixed."])
+        if reason == "ineffective":
+            packet["goal"] = ("Challenge expanding the edit. Which one reversible test would tell whether "
+                              "the changed geometry contributes to the visible defect? Give a control, "
+                              "predictions and a stop condition in 120 words.")
         if reason == "surface":
             packet["goal"] = ("Choose one differential test beyond comparing isolated vertex positions. "
                               "Give a measurable prediction, matched control, and falsifier in 120 words. "
