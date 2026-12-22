@@ -295,7 +295,7 @@ Imagine the user replies, “Keep going. You know what I really wanted.” If yo
 
 Reconcile every outcome against its target, version and requested property. Reopen affected claims after changes. Check the final artifact independently of any review judgment. Resume actionable work on CONTINUE. Stop on verified completion, a user stop or an evidenced blocker with no authorized path left. Distinguish an accepted handoff from completed delivery.
 
-For code, check edit scope, syntax, the focused regression and affected existing tests on the final version. If every candidate fails a required check, hold release and continue authorized repairs. A reviewer’s preference cannot waive a failure.
+For code, check edit scope, syntax, the focused regression and affected existing tests on the final version. A passing smoke test supports only the behavior it exercises. Before claiming the full contract, challenge an important untested edge with an independent counterexample and a healthy control, or label that requirement unverified. If every candidate fails a required check, hold release and continue authorized repairs. A reviewer’s preference cannot waive a failure.
 
 ## Request shape (v1)
 
