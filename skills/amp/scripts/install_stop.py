@@ -1,4 +1,4 @@
-"""Register the sibling Range stop handler with Codex's global Stop hook."""
+"""Register the sibling scoped Stop handler with Codex's global Stop hook."""
 import json
 import os
 from pathlib import Path
@@ -21,7 +21,7 @@ def install(home: Path) -> Path:
     """Append an explicit, idempotent Stop handler without changing other hooks."""
     script = Path(__file__).resolve().with_name("range_stop.py")
     if not script.is_file():
-        raise ValueError("Missing sibling Range stop handler")
+        raise ValueError("Missing sibling scoped Stop handler")
     spec = {"type": "command", "command": _command(script), "timeout": 10}
     path = Path(home) / "hooks.json"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -53,7 +53,7 @@ def install(home: Path) -> Path:
                     if event == "Stop" and handler == spec:
                         found_exact_stop = True
                     else:
-                        raise ValueError("Review the existing Range stop handler before changing it")
+                        raise ValueError("Review the existing scoped Stop handler before changing it")
     if found_exact_stop:
         return path
 

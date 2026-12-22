@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory(prefix="amp-stop-install-") as temp:
     try:
         installer.install(home)
     except ValueError as error:
-        assert "Review the existing Range stop handler" in str(error)
+        assert "Review the existing scoped Stop handler" in str(error)
     else:
         raise AssertionError("conflicting registration was not rejected")
 

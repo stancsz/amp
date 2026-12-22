@@ -1,4 +1,4 @@
-"""One explicitly scoped, read-only follow-up for an unfinished Range test."""
+"""One explicitly scoped, read-only follow-up for an unfinished task."""
 import hashlib
 import json
 import os
@@ -53,6 +53,38 @@ def unchanged_request(path, turn, digest):
     return active and found
 
 
+def authorized_cwds(scope):
+    """Return explicit v2 cwd authority; legacy or ambiguous scopes fail closed."""
+    if scope.get("scope_version") != 2:
+        return None
+    root_value = scope.get("root")
+    values = scope.get("allowed_cwds")
+    if (not isinstance(root_value, str) or not root_value
+            or not isinstance(values, list) or not values
+            or any(not isinstance(value, str) or not value for value in values)):
+        return None
+    root_path = Path(root_value)
+    if not root_path.is_absolute():
+        return None
+    root = root_path.resolve(strict=True)
+    if not root.is_dir():
+        return None
+    paths = []
+    for value in values:
+        path = Path(value)
+        if not path.is_absolute():
+            return None
+        resolved = path.resolve(strict=True)
+        if not resolved.is_dir() or (resolved != root and not resolved.is_relative_to(root)):
+            return None
+        if resolved in paths:
+            return None
+        paths.append(resolved)
+    if root not in paths:
+        return None
+    return root, tuple(paths)
+
+
 def decide(event, home, clock=time.time):
     if (event.get("hook_event_name") != "Stop" or event.get("agent_id")
             or event.get("stop_hook_active") is not False):
@@ -67,9 +99,12 @@ def decide(event, home, clock=time.time):
     if (scope.get("read_only") is not True or sid != scope["session_id"]
             or turn != scope["turn_id"] or not 0 < scope["until"] - clock() <= 3600):
         return {}
-    root = Path(scope["root"]).resolve(strict=True)
+    authority = authorized_cwds(scope)
+    if authority is None:
+        return {}
+    root, allowed_cwds = authority
     cwd = Path(event["cwd"]).resolve(strict=True)
-    if (root.name.casefold() != "warlink" or cwd not in (root, root/"WarlinkRange")
+    if (cwd not in allowed_cwds
             or any((p/".codex"/"NO_AUTO_AMP").exists() for p in (root, cwd))
             or (home/"project-notes"/"NO_AUTO_AMP").exists()):
         return {}
