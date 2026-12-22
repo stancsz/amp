@@ -173,7 +173,7 @@ PREFINISH_REMINDER = (
 )
 
 
-def observe(path, updates=None, resumed=None, correction=None, prefinish=None):
+def observe(path, updates=None, resumed=None, correction=None, prefinish=None, completion=None):
     passed = False
     unresolved = False
     prefinish_failure = None
@@ -182,11 +182,51 @@ def observe(path, updates=None, resumed=None, correction=None, prefinish=None):
     blocked = False
     test_hold = False
     inherited = False
+    completion_matches = []
+    completion_needles = (tuple(completion.get(k).encode() for k in ("session_id", "turn_id", "tool_use_id"))
+                          if completion is not None and all(isinstance(completion.get(k), str) and completion[k]
+                                                            for k in ("session_id", "turn_id", "tool_use_id"))
+                          else ())
     with path.open("rb", buffering=1024 * 1024) as stream:
         for line in stream:
-            if b'"response_item"' not in line[:160] or len(line) > 2000000:
+            is_response_item = b'"response_item"' in line[:160]
+            is_completion = bool(completion_needles) and b'"item_completed"' in line[:256] \
+                and all(needle in line for needle in completion_needles)
+            if not is_response_item and not is_completion:
                 continue
-            p = json.loads(line)["payload"]
+            if len(line) > 2000000:
+                if (is_completion and all(isinstance(completion.get(k), str) and completion[k].encode() in line
+                                          for k in ("session_id", "turn_id", "tool_use_id"))):
+                    completion_matches.append(None)
+                continue
+            try:
+                record = json.loads(line)
+            except (ValueError, TypeError):
+                if (is_completion and all(isinstance(completion.get(k), str) and completion[k].encode() in line
+                                          for k in ("session_id", "turn_id", "tool_use_id"))):
+                    completion_matches.append(None)
+                continue
+            if is_completion:
+                envelope = record.get("payload") if isinstance(record, dict) else None
+                item = envelope.get("item") if isinstance(envelope, dict) else None
+                if (record.get("type") in ("event_msg", "response_item")
+                        and isinstance(envelope, dict) and envelope.get("type") == "item_completed"
+                        and envelope.get("thread_id") == completion.get("session_id")
+                        and envelope.get("turn_id") == completion.get("turn_id")
+                        and isinstance(item, dict) and item.get("type") == "CommandExecution"
+                        and item.get("id") == completion.get("tool_use_id")):
+                    code, status = item.get("exit_code"), item.get("status")
+                    if not isinstance(code, int) or isinstance(code, bool):
+                        completion_matches.append(None)
+                    elif (status, code) == ("completed", 0):
+                        completion_matches.append(False)
+                    elif status == "failed" and code != 0:
+                        completion_matches.append(True)
+                    else:
+                        completion_matches.append(None)
+            if not is_response_item:
+                continue
+            p = record["payload"]
             # The app delivers cross-thread prompts as a structured tool result.
             if (p.get("type") == "function_call_output" and p.get("namespace") == "codex_app"
                     and p.get("name") == "send_message_to_thread"):
@@ -262,15 +302,31 @@ def observe(path, updates=None, resumed=None, correction=None, prefinish=None):
                     message = body
                     if updates is not None:
                         updates.append(body)
+    if completion is not None:
+        completion["kind"] = completion_matches[0] if len(completion_matches) == 1 else None
     return task, message, blocked or test_hold, inherited
 
 
-def failure(event):
+def failure(event, transcript_completion=None):
     output = event.get("tool_response")
     if isinstance(output, dict):
-        return (output.get("isError") is True or output.get("exit_code") not in (None, 0)
-                or output.get("exitCode") not in (None, 0))
-    return bool(re.search(r"(?:Process exited with code |Exit code: |exit_code[\"']?:\s*)-?[1-9]\d*\b", str(output)[:1500]))
+        signals = []
+        if "isError" in output:
+            if not isinstance(output["isError"], bool):
+                return None
+            signals.append(output["isError"])
+        for key in ("exit_code", "exitCode"):
+            if key in output and output[key] is not None:
+                code = output[key]
+                if not isinstance(code, int) or isinstance(code, bool):
+                    return None
+                signals.append(code != 0)
+        if signals:
+            verdict = signals[0] if all(value == signals[0] for value in signals) else None
+            if verdict is not None and transcript_completion is not None and verdict != transcript_completion:
+                return None
+            return verdict
+    return transcript_completion
 
 
 def next_slot(folder, limit):
@@ -608,7 +664,9 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
     updates, resumed = [], []
     correction = [] if trial else None
     prefinish = []
-    task, message, blocked, inherited = observe(path, updates, resumed, correction, prefinish)
+    completion = dict(session_id=session, turn_id=event.get("turn_id"), tool_use_id=event.get("tool_use_id"))
+    task, message, blocked, inherited = observe(path, updates, resumed, correction, prefinish, completion)
+    outcome = failure(event, completion["kind"])
     trace(trial, event, "observed", blocked=blocked, bound=bool(task))
     if blocked or (home/"project-notes"/"NO_AUTO_AMP").exists():
         return
@@ -620,7 +678,7 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
             reason = resumed[0]
     if trial and message and not warlink:
         reason = reason or focus_signal(updates)
-    trace(trial, event, "classified", reason=reason, failed=failure(event))
+    trace(trial, event, "classified", reason=reason, failed=outcome)
     # Never switch ledgers mid-thread. A fresh session with no kickoff gets one
     # only on the first relevant signal. Later successes must also reach it.
     fallback = "auto-" + hashlib.sha256(session.encode()).hexdigest()[:24]
@@ -629,13 +687,13 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
         return "Reconcile the earlier automatic Amp ledger " + fallback + " before another consultation." if reason else None
     if not task and not inherited:
         task = fallback
-        if not prior.exists() and (reason or failure(event)):
+        if not prior.exists() and (reason or outcome is True):
             workspace.scaffold(root, task, home/"project-notes")
     candidates = [workspace.paths(project, task, home/"project-notes")[1]
                   for project in {cwd, root} if task]
     found = [p for p in candidates if p.is_file()]
     if len(found) != 1:
-        if reason or failure(event):
+        if reason or outcome is True:
             return "Amp detected a possible stall. Reconcile the active task with workspace.py before the next edit. No dispatch."
         return
     scratch = found[0]
@@ -660,7 +718,7 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
             return
         signature = hashlib.sha256((tool + cmd).encode()).hexdigest()
         t = now()
-        if failure(event):
+        if outcome is True:
             if t - state.get("seen", t) > 900:
                 state.pop("start", None)
                 state.pop("failed", None)
@@ -669,9 +727,13 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
             if t - state.setdefault("start", t) >= 900:
                 reason = reason or "stall"
             state.update(failed=signature, seen=t)
-        elif signature == state.get("failed") or re.search(r"\b(?:fixed|resolved|now passes)\b", message, re.I):
-            for field in ("start", "failed", "seen"):
-                state.pop(field, None)
+        elif outcome is False:
+            # Any verified command success breaks the sustained-stall window.
+            # Keep a different failed command's short exact-retry evidence.
+            state.pop("start", None)
+            if signature == state.get("failed"):
+                state.pop("failed", None)
+                state.pop("seen", None)
         statefile.write_text(json.dumps(state))
         trace(trial, event, "checked", reason=reason, duplicate=reason in state.get("handled", []))
         prefinish_key = prefinish_trial_scope(event, home, task, now())

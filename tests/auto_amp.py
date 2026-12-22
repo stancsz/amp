@@ -1,5 +1,6 @@
 """Warlink replay with intercepted provider and isolated task storage."""
 import json
+import hashlib
 from pathlib import Path
 import sys
 import tempfile
@@ -35,6 +36,9 @@ class Automatic(unittest.TestCase):
 
     def call(self, i=1, t=0):
         return hook.handle(dict(self.event, tool_use_id=str(i)), self.root, self.home, self.ask, lambda:t)
+
+    def exact_call(self, t=0):
+        return hook.handle(dict(self.event), self.root, self.home, self.ask, lambda:t)
 
     def test_observer_uses_bounded_python_file_buffer(self):
         original = Path.open
@@ -111,6 +115,15 @@ class Automatic(unittest.TestCase):
         event["transcript_path"] = str(path)
         event["tool_response"] = ""
         return path
+
+    def write_parent_completion(self, event, code, status, *, thread_id=None, turn_id=None, tool_id=None):
+        record = dict(type="event_msg", payload=dict(type="item_completed",
+                       thread_id=thread_id or event["session_id"], turn_id=turn_id or event["turn_id"],
+                       item=dict(type="CommandExecution", id=tool_id or event["tool_use_id"],
+                                 status=status, exit_code=code,
+                                 command="private-command", aggregated_output="private-output")))
+        with self.path.open("a", encoding="utf8") as stream:
+            stream.write(json.dumps(record)+"\n")
 
     def test_child_scope_success_is_silent_and_local(self):
         event = self.child_scope()
@@ -717,11 +730,100 @@ class Automatic(unittest.TestCase):
         self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["deformation"]])
 
     def test_without_kickoff(self):
-        self.event["tool_response"] = "Process exited with code 1"
+        self.event.update(turn_id="turn-1", tool_response="opaque response")
+        self.event["tool_use_id"] = "failure-1"
+        self.write_parent_completion(self.event, 1, "failed")
+        self.assertIsNone(self.exact_call())
+        fallback = "auto-" + hashlib.sha256(self.event["session_id"].encode()).hexdigest()[:24]
+        state_path = hook.workspace.paths(self.root, fallback, self.home/"project-notes")[1].parent/"auto-amp.json"
+        self.assertEqual(json.loads(state_path.read_text())["failed"], hashlib.sha256(
+            ("Bash"+json.dumps(self.event["tool_input"], sort_keys=True)).encode()).hexdigest())
+        self.assertIsNone(self.exact_call())
+        self.assertFalse(self.sent)
+
+    def test_parent_plain_response_requires_exact_completion_identity(self):
+        self.event.update(turn_id="turn-1", tool_use_id="failure-1", tool_response="opaque")
+        self.write_parent_completion(self.event, 1, "failed", turn_id="wrong-turn")
         self.assertIsNone(self.call())
+        self.assertFalse(any(self.home.rglob("auto-*.json")))
+
+        self.write_parent_completion(self.event, 1, "failed")
+        self.write_parent_completion(self.event, 1, "failed")
+        self.assertIsNone(self.exact_call())  # duplicate exact completions are ambiguous
+        self.assertFalse(any(self.home.rglob("auto-*.json")))
+
+    def test_parent_plain_response_exact_success_clears_only_known_failure(self):
+        self.bind()
+        self.event.update(turn_id="turn-1", tool_input={"command":"same"}, tool_response="opaque")
+        self.event["tool_use_id"] = "failure-1"
+        self.write_parent_completion(self.event, 1, "failed")
+        self.assertIsNone(self.exact_call())
+        state_path = hook.workspace.paths(self.root, "reload", self.home/"project-notes")[1].parent/"auto-amp.json"
+        self.assertEqual(json.loads(state_path.read_text())["failed"], hashlib.sha256(
+            ("Bash"+json.dumps({"command":"same"}, sort_keys=True)).encode()).hexdigest())
+
+        self.event["tool_use_id"] = "success-1"
+        self.write_parent_completion(self.event, 0, "completed")
+        self.assertIsNone(self.exact_call(2))
+        self.assertNotIn("failed", json.loads(state_path.read_text()))
+        self.assertFalse(self.sent)
+
+    def test_parent_response_text_is_not_failure_metadata(self):
+        self.event.update(turn_id="turn-1", tool_use_id="text-only", tool_response="Process exited with code 1")
         self.assertIsNone(self.call())
-        self.assertIn("Amp consulted", self.call(2))
-        self.assertIsNone(self.call(3))
+        self.assertFalse(any(self.home.rglob("auto-*.json")))
+
+    def test_parent_unknown_or_mismatched_status_does_not_clear_failure(self):
+        self.bind()
+        self.event.update(tool_input={"command":"same"}, tool_response={"exit_code":1})
+        self.assertIsNone(self.call("failure-1"))
+        state_path = hook.workspace.paths(self.root, "reload", self.home/"project-notes")[1].parent/"auto-amp.json"
+        before = json.loads(state_path.read_text())
+        self.event["tool_response"] = {"isError":True, "exit_code":0}
+        self.assertIsNone(self.call("mismatch"))
+        self.assertEqual(json.loads(state_path.read_text())["failed"], before["failed"])
+
+        self.event["tool_response"] = "untrusted text says Process exited with code 0"
+        self.event.update(turn_id="turn-1", tool_use_id="stale")
+        self.write_parent_completion(self.event, 0, "completed", tool_id="different-tool")
+        self.assertIsNone(self.exact_call())
+        self.assertEqual(json.loads(state_path.read_text())["failed"], before["failed"])
+
+        self.event.update(turn_id="turn-1", tool_use_id="status-mismatch",
+                          tool_response={"exit_code":1})
+        self.write_parent_completion(self.event, 0, "completed")
+        self.assertIsNone(self.exact_call())
+        self.assertEqual(json.loads(state_path.read_text())["failed"], before["failed"])
+
+    def test_parent_unrelated_success_does_not_reset_failed_command(self):
+        self.bind()
+        state_path = hook.workspace.paths(self.root, "reload", self.home/"project-notes")[1].parent/"auto-amp.json"
+        self.event.update(tool_input={"command":"failure-A"}, tool_response={"exit_code":1})
+        self.call("failure-A")
+        failed_state = json.loads(state_path.read_text())
+        self.event.update(tool_input={"command":"unrelated-success"}, tool_response={"exit_code":0})
+        self.call("success-B")
+        success_state = json.loads(state_path.read_text())
+        self.assertEqual(success_state["failed"], failed_state["failed"])
+        self.assertNotIn("start", success_state)
+        self.event.update(tool_input={"command":"failure-A"}, tool_response={"exit_code":1})
+        self.call("failure-A-again")
+        self.assertEqual(json.loads(state_path.read_text())["failed"], failed_state["failed"])
+
+    def test_parent_success_breaks_stall_window_across_different_failures(self):
+        self.bind()
+        state_path = hook.workspace.paths(self.root, "reload", self.home/"project-notes")[1].parent/"auto-amp.json"
+        self.event.update(tool_input={"command":"failure-A"}, tool_response={"exit_code":1})
+        self.call("failure-A", 0)
+        self.event.update(tool_input={"command":"progress"}, tool_response={"exit_code":0})
+        self.call("success", 800)
+        self.event.update(tool_input={"command":"failure-B"}, tool_response={"exit_code":1})
+        self.call("failure-B", 1500)
+        self.event.update(tool_input={"command":"failure-C"}, tool_response={"exit_code":1})
+        self.call("failure-C", 2200)
+        state = json.loads(state_path.read_text())
+        self.assertEqual(state["start"], 1500)
+        self.assertFalse(self.sent)
 
     def test_success_resets(self):
         self.event["tool_response"] = dict(exit_code=1)
