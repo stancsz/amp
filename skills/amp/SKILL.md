@@ -59,6 +59,8 @@ Return to — Reopen the saved PDF and compare every row with the source. CSV al
 
 **Zoom out** as soon as a local check passes, a prediction fails, a new side issue appears, or work resumes. Do this even before the timed checkpoint. Reread the three lines against the latest request. What can the user do now? Run the parent check if possible. If the gap remains, compare another attempt with the best alternative. Keep the method only if evidence still favors it. Otherwise change the method or park the detour and name the next open outcome.
 
+After two equivalent successful attempts leave the target unchanged and add no new evidence, stop repeating that method. First distinguish a result that rules out a hypothesis, a healthy control that validates the check, and work still pending. If neither the target nor evidence improved, choose a discriminating test, predict its result and name a healthy control. Consult only when a consequential choice remains unresolved after local checks.
+
 For example, wrapping may fix the preview while the printed file still clips. Keep the PDF open on the list, inspect the print layout next and leave preview styling alone. If the fix changes shared export code, recheck the CSV too.
 
 ## Keep the mission visible
