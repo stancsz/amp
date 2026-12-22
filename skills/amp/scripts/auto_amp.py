@@ -18,6 +18,7 @@ HOME = Path(os.environ.get("CODEX_HOME", Path.home()/".codex")).resolve()
 BLOCK = re.compile(r"\b(?:pause|stop now|stop working|do not continue|no (?:external |model )?calls|local only|offline only|(?:disable|skip|no|never|don't|do not|without|avoid)\b.{0,45}\b(?:amp|astra|model calls|external|consultations?))\b", re.I)
 TASK = re.compile(r"""workspace\.py['"\\ ]*\s+['"]?([a-z0-9][a-z0-9_-]{0,79})\b""")
 FACTS = {
+    "focus": "Window activation has failed repeatedly. A desktop automation tool must confirm the intended foreground window before input. Focus policy, desktop activity and stale identity are competing causes. Give a safe read-only discriminator; no input or policy bypass.",
     "grip": "A finger relaxation adjustment made no clear difference to the hand silhouette in matched reload views. Contact and finger separation both matter.",
     "deformation": "A replacement arm mesh shows deformation issues. Check whether the distortion follows driven transforms or the mesh. Bind pose and helper transforms need independent verification.",
     "shared": "Multiple related regions still show defects after a local change. A shared cause and separate local defects are both plausible.",
@@ -31,6 +32,8 @@ def classify(text, warlink=False):
     s = text.lower()
     if re.search(r"\b(?:resolved|fixed now|no longer|regression test|example|would trigger)\b", s):
         return None
+    if warlink and re.search(r"(?:still|both captures|persists|remains).{0,55}(?:stretching|stretched arm|distortion|broken strips)|stretching (?:persists|remains)", s):
+        return "deformation"
     if warlink and re.search(r"distorted|stretched|spikes|broken strips|still stretches", s) and re.search(r"bind.pose|driven|mesh|wrist|hand", s):
         return "deformation" if re.search(r"clean.{0,65}driven|bind.pose.{0,30}clean|centers line up|still stretches", s) else "shared"
     if re.search(r"no (?:clear |meaningful |visible |measurable )*(?:improvement|difference)|do(?:es)? not show a clear improvement|indistinguishable from|barely (?:changed|improved)", s):
@@ -42,7 +45,75 @@ def classify(text, warlink=False):
     return None
 
 
-def observe(path):
+
+def focus_signal(messages):
+    count = 0
+    for msg in messages[-8:]:
+        s = msg.lower()
+        if re.search(r"focus (?:verified|restored)|(?:successfully |now )focused|has focus|foreground verified", s):
+            count = 0
+        elif re.search(r"\b(?:focus|activate|foreground|activation)\b", s) and re.search(r"failed|blocked|deni(?:ed|es|al)|couldn.t|cannot|still unable|refused|didn.t (?:activate|focus)", s):
+            count += 1
+        else:
+            continue
+    if messages and re.search(r"idle gate|desktop (?:is |was )?(?:still )?(?:active|busy)|wait for idle|waiting for (?:user|you)", messages[-1], re.I):
+        return None
+    return "focus" if count >= 2 else None
+
+
+def trace(folder, event, outcome, **fields):
+    # An opt-in trial stores event identifiers and executable fingerprints only.
+    if folder is None:
+        return
+    folder.mkdir(parents=True, exist_ok=True)
+    record = {k: event.get(k) for k in ("session_id", "turn_id", "tool_use_id")}
+    for name, path in (("script", __file__), ("helper", consult.__file__)):
+        record[name] = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    record.update(at=time.time(), outcome=outcome, **fields)
+    with (folder/"events.jsonl").open("a", encoding="utf8") as f:
+        f.write(json.dumps(record)+"\n")
+
+
+def reserve(folder, session):
+    # Four nonrefundable $1.25 reservations. A failed or interrupted run consumes one.
+    # At $1/M prompt, $4/M generated, 1,048,576 + 6144 tokens cost <= $1.074.
+    for index in range(4):
+        ticket = folder/f"reservation-{index}.json"
+        try:
+            with ticket.open("x", encoding="utf8") as f:
+                json.dump(dict(session=session, at=time.time(), cents=125), f)
+            return ticket
+        except FileExistsError:
+            continue
+    return None
+
+
+def trial_env():
+    return dict(os.environ, AMP_ROUTINE_PROVIDER="openrouter", AMP_ROUTINE_MODEL="minimax/minimax-m4",
+                AMP_ROUTINE_EFFORT="medium", AMP_ROUTINE_BASE_URL="", AMP_BOUNDED_M4="1",
+                AMP_ROUTINE_API_KEY="${OPENROUTER_API_KEY}")
+
+
+def trial_for(event):
+    folder = HOME/"amp-luna-trial"
+    config = folder/"scope.json"
+    if config.is_file():
+        spec = json.loads(config.read_bytes())
+        if (event.get("session_id") in spec["sessions"] and time.time() < spec["until"]
+                and Path(event["cwd"]).resolve() == Path(spec["sessions"][event["session_id"]]).resolve()):
+            return folder
+    return None
+
+
+
+WAITING = re.compile(
+    r"\b(?:once you|if you|when you|after you|please (?:bring|upload|provide|send|confirm|approve)|"
+    r"waiting for|awaiting|need (?:your|you)|missing (?:input|capture)|pending handoff|blocked on)\b", re.I)
+PROMISE = re.compile(r"\bI(?: will|['\u2019]ll) (?:measure|test|verify|check|compare|run|trace|inspect)\b", re.I)
+
+
+def observe(path, updates=None, resumed=None):
+    unresolved = False
     # Stream only records useful for binding the task and reading public updates.
     task = message = ""
     blocked = False
@@ -52,20 +123,50 @@ def observe(path):
             if b'"response_item"' not in line[:160] or len(line) > 2000000:
                 continue
             p = json.loads(line)["payload"]
+            # The app delivers cross-thread prompts as a structured tool result.
+            if (p.get("type") == "function_call_output" and p.get("namespace") == "codex_app"
+                    and p.get("name") == "send_message_to_thread"):
+                output = p.get("output")
+                if isinstance(output, str) and output.startswith("<codex_delegation>"):
+                    match = re.search(r"<input>(.*?)</input>", output, re.S)
+                    if match:
+                        p = dict(type="message", role="user", content=[dict(text=match[1].strip())])
             if p.get("type") in ("function_call", "custom_tool_call"):
                 command = str(p.get("input") or p.get("arguments") or "")
                 inherited |= bool(re.search(r"amp (?:run|task)|consult\.py|workspace\.py", command))
                 m = TASK.search(command)
                 if m and task != m[1]:
                     task, message = m[1], ""
+                    unresolved = False
+                    for signals in (updates, resumed):
+                        if signals is not None:
+                            signals.clear()
             elif p.get("type") == "message":
                 body = "\n".join(i.get("text", "") for i in p.get("content", []))
                 if p.get("role") == "user" and not body.startswith(("# AGENTS.md", "<skill>", "<environment_context>")):
                     message = ""
-                    blocked |= bool(BLOCK.search(body))
+                    if resumed is not None:
+                        resumed.clear()
+                        if unresolved and re.match(r"^(continue|resume)\b", body, re.I) and re.search(
+                                r"\b(hands?|grip|wrist|arm|fingers?)\b", body, re.I):
+                            resumed.append("deformation")
+                        elif unresolved and promised and re.fullmatch(r"(?:continue|resume)[.! ]*", body, re.I):
+                            resumed.append("local-" + promised)
+                    unresolved = False
+                    intent = re.sub(r"\bwithout (?:remembering to invoke Amp|a manual consultation)\b", "automatically", body, flags=re.I)
+                    blocked |= bool(BLOCK.search(intent))
                     inherited |= bool(re.search(r"\b(?:resume|continue previous|handoff|journal)\b", body, re.I))
+                if p.get("role") == "assistant" and p.get("phase") == "final_answer":
+                    if resumed is not None:
+                        resumed.clear()
+                    unresolved = task and classify(body, True) == "deformation" and not WAITING.search(body)
+                    promised = hashlib.sha256(line).hexdigest() if PROMISE.search(body) else ""
                 if p.get("role") == "assistant" and p.get("phase") == "commentary":
+                    if resumed and (WAITING.search(body) or re.search(r"\b(resolved|fixed now|no longer|now passes|recovered)\b", body, re.I)):
+                        resumed.clear()
                     message = body
+                    if updates is not None:
+                        updates.append(body)
     return task, message, blocked, inherited
 
 
@@ -102,12 +203,27 @@ def tier_for(reason, warlink):
     return "strong" if warlink and reason in {"grip", "deformation", "shared"} else "routine"
 
 
-def installed_ask(packet, marker, attachments, journal, *, tier="routine"):
+def installed_ask(packet, marker, attachments, journal, *, tier="routine", trial=None, event=None):
+    paid = trial is not None and tier == "routine"
+    env = trial_env() if paid else None
     binary = Path.home()/".cargo"/"bin"/("amp.exe" if os.name == "nt" else "amp")
 
     def run(args, data=None):
-        return subprocess.run([str(binary), *args], input=data, stdout=subprocess.PIPE,
+        if paid and args[0] == "run":
+            if "--model" not in args or args[args.index("--model")+1] != "minimax/minimax-m4":
+                raise ValueError("unexpected trial model")
+            ticket = reserve(trial, event["session_id"])
+            if not ticket:
+                raise ValueError("shared trial limit reached")
+            trace(trial, event, "reserved", ticket=ticket.name)
+        result = subprocess.run([str(binary), *args], input=data, stdout=subprocess.PIPE, env=env,
                               cwd=marker.parent)
+        if trial and args[:2] == ["config", "resolve"] and not result.returncode:
+            route = json.loads(result.stdout)
+            expected = ("openrouter", "minimax/minimax-m4") if paid else ("codex", "gpt-6.3-astra")
+            if (route.get("provider"), route.get("model")) != expected:
+                raise ValueError("unexpected trial route")
+        return result
 
     options = {"run": run}
     if "tier" in inspect.signature(consult.consult).parameters:
@@ -115,7 +231,7 @@ def installed_ask(packet, marker, attachments, journal, *, tier="routine"):
     return consult.consult(packet, marker, attachments, journal, **options)
 
 
-def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=True, live=True):
+def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=True, live=True, trial=None):
     if event.get("hook_event_name") != "PostToolUse" or event.get("agent_id"):
         return
     cwd = Path(event["cwd"]).resolve()
@@ -128,10 +244,17 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
     if (not session or not path.is_relative_to((home/"sessions").resolve())
             or not path.name.endswith("-" + session + ".jsonl") or not path.is_file()):
         return
-    task, message, blocked, inherited = observe(path)
+    updates, resumed = [], []
+    task, message, blocked, inherited = observe(path, updates, resumed)
+    trace(trial, event, "observed", blocked=blocked, bound=bool(task))
     if blocked or (home/"project-notes"/"NO_AUTO_AMP").exists():
         return
     reason = classify(message, warlink)
+    if warlink and resumed == ["deformation"] and message:
+        reason = reason or resumed[0]
+    if trial and message and not warlink:
+        reason = reason or focus_signal(updates)
+    trace(trial, event, "classified", reason=reason, failed=failure(event))
     # Never switch ledgers mid-thread. A fresh session with no kickoff gets one
     # only on the first relevant signal. Later successes must also reach it.
     fallback = "auto-" + hashlib.sha256(session.encode()).hexdigest()[:24]
@@ -184,6 +307,16 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
             for field in ("start", "failed", "seen"):
                 state.pop(field, None)
         statefile.write_text(json.dumps(state))
+        trace(trial, event, "checked", reason=reason, duplicate=reason in state.get("handled", []))
+        if (warlink and resumed and resumed[0].startswith("local-") and message and not reason
+                and live and not state.get("handled") and state.get("reminded") != resumed[0]):
+            if re.search(r"(?im)^\s*(?:PAUSED|COMPLETE|NO_DISPATCH)\b", scratch.read_text(encoding="utf8")):
+                return
+            state["reminded"] = resumed[0]
+            statefile.write_text(json.dumps(state))
+            trace(trial, event, "local-reminder")
+            return ("Run the promised test within the existing scope if still needed. Check the control "
+                    "and report the result or a concrete blocker. Respect outstanding user approvals.")
         if not reason or reason in state.get("handled", []):
             return
         if not live:
@@ -200,11 +333,16 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
         packet = dict(schema_version=1, operation="ask", payload={}, evidence=[FACTS[reason]],
                       goal="What smallest reversible test separates a shared cause from a local failure before another change? Challenge the approach. Give a control, predictions and an inconclusive result.",
                       constraints=["Use only these observations. Unknown details stay unknown. No patch. Keep unrelated inputs fixed."])
+        if trial and tier_for(reason, warlink) == "routine":
+            if not os.environ.get("OPENROUTER_API_KEY") or (trial/"reservation-3.json").exists():
+                trace(trial, event, "held-key-or-budget")
+                return "Routine trial held due to unavailable credential or budget. Do not retry."
         state["pending"] = reason
         statefile.write_text(json.dumps(state))
-        options = {"tier": tier_for(reason, warlink)} if ask is installed_ask else {}
+        options = {"tier": tier_for(reason, warlink), "trial": trial, "event": event} if ask is installed_ask else {}
         report = ask(json.dumps(packet).encode(), folder/f"consultation.{slot:02}.once", [], None, **options)
         status = report["state"]
+        trace(trial, event, status, reason=reason, model=report.get("model"), receipt=report["receipt_file"])
         if status == "advice-pending-verification":
             state.pop("pending")
             state.setdefault("handled", []).append(reason)
@@ -215,7 +353,7 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
             return f"Amp {status}. No verified advice. Reconcile before another dispatch."
         advisor = report.get("model") or consult.MODEL
         return (f"Amp consulted {advisor} automatically for task {task} in slot {slot:02}. Keep this same ledger. Treat this as a hypothesis. Verify before editing, "
-                "then record the outcome in scratch. Advice follows:\n" + report["advice"])
+                "run the smallest safe check now if authorized. Compare a working control. Report what changed or the precise blocker before finishing. Record the outcome in scratch. Advice follows:\n" + report["advice"])
     finally:
         lock.unlink()
 
@@ -235,8 +373,13 @@ if __name__ == "__main__":
         root = args.legacy or (special if match else cwd)
         live = bool(args.legacy or args.mode == "all" or
                     (args.mode == "selected" and (root in args.project or cwd in args.project)))
-        context = handle(event, root, warlink=bool(match), live=live)
-    except Exception:
+        trial = trial_for(event)
+        trace(trial, event, "entry", agent=bool(event.get("agent_id")), transcript=bool(event.get("transcript_path")))
+        context = handle(event, root, warlink=bool(match), live=live, trial=trial)
+        trace(trial, event, "returned" if context else "quiet")
+    except Exception as error:
+        if "trial" in globals() and trial:
+            trace(trial, event, "error", kind=type(error).__name__)
         context = "Automatic Amp could not verify state. Check task binding and receipts before retrying."
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse",
                                              "additionalContext": context}} if context else {}))

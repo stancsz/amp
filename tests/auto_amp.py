@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"skills/amp/scripts"))
 import auto_amp as hook
@@ -45,6 +46,93 @@ class Automatic(unittest.TestCase):
     def bind(self):
         self.append(type="custom_tool_call", input="python 'scripts/workspace.py' reload")
         return hook.workspace.scaffold(self.root,"reload",self.home/"project-notes")[1]
+
+    def range_resume(self, prompt="Continue fixing the hands."):
+        self.bind()
+        self.append(type="message", role="assistant", phase="final_answer",
+                    content=[dict(text="The fixed frame still shows a badly stretched arm and no usable magazine grip. I will measure the palm next.")])
+        self.say(prompt, "user")
+        self.say("I will measure the palm and finger vertices.")
+
+    def test_resume_unresolved_deformation(self):
+        self.range_resume()
+        self.assertIn("Test the control", self.call() or "")
+        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["deformation"]])
+        self.assertIsNone(self.call(2))
+
+    def test_delegated_resume(self):
+        self.bind()
+        self.append(type="message", role="assistant", phase="final_answer",
+                    content=[dict(text="The frame still shows a badly stretched arm.")])
+        self.append(type="function_call_output", namespace="codex_app", name="send_message_to_thread",
+                    output="<codex_delegation>\n<input>Continue fixing the Range hands.</input>\n</codex_delegation>")
+        self.say("I will measure vertex positions.")
+        self.assertIn("Test the control", self.call() or "")
+
+    def test_delegated_opt_out(self):
+        self.bind()
+        self.append(type="function_call_output", namespace="codex_app", name="send_message_to_thread",
+                    output="<codex_delegation><input>Continue fixing hands. No external calls.</input></codex_delegation>")
+        self.say("The frame still shows a badly stretched arm.")
+        self.assertIsNone(self.call())
+
+    def test_automatic_invocation_is_not_opt_out(self):
+        self.bind()
+        self.say("Can this run without remembering to invoke Amp, without a manual consultation masquerading as an automatic trigger?", "user")
+        self.say("The frame still shows a badly stretched arm.")
+        self.assertIn("Test the control", self.call() or "")
+
+    def test_short_resume_local_only(self):
+        self.range_resume("Continue.")
+        self.assertIn("promised test", self.call() or "")
+        self.assertIsNone(self.call(2))
+        self.assertFalse(self.sent)
+
+    def test_missing_capture_wait(self):
+        self.bind()
+        self.append(type="message", role="assistant", phase="final_answer",
+                    content=[dict(text="The frame still shows a badly stretched arm. I will measure once you provide the missing capture.")])
+        self.say("Continue fixing hands.", "user")
+        self.say("I will inspect the inputs.")
+        self.assertIsNone(self.call())
+
+    def test_wait_for_user_upload(self):
+        self.bind()
+        self.append(type="message", role="assistant", phase="final_answer",
+                    content=[dict(text="The frame still shows a badly stretched arm. Please upload a reference. I will measure after you upload it.")])
+        self.say("Continue.", "user")
+        self.say("I will inspect available inputs.")
+        self.assertIsNone(self.call())
+
+    def test_wrong_strong_provider_held(self):
+        marker = self.bind().with_name("consultation.01.once")
+        for _ in range(4):
+            hook.reserve(self.home, "pilot")
+        with patch.object(hook.subprocess, "run") as run:
+            run.return_value.returncode = 0
+            run.return_value.stdout = json.dumps(dict(provider="openrouter", model="minimax/minimax-m4", effort="medium"))
+            with self.assertRaisesRegex(ValueError, "unexpected trial route"):
+                hook.installed_ask(b'{"operation":"ask"}', marker, [], None, tier="strong", trial=self.home, event=self.event)
+            self.assertEqual(run.call_count, 1)
+            self.assertFalse(marker.exists())
+
+    def test_resume_unrelated(self):
+        self.range_resume("Summarize yesterday's work.")
+        self.assertIsNone(self.call())
+
+    def test_resume_recovered(self):
+        self.range_resume()
+        self.say("The problem is resolved.")
+        self.assertIsNone(self.call())
+
+    def test_focus_task_boundary(self):
+        self.bind()
+        self.say("Activation failed.")
+        self.append(type="custom_tool_call", input="python scripts/workspace.py other")
+        self.say("Activation failed.")
+        updates = []
+        hook.observe(self.path, updates)
+        self.assertIsNone(hook.focus_signal(updates))
 
     def test_routing(self):
         self.assertEqual(hook.tier_for("repeat", True), "routine")
@@ -164,6 +252,30 @@ class Automatic(unittest.TestCase):
         self.assertIsNone(self.call())
         self.assertFalse(self.sent)
 
+
+
+    def test_real_range_wording(self):
+        self.assertEqual(hook.classify("Both captures still show severe stretching after changing the submission path.", True), "deformation")
+        self.assertIsNone(hook.classify("The vertex now moves correctly. The previous stretching is gone.", True))
+
+    def test_repeated_focus_vs_idle(self):
+        self.assertIsNone(hook.focus_signal(["Windows denied focus."]))
+        self.assertIsNone(hook.focus_signal(["Windows denied focus.", "The idle check reports the desktop is busy."]))
+        self.assertEqual(hook.focus_signal(["Windows denied focus.", "A different attempt to activate the window also failed."]), "focus")
+        self.assertIsNone(hook.focus_signal(["Windows denied focus.", "Focus verified.", "Windows denied focus again."]))
+
+    def test_budget(self):
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(8) as pool:
+            tickets = list(pool.map(lambda i: hook.reserve(self.home, str(i)), range(30)))
+        self.assertEqual(sum(bool(t) for t in tickets), 4)
+        self.assertIsNone(hook.reserve(self.home, "retry"))
+
+    def test_trace_without_payload(self):
+        hook.trace(self.home, self.event, "test")
+        content = (self.home/"events.jsonl").read_text()
+        self.assertNotIn("private-canary", content)
+        self.assertEqual(len(json.loads(content)["script"]), 64)
 
 if __name__ == "__main__":
     unittest.main()
