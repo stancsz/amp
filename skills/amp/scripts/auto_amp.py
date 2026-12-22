@@ -182,7 +182,7 @@ def observe(path, updates=None, resumed=None, correction=None, prefinish=None):
     blocked = False
     test_hold = False
     inherited = False
-    with path.open("rb") as stream:
+    with path.open("rb", buffering=1024 * 1024) as stream:
         for line in stream:
             if b'"response_item"' not in line[:160] or len(line) > 2000000:
                 continue

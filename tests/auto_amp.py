@@ -36,6 +36,19 @@ class Automatic(unittest.TestCase):
     def call(self, i=1, t=0):
         return hook.handle(dict(self.event, tool_use_id=str(i)), self.root, self.home, self.ask, lambda:t)
 
+    def test_observer_uses_bounded_python_file_buffer(self):
+        original = Path.open
+        seen = []
+
+        def record_open(path, mode="r", buffering=-1, encoding=None, errors=None, newline=None):
+            if path == self.path and mode == "rb":
+                seen.append(buffering)
+            return original(path, mode, buffering, encoding, errors, newline)
+
+        with patch.object(Path, "open", record_open):
+            hook.observe(self.path)
+        self.assertEqual(seen, [1024 * 1024])
+
     def test_agent_id_guard_excludes_subagent_events_before_observation(self):
         # Same sanitized PostToolUse fixture; only agent_id differs. The parent
         # reaches transcript observation, while the subagent must return first.
