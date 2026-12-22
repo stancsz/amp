@@ -1,6 +1,7 @@
 """Codex PostToolUse. Never put transcript strings into an Amp request."""
 import argparse
 import hashlib
+import inspect
 import json
 import os
 from pathlib import Path
@@ -18,7 +19,7 @@ BLOCK = re.compile(r"\b(?:pause|stop now|stop working|do not continue|no (?:exte
 TASK = re.compile(r"""workspace\.py['"\\ ]*\s+['"]?([a-z0-9][a-z0-9_-]{0,79})\b""")
 FACTS = {
     "grip": "A finger relaxation adjustment made no clear difference to the hand silhouette in matched reload views. Contact and finger separation both matter.",
-    "deformation": "A replacement arm mesh looks clean at bind but stretches or spikes when driven. Wrist and hand centers alone may be misleading.",
+    "deformation": "A replacement arm mesh shows deformation issues. Check whether the distortion follows driven transforms or the mesh. Bind pose and helper transforms need independent verification.",
     "shared": "Multiple related regions still show defects after a local change. A shared cause and separate local defects are both plausible.",
     "weak": "An attempted change produced negligible measurable improvement. The cause remains unresolved.",
     "repeat": "The same tool operation failed twice. Exact errors and environment are unavailable.",
@@ -30,8 +31,8 @@ def classify(text, warlink=False):
     s = text.lower()
     if re.search(r"\b(?:resolved|fixed now|no longer|regression test|example|would trigger)\b", s):
         return None
-    if warlink and re.search(r"distorted|stretched|spikes|broken strips", s) and re.search(r"bind.pose|driven|mesh|wrist|hand", s):
-        return "deformation" if re.search(r"clean.{0,65}driven|bind.pose.{0,30}clean|centers line up", s) else "shared"
+    if warlink and re.search(r"distorted|stretched|spikes|broken strips|still stretches", s) and re.search(r"bind.pose|driven|mesh|wrist|hand", s):
+        return "deformation" if re.search(r"clean.{0,65}driven|bind.pose.{0,30}clean|centers line up|still stretches", s) else "shared"
     if re.search(r"no (?:clear |meaningful |visible |measurable )*(?:improvement|difference)|do(?:es)? not show a clear improvement|indistinguishable from|barely (?:changed|improved)", s):
         return "grip" if warlink and re.search(r"finger|grip|hand|contact pose|cm cap", s) else "weak"
     if warlink and re.search(r"still|wrong|broken|failed", s) and len(set(re.findall(r"\b(?:wrist|fingers?|palm|thumb|forearm)\b", s))) >= 2:
@@ -90,19 +91,28 @@ def next_slot(folder, limit):
         r = json.loads(logs[0].read_bytes())
         if (not r.get("receipt_id") or r["receipt_id"] != marker.read_text().strip()
                 or r.get("dispatch_count") != 1 or r.get("synthetic") is not False
-                or r.get("outcome") != "completed" or r.get("served_model") != consult.MODEL):
+                or r.get("outcome") != "completed" or not r.get("served_model")
+                or r.get("provider") not in ("codex", "openrouter", "openai-compatible")
+                or r["served_model"] != (r.get("profile") or {}).get("model")):
             return None
     return len(markers)+1
 
 
-def installed_ask(packet, marker, attachments, journal):
+def tier_for(reason, warlink):
+    return "strong" if warlink and reason in {"grip", "deformation", "shared"} else "routine"
+
+
+def installed_ask(packet, marker, attachments, journal, *, tier="routine"):
     binary = Path.home()/".cargo"/"bin"/("amp.exe" if os.name == "nt" else "amp")
 
     def run(args, data=None):
         return subprocess.run([str(binary), *args], input=data, stdout=subprocess.PIPE,
                               cwd=marker.parent)
 
-    return consult.consult(packet, marker, attachments, journal, run=run)
+    options = {"run": run}
+    if "tier" in inspect.signature(consult.consult).parameters:
+        options["tier"] = tier
+    return consult.consult(packet, marker, attachments, journal, **options)
 
 
 def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=True, live=True):
@@ -192,7 +202,8 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
                       constraints=["Use only these observations. Unknown details stay unknown. No patch. Keep unrelated inputs fixed."])
         state["pending"] = reason
         statefile.write_text(json.dumps(state))
-        report = ask(json.dumps(packet).encode(), folder/f"consultation.{slot:02}.once", [], None)
+        options = {"tier": tier_for(reason, warlink)} if ask is installed_ask else {}
+        report = ask(json.dumps(packet).encode(), folder/f"consultation.{slot:02}.once", [], None, **options)
         status = report["state"]
         if status == "advice-pending-verification":
             state.pop("pending")
@@ -202,7 +213,8 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
             f.write(f"\nAuto Amp {slot:02} | {reason} | {status} | {report['receipt_file']}\n")
         if status != "advice-pending-verification":
             return f"Amp {status}. No verified advice. Reconcile before another dispatch."
-        return (f"Amp consulted Astra automatically for task {task} in slot {slot:02}. Keep this same ledger. Treat this as a hypothesis. Verify before editing, "
+        advisor = report.get("model") or consult.MODEL
+        return (f"Amp consulted {advisor} automatically for task {task} in slot {slot:02}. Keep this same ledger. Treat this as a hypothesis. Verify before editing, "
                 "then record the outcome in scratch. Advice follows:\n" + report["advice"])
     finally:
         lock.unlink()

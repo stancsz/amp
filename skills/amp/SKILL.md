@@ -118,6 +118,8 @@ Honor stops and pauses first. Use the first-match rules below. If an instruction
 
 ### Automatic stall detection
 
+On tier-aware installations, use routine for general stalls and strong for Warlink grip, deformation and shared failures. Single-model bundles retain their pinned advisor. Verify the actual served model from each receipt.
+
 Amp includes [one PostToolUse handler](scripts/auto_amp.py). A normal install leaves user settings alone. To register it in Codex, use the [hook installer](scripts/install_hook.py) from the installed bundle. Choose detect for local guidance, selected with repeated --project paths for opt-in consultation, or all for automatic consultations across projects. Review the exact command in Codex and enable hooks only where intended. Never register the same handler in both global and project settings.
 
 The handler checks supported tool results and recent assistant updates for repeated failures of the same operation, recurring failures over 15 active minutes, ineffective changes or related regressions. It runs after a tool result, with no continuous timer or image analysis. A successful rerun clears the failed operation. For example, failure then success then failure must not trigger a repeat. --warlink ROOT enables extra hand and rig patterns in that workspace. Only predefined observations go to Astra. A response is a hypothesis to test. Record the outcome using the reported ledger. A rejected or uncertain attempt needs reconciliation.

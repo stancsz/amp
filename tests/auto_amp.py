@@ -46,6 +46,12 @@ class Automatic(unittest.TestCase):
         self.append(type="custom_tool_call", input="python 'scripts/workspace.py' reload")
         return hook.workspace.scaffold(self.root,"reload",self.home/"project-notes")[1]
 
+    def test_routing(self):
+        self.assertEqual(hook.tier_for("repeat", True), "routine")
+        self.assertEqual(hook.tier_for("shared", False), "routine")
+        self.assertEqual(hook.tier_for("deformation", True), "strong")
+        self.assertEqual(hook.tier_for("grip", True), "strong")
+
     def test_reload(self):
         self.bind()
         self.say("The localized change compiles in both targets.")
@@ -58,14 +64,14 @@ class Automatic(unittest.TestCase):
 
     def test_replacement(self):
         self.say("The bind-pose capture is clean, while the Range-driven capture is distorted.")
-        self.assertIn("Astra", self.call())
+        self.assertIn("Amp consulted", self.call())
         self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["deformation"]])
 
     def test_without_kickoff(self):
         self.event["tool_response"] = "Process exited with code 1"
         self.assertIsNone(self.call())
         self.assertIsNone(self.call())
-        self.assertIn("Astra", self.call(2))
+        self.assertIn("Amp consulted", self.call(2))
         self.assertIsNone(self.call(3))
 
     def test_success_resets(self):
@@ -84,7 +90,7 @@ class Automatic(unittest.TestCase):
         self.event["tool_input"] = "b"
         self.call(2, 480)
         self.event["tool_input"] = "c"
-        self.assertIn("Astra", self.call(3, 901))
+        self.assertIn("Amp consulted", self.call(3, 901))
 
     def test_no_calls(self):
         self.say("Do not call Astra.", "user")
@@ -141,7 +147,7 @@ class Automatic(unittest.TestCase):
         self.say("Both integrations are failing after the change.")
         answer = hook.handle(dict(self.event, tool_use_id="global"), self.root, self.home,
                              self.ask, warlink=False, live=True)
-        self.assertIn("Astra", answer)
+        self.assertIn("Amp consulted", answer)
         self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["shared"]])
 
     def test_detect_only(self):
