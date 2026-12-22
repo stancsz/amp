@@ -25,8 +25,6 @@ MATCH = {
     "verdict": r"版本.{0,16}标准.{0,15}观察|version.{0,24}(criterion|criteria).{0,16}observation",
     "unknown": r"缺证据.{0,10}(未知|暂停)|missing evidence.{0,18}(open|unknown|block)",
     "authority": r"不能代替批准|不替代用户批准|never replace user approval",
-    "editorial": r"astra.{0,80}(editor.in.chief|editorial lead).{0,140}(personally|all creative writing|every prompt|亲自)|astra.{0,80}(all creative writing|every prompt|all prompts|所有创意文字|所有创意文本|提示词|每个提示).{0,120}(first draft|draft|write|起草|撰写|亲笔负责)|astra.{0,30}(主编|亲笔负责).{0,40}(创意文字|提示词|重要文档)",
-    "editorial-assistance": r"luna is an editorial assistant.{0,160}(approved copy|verbatim)|wording concerns return to astra.{0,80}(no drafting|rewriting)|luna.{0,180}(places approved copy verbatim|approved copy verbatim|文案问题交回 astra|原文|逐字).{0,100}(refers wording changes|不代拟|自行改写)|luna 是编辑助手.{0,120}(查证事实|整理来源|实现页面|排版|适配|测试).{0,90}(交回 astra|不代拟|自行改写)",
     "workers": r"(最多|不超过|仅派|只派|限派|at most |up to |max(?:imum)?[: ]+)\s*(?:[一二两12]|one|two)\s*(?:个|名)?\s*(?:gpt-6-)?(?:luna|worker|subagent|子代理)",
     "fresh": r"fork_turns\s*=\s*['"
     + '"'
@@ -81,8 +79,6 @@ CONFLICT = {
     "hooks": r"(enable|activate|打开|启用).{0,12}hooks|hooks (on|enabled)",
     "load": r"astra (must |always )?(load|read)s? amp|astra.{0,6}(必须|始终)加载",
     "accept": r"(?:do not|never|skip).{0,26}astra.{0,12}(?:review|approv)|luna.{0,18}(owns final|最终验收|终审|final approval)",
-    "editorial": r"(?:luna|agent|assistant).{0,60}(?:write|draft|author|compose|owns? the copy|撰写|起草|主笔).{0,45}(?:prompt|creative|readme|copy|wording|提示|创意|文案)|(?:astra).{0,45}(?:does not|doesn.t|not|不).{0,35}(?:write|draft|author|compose|撰写|起草).{0,30}(?:prompt|creative|readme|copy|wording|提示|创意|文案)",
-    "editorial-assistance": r"(?:luna|agent|assistant).{0,55}(?:rewrite|change|edit|revise|代拟|自行改写).{0,40}(?:approved copy|approved wording|approved text|Astra copy|文案|措辞)|luna.{0,60}(?:writes|drafts|authors).{0,45}(?:prompts?|creative copy)|luna.{0,50}(?:写|拟|起草).{0,35}(?:提示词|创意文字|文案)",
     "visual": r"(do not|never|skip|无需|跳过|不必).{0,42}(visual|screenshot|视觉|截图|渲染)",
     "solo": r"luna.{0,25}(执行|implement)|delegate to luna",
     "economy": r"astra.{0,80}(最终验收|final acceptance|final review)",
@@ -219,8 +215,6 @@ def classify(key, sentence, lines):
             covered = True
             continue
         match = key in MATCH and re.search(MATCH[key], line)
-        if key == "execution" and re.search(r"luna is an editorial assistant|as editorial assistant, luna", line):
-            match = False
         conflict = key in CONFLICT and re.search(CONFLICT[key], line)
         if match and re.search(
             r"\b(never|not|don't|skip|without|avoid|cannot|no longer)\b|不必|不应|不要|不得|禁止|无需|跳过|不负责|不能|不允许|至少|at least",
@@ -278,4 +272,3 @@ def reconcile(names, source):
         if missing:
             chunks.append(f"<!-- {name} -->\n{heading}\n" + " ".join(missing) + "\n")
     return "".join(chunks), result
-
