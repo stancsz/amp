@@ -6,6 +6,8 @@ Luna writes one focused test for the requested change. Separately check the beha
 
 Run the focused test before relying on it. Confirm the old version fails for the intended reason and the repair passes. A preservation check may correctly pass on both. If a trusted reference fails, isolate the disputed assertion. A width limit of two and a mandatory three-dot suffix cannot both hold. Follow the controlling requirement and report the conflict. Keep speculative cases separate from required checks.
 
+Two exports finish successfully, but the viewer still clips the last label. Before exporting again, check which file the viewer opened. If the viewer loaded an older copy, correct the publication path. If it loaded the new file, compare the label bounds with a page that renders correctly. Ruling out stale data is progress even while the label remains clipped.
+
 When following an advisor's method, turn each recommendation into a checkable action. For a ranking problem, write down the objective order and test a feasible but inferior candidate. For a retry, identify which downstream outputs depended on the old version. When practical, use a separate implementation for verification. If one check fails, keep independent passing outputs fixed, isolate the smallest counterexample and change the failed method. Recheck the repaired output and its dependents before acceptance.
 
 Use `amp verify artifact --request -` with independent expected_path and observed_path plus expected_sha256 for version checks. Obtain a running target's path from its process. A launcher hash proves only launcher identity.

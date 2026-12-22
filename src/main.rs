@@ -490,7 +490,7 @@ fn run(args: Vec<String>) -> u8 {
         reasoning_tokens: state.stats.reasoning_tokens,
         cached_tokens: state.stats.cached_tokens,
         estimated_usd: None,
-        confirmed_usd: None,
+        confirmed_usd: state.stats.confirmed_usd,
         subscription_units: None,
     };
     let journal_failed = state.called

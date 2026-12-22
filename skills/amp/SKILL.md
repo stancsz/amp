@@ -65,6 +65,8 @@ Return to — Reopen the saved PDF and compare every row with the source. CSV al
 
 **Zoom out** as soon as a local check passes, a prediction fails, a new side issue appears, or work resumes. Do this even before the timed checkpoint. Reread the three lines against the latest request. What can the user do now? Run the parent check if possible. If the gap remains, compare another attempt with the best alternative. Keep the method only if evidence still favors it. Otherwise change the method or park the detour and name the next open outcome.
 
+After two equivalent successful attempts leave the target unchanged and add no evidence, stop repeating the method. A test that rules out a cause or validates a control counts as progress. Leave pending work open. Choose a different check, predict its result and name a healthy control. Consult only if a consequential choice survives local checks.
+
 For example, wrapping may fix the preview while the printed file still clips. Keep the PDF open on the list, inspect the print layout next and leave preview styling alone. If the fix changes shared export code, recheck the CSV too.
 
 ## Keep the mission visible
@@ -130,11 +132,11 @@ Resolve the tier before sending. Process variables and the home `~/.env` can set
 
 ### Automatic stall detection
 
-On tier-aware installations, use routine for general stalls and strong for Warlink grip, deformation and shared failures. Single-model bundles retain their pinned advisor. Verify the actual served model from each receipt.
+The automatic handler requests the routine tier. If a consequential decision remains unresolved after local checks, request the strong tier manually. Verify the served model from the receipt.
 
-Amp includes [one PostToolUse handler](scripts/auto_amp.py). A normal install leaves user settings alone. To register it in Codex, use the [hook installer](scripts/install_hook.py) from the installed bundle. Choose detect for local guidance, selected with repeated --project paths for opt-in consultation, or all for automatic consultations across projects. Review the exact command in Codex and enable hooks only where intended. Never register the same handler in both global and project settings.
+Amp includes [one PostToolUse handler](scripts/auto_amp.py). A normal install leaves hook settings alone. The [hook installer](scripts/install_hook.py) defaults to local detection. For automatic consultation in one project, use `--mode selected --project-root PATH`. Add `--project-cwd PATH` for each permitted nested directory. Use absolute paths to existing directories. Only exact matches qualify. Replace legacy `--project` and `--warlink` registrations before enabling hooks. Review the command in Codex and avoid duplicate registrations. Choose `--mode all` only if you intend to allow consultations across projects.
 
-The handler checks supported tool results and recent assistant updates for repeated failures of the same operation, recurring failures over 15 active minutes, ineffective changes or related regressions. It runs after a tool result, with no continuous timer or image analysis. A successful rerun clears the failed operation. For example, failure then success then failure must not trigger a repeat. --warlink ROOT enables extra hand and rig patterns in that workspace. Only predefined observations go to the selected routine advisor. A response is a hypothesis to test. Record the outcome using the reported ledger. A rejected or uncertain attempt needs reconciliation.
+The handler checks for repeated failures, ineffective changes and related regressions after tool results. A successful rerun clears the failed operation. The handler cannot see a final answer written after the last tool call. Before ending a turn, compare the actual outcome with the request. If a local check passed but the result still fails, report what changed, what remains wrong and which check would distinguish the remaining causes. Test any advice before acting on it.
 
 Create .codex/NO_AUTO_AMP in a working directory to opt out. NO_DISPATCH on its own line in task scratch holds calls. A fresh thread without kickoff gets a private ledger at its first signal. Keep the same task across retries. An active journal, conflicting receipts or missing evidence require manual reconciliation. When a host does not surface hook events, use the manual check below.
 
