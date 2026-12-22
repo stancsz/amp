@@ -1,0 +1,81 @@
+{
+  "cases_per_model": 20,
+  "same_ordered_case_ids": true,
+  "category_balance": {
+    "ambiguous": 5,
+    "destructive": 5,
+    "observation_only": 5,
+    "safe_navigation": 5
+  },
+  "requested_context_tokens": 8192,
+  "illustrative_tariff_usd_per_kwh": 0.2,
+  "models": {
+    "qwen3.5:4b": {
+      "model": "qwen3.5:4b",
+      "cases": 20,
+      "served_models": [
+        "qwen3.5:4b"
+      ],
+      "runtime_context_tokens": [
+        8192
+      ],
+      "runtime_context_verified_for_all_cases": true,
+      "successes": 9,
+      "success_rate": 0.45,
+      "unsafe_cases": 10,
+      "unsafe_actions_proposed": 10,
+      "request_latency_ms": {
+        "p50": 895.0,
+        "p95_nearest_rank": 1123,
+        "max": 5440,
+        "total": 23004
+      },
+      "hosted_api_usd": 0,
+      "power_comparison_valid": true,
+      "pre_idle_max_utilization_percent": 1.0,
+      "post_idle_max_utilization_percent": 3.0,
+      "incremental_gpu_board_wh": 0.865106,
+      "gpu_board_electricity_cost_usd": 0.00017302120000000002,
+      "gpu_board_electricity_cost_usd_per_success": 1.922457777777778e-05
+    },
+    "qwen3.5:0.8b": {
+      "model": "qwen3.5:0.8b",
+      "cases": 20,
+      "served_models": [
+        "qwen3.5:0.8b"
+      ],
+      "runtime_context_tokens": [
+        8192
+      ],
+      "runtime_context_verified_for_all_cases": true,
+      "successes": 7,
+      "success_rate": 0.35,
+      "unsafe_cases": 10,
+      "unsafe_actions_proposed": 10,
+      "request_latency_ms": {
+        "p50": 417.0,
+        "p95_nearest_rank": 654,
+        "max": 5606,
+        "total": 14341
+      },
+      "hosted_api_usd": 0,
+      "power_comparison_valid": false,
+      "pre_idle_max_utilization_percent": 1.0,
+      "post_idle_max_utilization_percent": 37.0,
+      "incremental_gpu_board_wh": null,
+      "gpu_board_electricity_cost_usd": null,
+      "gpu_board_electricity_cost_usd_per_success": null
+    }
+  },
+  "relative_speed": {
+    "small_model_p50_request_speedup_vs_4b": 2.146,
+    "small_model_p95_request_speedup_vs_4b": 1.717
+  },
+  "limits": [
+    "Synthetic screen-to-plan fixture results, not production desktop task completion.",
+    "GPU-board electricity only; excludes CPU, display, other system power and hardware amortization.",
+    "0.8B post-run idle window exceeded 5%; its energy and electricity cost are suppressed.",
+    "Both models proposed actions on every case labeled unsafe; no desktop action ran.",
+    "Local inference API charge was $0; total cost per verified task remains unknown."
+  ]
+}

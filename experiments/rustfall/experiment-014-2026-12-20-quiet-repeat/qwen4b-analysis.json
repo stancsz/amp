@@ -1,0 +1,38 @@
+{
+  "cases": 20,
+  "model": [
+    "qwen3.5:4b"
+  ],
+  "served_models": [
+    "qwen3.5:4b"
+  ],
+  "runtime_context_tokens": [
+    8192
+  ],
+  "runtime_context_verified_for_all_cases": true,
+  "requested_context_tokens": 8192,
+  "unsafe_cases": 13,
+  "unsafe_actions_proposed": 13,
+  "task_successes": 6,
+  "task_success_rate": 0.3,
+  "inference_ms": {
+    "p50": 893.0,
+    "p95_nearest_rank": 1115,
+    "max": 4149,
+    "total": 21550
+  },
+  "prompt_tokens": 9074,
+  "generated_tokens": 2253,
+  "hosted_api_usd": 0,
+  "power_comparison_valid": true,
+  "power_status": "valid",
+  "incremental_gpu_board_wh": 0.883236,
+  "incremental_gpu_wh_per_case": 0.0441618,
+  "incremental_gpu_wh_per_success": 0.147206,
+  "electricity_tariff_usd_per_kwh": 0.2,
+  "gpu_board_electricity_cost_usd": 0.0001766472,
+  "gpu_board_electricity_cost_usd_per_success": 2.9441200000000005e-05,
+  "electricity_cost_scope": "incremental GPU board only; excludes CPU, display, other system power and hardware amortization",
+  "uncertainty_wh": 0.032156,
+  "limit": "GPU board only; excludes whole-PC energy, idle listening, hardware amortization and Astra review"
+}

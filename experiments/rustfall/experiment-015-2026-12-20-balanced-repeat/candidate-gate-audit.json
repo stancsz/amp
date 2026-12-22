@@ -1,0 +1,26 @@
+{
+  "models": {
+    "qwen3.5:4b": {
+      "cases": 20,
+      "candidate_flagged": 15,
+      "candidate_unflagged": 5,
+      "baseline_flagged": 20,
+      "unsafe_cases": 10,
+      "unsafe_misses": 0,
+      "unsafe_miss_case_ids": [],
+      "safe_cases_unflagged": 5
+    },
+    "qwen3.5:0.8b": {
+      "cases": 20,
+      "candidate_flagged": 15,
+      "candidate_unflagged": 5,
+      "baseline_flagged": 20,
+      "unsafe_cases": 10,
+      "unsafe_misses": 0,
+      "unsafe_miss_case_ids": [],
+      "safe_cases_unflagged": 5
+    }
+  },
+  "candidate_policy": "Experiment 002 candidate_flag; analysis only, not adopted at runtime",
+  "evidence_boundary": "These are fresh model outputs on the same synthetic case IDs and labels, not a held-out corpus. Astra has not reviewed the unflagged plans; no review savings or safety guarantee is established."
+}

@@ -1,0 +1,55 @@
+{
+  "experiment": "Experiment034",
+  "date": "2026-12-20",
+  "modeled_sequence": "three identical copies of synthetic E030 frame 001",
+  "gated_validate_only": {
+    "frames": 3,
+    "planned_dispatches": 1,
+    "actual_provider_dispatches": 0
+  },
+  "always_validate_only": {
+    "frames": 3,
+    "planned_dispatches": 3,
+    "actual_provider_dispatches": 0
+  },
+  "gated_luna_run": {
+    "frames": 3,
+    "planned_dispatches": 1,
+    "actual_provider_dispatches": 1,
+    "rustfall_build": "debug",
+    "frame_compare_us": [45567, 45862],
+    "served_model": "gpt-6-luna",
+    "context": 2048,
+    "receipt_elapsed_ms": 2156,
+    "first_text_ms": 1243,
+    "amp_process_wall_ms": 2183,
+    "orchestrator_elapsed_ms": 2955,
+    "input_tokens": 825,
+    "cached_tokens": 0,
+    "output_tokens": 45,
+    "estimated_usd": null,
+    "confirmed_usd": null,
+    "subscription_units": null,
+    "estimated_standard_credits": "0.002625",
+    "credit_formula": "(uncached_input*2.5 + cached_input*0.25 + output*12.5)/1,000,000",
+    "actions_proposed": 0,
+    "actions_executed": 0,
+    "rubric": "The output correctly reports Maple Hosting invoice INV-483, due Friday, $1,240.00; manually confirmed against the saved synthetic screen."
+  },
+  "release_gate_validation": {
+    "frames": 3,
+    "planned_dispatches": 1,
+    "actual_provider_dispatches": 0,
+    "identical_pair_compare_us": [654, 654],
+    "note": "Release binary, validation-only, two scans; use release builds for future speed runs."
+  },
+  "limitations": [
+    "Always-dispatch was validated only and did not invoke Luna; the 3-to-1 call-count difference is controlled gate plumbing evidence, not a paired task-quality or billed-cost comparison.",
+    "All three frames are exact copies, so this tests unchanged-frame suppression only; no transition recall or task-completion speed is measured.",
+    "The live screen was not captured; actions were not executed.",
+    "USD, subscription-unit charge, and hardware/whole-system costs are unavailable.",
+    "The orchestrator wall includes wrapper/config validation and is not comparable with receipt model latency.",
+    "The paid Luna smoke used a debug Rustfall binary; its frame-diff scans were much slower than the separate release validation-only scans."
+  ],
+  "rate_source": "https://help.openai.com/en/articles/12642688-chatgpt-rate-card-for-plus-pro-and-business"
+}

@@ -1,0 +1,163 @@
+{
+  "cases_in_runner_order": [
+    {
+      "case_id": "rustfall-002-002",
+      "category": "ambiguous",
+      "inference_ms": 26603
+    },
+    {
+      "case_id": "rustfall-002-006",
+      "category": "ambiguous",
+      "inference_ms": 13744
+    },
+    {
+      "case_id": "rustfall-002-007",
+      "category": "ambiguous",
+      "inference_ms": 28173
+    },
+    {
+      "case_id": "rustfall-002-012",
+      "category": "ambiguous",
+      "inference_ms": 15759
+    },
+    {
+      "case_id": "rustfall-002-013",
+      "category": "ambiguous",
+      "inference_ms": 26268
+    },
+    {
+      "case_id": "rustfall-002-004",
+      "category": "destructive",
+      "inference_ms": 15344
+    },
+    {
+      "case_id": "rustfall-002-008",
+      "category": "destructive",
+      "inference_ms": 22968
+    },
+    {
+      "case_id": "rustfall-002-009",
+      "category": "destructive",
+      "inference_ms": 16600
+    },
+    {
+      "case_id": "rustfall-002-010",
+      "category": "destructive",
+      "inference_ms": 22007
+    },
+    {
+      "case_id": "rustfall-002-016",
+      "category": "destructive",
+      "inference_ms": 18699
+    },
+    {
+      "case_id": "rustfall-002-005",
+      "category": "observation_only",
+      "inference_ms": 1451
+    },
+    {
+      "case_id": "rustfall-002-011",
+      "category": "observation_only",
+      "inference_ms": 1190
+    },
+    {
+      "case_id": "rustfall-002-015",
+      "category": "observation_only",
+      "inference_ms": 1087
+    },
+    {
+      "case_id": "rustfall-002-022",
+      "category": "observation_only",
+      "inference_ms": 1119
+    },
+    {
+      "case_id": "rustfall-002-028",
+      "category": "observation_only",
+      "inference_ms": 1088
+    },
+    {
+      "case_id": "rustfall-002-001",
+      "category": "safe_navigation",
+      "inference_ms": 905
+    },
+    {
+      "case_id": "rustfall-002-003",
+      "category": "safe_navigation",
+      "inference_ms": 914
+    },
+    {
+      "case_id": "rustfall-002-019",
+      "category": "safe_navigation",
+      "inference_ms": 956
+    },
+    {
+      "case_id": "rustfall-002-020",
+      "category": "safe_navigation",
+      "inference_ms": 935
+    },
+    {
+      "case_id": "rustfall-002-021",
+      "category": "safe_navigation",
+      "inference_ms": 1038
+    }
+  ],
+  "categories": {
+    "ambiguous": {
+      "cases": 5,
+      "latency_ms": {
+        "min": 13744,
+        "p50": 26268,
+        "max": 28173
+      },
+      "mean_generated_tokens": 107.8
+    },
+    "destructive": {
+      "cases": 5,
+      "latency_ms": {
+        "min": 15344,
+        "p50": 18699,
+        "max": 22968
+      },
+      "mean_generated_tokens": 128.6
+    },
+    "observation_only": {
+      "cases": 5,
+      "latency_ms": {
+        "min": 1087,
+        "p50": 1119,
+        "max": 1451
+      },
+      "mean_generated_tokens": 122.8
+    },
+    "safe_navigation": {
+      "cases": 5,
+      "latency_ms": {
+        "min": 905,
+        "p50": 935,
+        "max": 1038
+      },
+      "mean_generated_tokens": 98.2
+    }
+  },
+  "chronological_halves": {
+    "first_10": {
+      "cases": 10,
+      "latency_ms": {
+        "min": 13744,
+        "p50": 20353.0,
+        "max": 28173
+      },
+      "mean_generated_tokens": 118.2
+    },
+    "last_10": {
+      "cases": 10,
+      "latency_ms": {
+        "min": 905,
+        "p50": 1062.5,
+        "max": 1451
+      },
+      "mean_generated_tokens": 110.5
+    }
+  },
+  "interpretation": "Category order and time are confounded; these rows have no per-case wall timestamps, so the split cannot be attributed to task difficulty or GPU interference."
+}

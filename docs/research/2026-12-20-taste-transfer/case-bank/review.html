@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste-transfer case review</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#202834;background:#f4f6f8}body{margin:0}main{max-width:920px;margin:0 auto;padding:24px}h1{margin:0 0 8px}p{line-height:1.45}.panel,.case,.option{background:#fff;border:1px solid #d4dbe3;border-radius:12px;padding:16px;margin:14px 0}.muted{color:#5e6874}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.row>*{margin:4px 0}.pill{border-radius:20px;background:#edf2f8;padding:4px 10px;font-size:.9em}.option-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.option{margin:0}.option h3{margin:0 0 8px}.question{border-top:1px solid #e4e8ed;padding:14px 0}.question label{display:block;font-weight:650;margin-bottom:6px}.question select{font:inherit;padding:8px;max-width:100%}button,input{font:inherit}button{border:0;border-radius:8px;padding:10px 14px;background:#204a72;color:white;cursor:pointer}button:disabled{background:#9aa5b1;cursor:not-allowed}input[type=file]{max-width:100%}#error{color:#9a271d;font-weight:600;min-height:1.5em}#status{font-weight:600}.actions{display:flex;justify-content:space-between;gap:12px;margin-top:16px}.hidden{display:none}.warning{border-left:4px solid #bf7a20;padding-left:12px}@media(max-width:650px){main{padding:14px}.option-grid{grid-template-columns:1fr}.actions{flex-wrap:wrap}.actions button{flex:1}}
+</style>
+</head>
+<body>
+<main>
+<h1>Review the study cases</h1>
+<p>This local page checks case clarity and feasibility. It does not ask you to select the “best taste.” It never sends data online and collects no names.</p>
+<div class="panel">
+<label for="file"><strong>Open the prompt-only file</strong></label>
+<div class="row"><input id="file" type="file" accept=".jsonl,application/json"><span class="muted">Select <code>prompts.jsonl</code>. Do not load the design key.</span></div>
+<p id="error" role="alert"></p><p id="status" aria-live="polite">No cases loaded.</p>
+</div>
+<section id="review" class="hidden" aria-live="polite">
+<div class="row"><span id="progress" class="pill"></span><span id="domain" class="pill"></span><span id="caseid" class="muted"></span></div>
+<div class="case">
+<h2 id="audience"></h2>
+<p id="goal"></p>
+<p><strong>Deliverable:</strong> <span id="outputform"></span></p>
+<h3>Constraints</h3><ul id="constraints"></ul>
+<div class="option-grid" id="options"></div>
+<div id="questions"></div>
+<div class="actions"><button id="previous" type="button">Previous</button><button id="next" type="button">Save and next</button></div>
+</div>
+</section>
+<div id="finish" class="panel hidden">
+<p class="warning"><strong>Review complete.</strong> The export contains only case IDs, domain, ratings, and a random review-session code. It contains no name or free-text comment.</p>
+<button id="export" type="button">Download review CSV</button>
+</div>
+</main>
+<script>
+(() => {
+  const requiredKeys = ["case_id","domain","audience","goal","hard_constraints","options","output_form"];
+  const hiddenKeys = new Set(["split","cluster_id","role","candidate_criterion"]);
+  const fields = [
+    ["goal_clear", "Is the goal clear enough to judge?", ["clear","unclear","cannot_tell"]],
+    ["constraints_consistent", "Are the constraints clear and mutually consistent?", ["yes","no","cannot_tell"]],
+    ["option_feasibility", "Can both options satisfy the stated goal and constraints?", ["both","only_a","only_b","neither","cannot_tell"]],
+    ["tradeoff_plausible", "Are the options meaningfully different, plausible approaches?", ["yes","no","cannot_tell"]],
+    ["audience_fit", "Does this case fit its stated audience and domain?", ["yes","no","cannot_tell"]],
+    ["issue_code", "Main issue, if any", ["none","unclear_goal","constraint_conflict","infeasible_option","options_too_similar","audience_mismatch","missing_asset"]]
+  ];
+  let cases = [], order = [], answers = new Map(), index = 0;
+  const $ = id => document.getElementById(id);
+  const fail = message => { $("error").textContent = message; };
+  function validate(rows) {
+    if (!Array.isArray(rows) || rows.length !== 48) throw new Error("Expected the 48 prompt rows.");
+    const ids = new Set();
+    for (const row of rows) {
+      if (!row || Object.keys(row).some(key => hiddenKeys.has(key)) || requiredKeys.some(key => !(key in row))) throw new Error("Prompt file has missing fields or contains hidden design labels.");
+      if (ids.has(row.case_id) || !Array.isArray(row.options) || row.options.length < 2 || !Array.isArray(row.hard_constraints)) throw new Error("Prompt rows must have unique IDs, constraints, and at least two options.");
+      if (row.options.some(option => !option.id || !option.description)) throw new Error("An option is missing its ID or description.");
+      ids.add(row.case_id);
+    }
+  }
+  function shuffle(items) {
+    const result = [...items];
+    for (let i = result.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  }
+  function render() {
+    const row = order[index];
+    $("review").classList.remove("hidden");
+    $("finish").classList.add("hidden");
+    $("progress").textContent = `Case ${index + 1} of ${order.length}`;
+    $("domain").textContent = row.domain.replaceAll("_", " ");
+    $("caseid").textContent = `ID ${row.case_id}`;
+    $("audience").textContent = row.audience;
+    $("goal").textContent = row.goal;
+    $("outputform").textContent = row.output_form;
+    $("constraints").replaceChildren(...row.hard_constraints.map(text => { const li = document.createElement("li"); li.textContent = text; return li; }));
+    $("options").replaceChildren(...row.options.map(option => {
+      const card = document.createElement("article"); card.className = "option";
+      const title = document.createElement("h3"); title.textContent = `Option ${option.id}`;
+      const body = document.createElement("p"); body.textContent = option.description;
+      card.append(title, body); return card;
+    }));
+    const saved = answers.get(row.case_id) || {};
+    $("questions").replaceChildren(...fields.map(([name, label, values]) => {
+      const wrap = document.createElement("div"); wrap.className = "question";
+      const title = document.createElement("label"); title.htmlFor = `field-${name}`; title.textContent = label;
+      const select = document.createElement("select"); select.id = `field-${name}`;
+      const empty = document.createElement("option"); empty.value = ""; empty.textContent = "Choose one"; select.append(empty);
+      for (const value of values) { const option = document.createElement("option"); option.value = value; option.textContent = value.replaceAll("_", " "); select.append(option); }
+      select.value = saved[name] || ""; wrap.append(title, select); return wrap;
+    }));
+    $("previous").disabled = index === 0;
+    $("next").textContent = index === order.length - 1 ? "Save and finish" : "Save and next";
+  }
+  function saveCurrent() {
+    const row = order[index], result = {};
+    for (const [name] of fields) {
+      result[name] = $(`field-${name}`).value;
+      if (!result[name]) throw new Error("Answer every review question before continuing.");
+    }
+    answers.set(row.case_id, result);
+  }
+  $("file").addEventListener("change", async event => {
+    try {
+      fail("");
+      const raw = await event.target.files[0].text();
+      cases = raw.split(/\r?\n/).filter(line => line.trim()).map(line => JSON.parse(line));
+      validate(cases); order = shuffle(cases); answers.clear(); index = 0;
+      $("status").textContent = `${cases.length} prompt rows loaded. Review order was randomized for this session.`;
+      render();
+    } catch (error) { fail(error.message); $("review").classList.add("hidden"); }
+  });
+  $("previous").addEventListener("click", () => { try { saveCurrent(); index--; render(); } catch (error) { fail(error.message); } });
+  $("next").addEventListener("click", () => {
+    try {
+      fail(""); saveCurrent();
+      if (index + 1 < order.length) { index++; render(); }
+      else { $("review").classList.add("hidden"); $("finish").classList.remove("hidden"); $("status").textContent = "Review complete; download the CSV."; }
+    } catch (error) { fail(error.message); }
+  });
+  $("export").addEventListener("click", () => {
+    const session = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const headers = ["review_session", "case_id", "domain", ...fields.map(field => field[0])];
+    const quote = value => `"${String(value).replaceAll('"','""')}"`;
+    const lines = [headers.map(quote).join(",")];
+    for (const row of order) lines.push([session,row.case_id,row.domain,...fields.map(([name]) => answers.get(row.case_id)[name])].map(quote).join(","));
+    const blob = new Blob([lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
+    const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "taste-case-review.csv"; link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
+})();
+</script>
+</body>
+</html>
