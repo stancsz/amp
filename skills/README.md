@@ -67,3 +67,13 @@ The [video guide](amp/references/video.md) lists optional local dependencies. Se
 安装后，在目标项目根目录运行上面的 `workspace.py` 命令。新任务使用新的任务 ID，继续任务时沿用原 ID。脚本只创建缺失的文件。先读项目共享的 `MEMORY.md` 和当前任务的 `SCRATCH.md`，再把目标、验收条件和下一步写入后者。随工作进展记录尝试、Astra 建议和验证结果。完成时把可复用且已验证的经验连同日期和证据写入前者。可选的 amp 任务日志保持独立。安装程序不会修改全局 `AGENTS.md`。
 
 将整个 `skills/amp` 目录复制到技能目录，重新启动会话，输入 `$amp` 即可。每次调用都会综合所有指南，只执行与任务相关的检查。升级前将旧版七个目录及其链接备份到技能目录之外。安装不代表授权发送数据。
+
+## Codex stall detection
+
+The bundle includes the [automatic detector](amp/SKILL.md#automatic-stall-detection). Default installs do not change hook settings. Pass `--hook-mode detect` or `--hook-mode all` to tools/install.py during install or upgrade to register one user-level PostToolUse command. Only all enables automatic Astra requests across projects. For an existing install use:
+
+```sh
+python -I -B "$HOME/.agents/skills/amp/scripts/install_hook.py" --mode detect
+```
+
+Choose the scope before installation. For automatic calls in selected working directories use `--mode selected --project PATH` and repeat --project as needed. Optionally add `--warlink ROOT` to recognize first-person grip issues there. Remove duplicate project registrations first. Review the command and enable the feature in Codex. The installer preserves other hooks and never grants trust. To change scope or uninstall, remove only the auto_amp.py entry in the user hooks.json first. Check the effective hook list after restart. Run `python -I -B tests/auto_amp.py` for offline regression tests.

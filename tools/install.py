@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 EXE = "amp.exe" if os.name == "nt" else "amp"
@@ -86,7 +87,11 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--binary", type=Path, default=ROOT / "target/release" / EXE)
     group.add_argument("--restore", type=Path)
+    parser.add_argument("--hook-mode", choices=("detect", "all"),
+                        help="Register one global Codex detector. Only all allows automatic asks.")
     args = parser.parse_args()
+    if args.restore and args.hook_mode:
+        parser.error("Restore never changes hook registration")
     if args.restore:
         backup = args.restore.resolve()
         if backup.parent != args.home.resolve() / ".amp-backups":
@@ -94,3 +99,9 @@ if __name__ == "__main__":
         install(args.home, backup / EXE, backup / "amp-skill", True)
     else:
         install(args.home, args.binary.resolve(), ROOT / "skills/amp", args.upgrade)
+
+        if args.hook_mode:
+            script = args.home.resolve()/".agents/skills/amp/scripts/install_hook.py"
+            env = dict(os.environ, CODEX_HOME=str(args.home.resolve()/".codex"))
+            subprocess.run([sys.executable, "-I", "-B", str(script), "--mode", args.hook_mode],
+                           check=True, env=env)

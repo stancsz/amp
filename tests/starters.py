@@ -339,3 +339,4 @@ for runner, output in [
 print("Native artifact and test checks passed.")
 subprocess.run([sys.executable, "-I", "-B", str(root / "tests/consult.py")],
                env=dict(env, AMP_BIN=str(binary)), check=True)
+subprocess.run([sys.executable, "-I", "-B", str(root / "tests/auto_amp.py")], check=True)

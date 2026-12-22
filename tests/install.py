@@ -18,6 +18,8 @@ with tempfile.TemporaryDirectory() as temp:
     installed = home / ".cargo/bin" / exe
     assert installed.read_bytes() == binary.read_bytes()
     assert list((home / ".agents").rglob("SKILL.md")) == [skill / "SKILL.md"]
+    assert all((skill/"scripts"/name).is_file() for name in ("auto_amp.py", "install_hook.py", "consult.py"))
+    assert not (home/".codex/hooks.json").exists()
     workspace = [sys.executable, str(skill / "scripts/workspace.py")]
     env = dict(os.environ, HOME=str(home), USERPROFILE=str(home))
 
@@ -85,4 +87,15 @@ with tempfile.TemporaryDirectory() as temp:
             assert state["advice"]["check"]["status"] == ("pending" if seq == 5 else "verified")
             assert state["next"] == (dict(outcome="export", check="file.opens=yes", version=2)
                                      if seq == 5 else dict(final_review=True))
+    # Explicit registration survives upgrade and restore without enabling features or trust.
+    other = home/"another home"
+    setup = [sys.executable, str(root/"tools/install.py"), "--home", str(other),
+             "--binary", str(binary), "--hook-mode", "detect"]
+    subprocess.run(setup, check=True)
+    hooks = other/".codex/hooks.json"
+    first = hooks.read_bytes()
+    handler, = json.loads(first)["hooks"]["PostToolUse"]
+    assert "--mode detect" in handler["hooks"][0]["command"]
+    subprocess.run(setup + ["--upgrade"], check=True)
+    assert hooks.read_bytes() == first and not (other/".codex/config.toml").exists()
     print("Isolated installation, overwrite refusal, upgrade and restore passed.")
