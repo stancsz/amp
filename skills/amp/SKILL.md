@@ -1,6 +1,6 @@
 ---
 name: amp
-description: "amp — Use $amp to keep multi-step work tied to the user's goal across detours and resumes. Before consequential work, retries or disputed results, decide whether to consult Astra. Ask the user directly about unresolved preferences. Skip known fixes and routine approval."
+description: "amp — Use $amp to keep multi-step work tied to the user's goal across detours and resumes. Check for stalled work, repeated failures and shared symptoms before retries. Escalate unresolved triggers to Astra. Ask the user directly about unresolved preferences. Skip known fixes and routine approval."
 ---
 
 # amp
@@ -114,9 +114,32 @@ After reading the guides and checking the baseline, choose **LOCAL**, **CONSULT*
 
 Honor stops and pauses first. Use the first-match rules below. If an instruction requires a final judgment, reserve the single consultation for that judgment. Never spend it at both stages.
 
+## When Luna gets stuck
+
+At each failed prediction, resume and ten-minute checkpoint, update the same symptom's consecutive ineffective attempts, related symptoms and minutes of active debugging since measurable progress. Reframing the same edit, compiling or changing agents does not reset them. Run the [offline check](scripts/consult.py) before another edit. Example with two affected regions and a weak result:
+
+```sh
+python "<amp-skill-dir>/scripts/consult.py" SCRATCH.md --failures 1 --minutes 8 --symptoms 2 --negligible
+```
+
+Supply the full task scratch path. Exit 2 with consult-before-edit blocks speculative edits. Two failed fixes, 15 stalled minutes, negligible improvement or multiple related symptoms each trigger escalation. Add `--replacement` for multiple new defects after substitution. Exit 0 without a slot means ordinary triage. Errors never authorize an edit.
+
+Honor pauses, user choices, privacy, confirmed facts, budget and prior receipts first. For an unresolved trigger **consult before the next fix**. Ask whether to abandon the approach, what shared stage could explain the symptoms, and which reversible comparison distinguishes causes. Challenge the architecture for replacement failures. Combine simultaneous triggers. A known decisive check may run immediately. If inconclusive, consult before tuning. If unavailable, record why, preserve the open question and perform independent checks. Do not ask again without a different decision or materially changed evidence.
+
+Use a v1 ask packet with target, last passing control, one change, prediction versus observation, competing causes and unknowns. Request predictions, a falsifier and an inconclusive result. For visual problems compare matched frames, camera, scale, solver inputs and measured landmarks. Attach only approved, relevant evidence in control/test order using repeated `--attach`. State missing evidence. For example, weak finger relaxation plus wrist distortion warrants a shared deformation test. Another cap tweak would not distinguish causes. A clean bind pose alone cannot verify a driven pose.
+
+After reconciling authorization and the applicable allowance below, pipe the approved JSON to the same check with `--authorized-slot 1` for ordinary slot 01 (substitute the actual available slot). Include `--journal PATH` for an active journal. Use this route for diagnostic asks. It resolves the model, validates locally and passes the identical bytes, profile, ordered attachments and complete fingerprint directly into one run. Never retype a digest. Other operations and reserved reviews retain their own flow below. This helper cannot infer permission or remaining allowance from files alone.
+
+- **inspect-and-revalidate** requires a matching rejection receipt, zero dispatch, no served model and absent marker. Inspect packet, profile, attachments and fingerprint. Reconcile journal and prior intent. Only after correcting the discrepancy and confirming no dispatch, explicitly rerun validation through the helper with the same slot. Never retry automatically.
+- **spent** includes interrupted dispatch. Record it and continue independent work. **unknown**, missing output, conflicting evidence or an unmatched marker blocks further calls pending reconciliation. Never replace an intent marker.
+- **advice-pending-verification** requires a matching private receipt and one completed live Astra answer. Inspect relevance. Record each proposed test, run the smallest authorized one, restore the control and mark verified, contradicted with evidence or pending. Do not equate a receipt with a fix.
+
+In scratch record decision, trigger, receipt ID, dispatch count, usable response, action changed, observed outcome, corrections, time to acceptance, tokens and confirmed cost. At handoff total distinct receipts, usable answers per dispatch, accepted changes and unresolved checks. Include failed calls. Compare with matched local work when available. Keep unknowns unknown and label estimated savings. No raw conversations or secrets.
+
+
 ## One invocation, one answer
 
-On every invocation read all linked guides below, including video. Evaluate every check against the same goal and evidence. Combine applicable findings in one response. Never ask the user to choose a specialty. Honor a user pause across the task. Missing permission blocks only the affected actions. Continue independent authorized checks and respect the blocking recovery gate. Treat each sample as an example, never as a separate dispatch.
+Read Recovery every time and load the other guides for relevant dimensions only, unless project rules require all. Reassess relevance on new evidence. Combine applicable findings in one response. Never ask the user to choose a specialty. Honor a user pause across the task. Missing permission blocks only the affected actions. Continue independent authorized checks and respect the blocking recovery gate. Treat each sample as an example, never as a separate dispatch.
 
 1. [Recovery](references/RECOVERY.md) — Check completion, permission, prior failures and the next verifiable action first.
 2. [Product](references/product.md) — Identify affected users and commitments.
@@ -195,9 +218,9 @@ If the user prohibits model calls, skip all dispatches including final review an
 
 Before any authorized consultation follow these steps.
 
-1. Reuse `consultation.once` beside this task's `SCRATCH.md`. Check that marker, scratch and any authorized journal on resume. An existing marker, missing handoff evidence or an unmatched intent means no new dispatch. Never delete or switch the marker to retry. Never infer availability from an empty usage list.
+1. For the single ordinary slot use `consultation.01.once` and count a legacy `consultation.once` as the same slot beside this task's `SCRATCH.md`. Check that marker, scratch and any authorized journal on resume. An existing marker, missing handoff evidence or an unmatched intent means no new dispatch. Never delete or switch the marker to retry. Never infer availability from an empty usage list.
 2. Check `amp config resolve --operation OP` for the actual operation. Resolve conflicts with the authorized Astra model before sending. Use a stable, private copy of reviewed inputs. Run `amp validate --request - --review --model MODEL` with all reviewed `--attach` arguments. Confirm the returned model and keep `review_sha256` locally.
-3. Only with permission for all data and an enabled build use `amp run --provider codex --request - --model MODEL --review-sha256 HASH --once FILE`. Replace MODEL, HASH and FILE with that same authorized model, fingerprint and marker path. Supply the same packet, profile and ordered attachments. With an active journal add `--journal JOURNAL` and add `--final-review` only when `next.final_review` is true. The CLI records intent before sending. A mismatch requires inspecting the changed inputs and validating again. Keep subscription credentials separate from custom endpoints.
+3. Only with permission for all data and an enabled build use `amp run --provider codex --request - --model MODEL --review-sha256 HASH --once FILE`. Replace MODEL, HASH and FILE with that same authorized model, fingerprint and marker path. Pass the parsed review_sha256 variable directly after checking 64 lowercase hex characters. Supply the same packet, profile and ordered attachments. With an active journal add `--journal JOURNAL` and add `--final-review` only when `next.final_review` is true. The CLI records intent before sending. A mismatch requires inspecting the changed inputs and validating again. Keep subscription credentials separate from custom endpoints.
 4. Mark spent on dispatch or uncertain dispatch. Preserve unknown when the outcome is uncertain. Abstention, partial output and insufficient evidence end the consultation. Never retry automatically or add a second review call.
 
 Apply the first matching row. A local action never spends the allowance. A pause always stops work immediately. For substantive work, apply the delivery check below before classifying the task as complete. A settled subquestion closes only that decision.
@@ -213,6 +236,7 @@ Apply the first matching row. A local action never spends the allowance. A pause
 | Explicit authorized consultation | Consult once |
 | Settled by evidence | Execute locally |
 | Known deciding check | Run it and reassess |
+| Unresolved stuck trigger | Consult once |
 | Available and material | Consult once |
 | No material choice | Execute locally |
 

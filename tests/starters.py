@@ -337,3 +337,5 @@ for runner, output in [
     empty = output.replace("1 passed", "0 passed").replace("1 test in", "0 tests in")
     verify("tests", dict(packet, output=empty), 1, "no_tests_executed")
 print("Native artifact and test checks passed.")
+subprocess.run([sys.executable, "-I", "-B", str(root / "tests/consult.py")],
+               env=dict(env, AMP_BIN=str(binary)), check=True)

@@ -1,6 +1,6 @@
 # amp
 
-Invoke `$amp` in Codex or `/amp` in Claude Code. The host reads the entire bundle and combines the relevant checks. No specialist selection or separate installation is needed. The standalone `amp` CLI handles a single validated consultation when needed. Installing the skill grants no permission to send data.
+Invoke `$amp` in Codex or `/amp` in Claude Code. Read Recovery and relevant guides unless local instructions require all. Use the [stuck check](amp/SKILL.md#when-luna-gets-stuck) after failed predictions. The check runs only when invoked and sends nothing without an authorized slot. Run `python -I -B tests/starters.py` with AMP_BIN set for the offline reload regression. No specialist selection or separate installation is needed. The standalone `amp` CLI handles a single validated consultation when needed. Installing the skill grants no permission to send data.
 
 ## Install
 
