@@ -155,11 +155,28 @@ TEST_HOLD = re.compile(
     r"\b(?:(?:do not|don['\u2019]t|never) (?:run|start|perform|execute) (?:any |more |another |the |next )*tests?"
     r"|(?:ask|wait) for (?:my )?(?:approval|permission) before (?:testing|running tests))\b", re.I)
 TEST_RELEASE = re.compile(r"^\s*I approve running the next test[.!]?\s*$", re.I)
+PREFINISH_FINALIZATION = re.compile(
+    r"\b(?:hand(?:ing)? (?:this |the work )?off|handoff|wrap(?:ping)? up|"
+    r"finali[sz](?:e|ing)|close(?:ing)? out (?:the |this )?task|ready to finish|"
+    r"(?:i am|i'm|we are|we're) (?:done|finished)(?: for now| here)?)\b", re.I)
+PREFINISH_VERIFIED = re.compile(
+    r"\b(?:the (?:issue|defect|problem|hand|grip) (?:is|was) (?:resolved|fixed)|"
+    r"(?:tests?|checks?|control) passed|(?:fix|result|recovery) (?:is |was )?verified|"
+    r"no longer (?:fails|shows|looks))\b", re.I)
+PREFINISH_UNRESOLVED = re.compile(
+    r"\b(?:unresolved|not resolved|still (?:fails|worse|stretched|distorted|broken)|"
+    r"failure remains|issue persists)\b", re.I)
+PREFINISH_REMINDER = (
+    "Before handoff, check whether one authorized discriminating test remains for this unresolved failure. "
+    "If so, run at most one within the existing scope and report its result. Otherwise state why it cannot run. "
+    "Respect stops, approvals, missing input, and task boundaries. No provider calls or scope expansion."
+)
 
 
-def observe(path, updates=None, resumed=None, correction=None):
+def observe(path, updates=None, resumed=None, correction=None, prefinish=None):
     passed = False
     unresolved = False
+    prefinish_failure = None
     # Stream only records useful for binding the task and reading public updates.
     task = message = ""
     blocked = False
@@ -185,6 +202,7 @@ def observe(path, updates=None, resumed=None, correction=None):
                 if m and task != m[1]:
                     task, message = m[1], ""
                     unresolved = False
+                    prefinish_failure = None
                     passed = False
                     for signals in (updates, resumed, correction):
                         if signals is not None:
@@ -193,6 +211,8 @@ def observe(path, updates=None, resumed=None, correction=None):
                 body = "\n".join(i.get("text", "") for i in p.get("content", []))
                 if p.get("role") == "user" and not body.startswith(("# AGENTS.md", "<skill>", "<environment_context>")):
                     message = ""
+                    if not re.match(r"^(?:continue|resume)\b", body, re.I):
+                        prefinish_failure = None
                     if correction is not None:
                         correction.clear()
                         if passed and re.search(r"\bstill accepts?\b.{0,45}\b(?:wrong|invalid|incorrect)\b.{0,45}\bas (?:correct|valid)\b", body, re.I):
@@ -213,6 +233,16 @@ def observe(path, updates=None, resumed=None, correction=None):
                     elif not p.get("delegated") and TEST_RELEASE.fullmatch(body):
                         test_hold = False
                     inherited |= bool(re.search(r"\b(?:resume|continue previous|handoff|journal)\b", body, re.I))
+                if p.get("role") == "assistant" and p.get("phase") in ("commentary", "final_answer"):
+                    current_failure = classify(body, True) if task and not WAITING.search(body) else None
+                    if PREFINISH_VERIFIED.search(body) or WAITING.search(body):
+                        prefinish_failure = None
+                    elif current_failure in RESUMABLE_HAND_FAILURES or PREFINISH_UNRESOLVED.search(body):
+                        prefinish_failure = True
+                    if (prefinish is not None and prefinish_failure
+                            and PREFINISH_FINALIZATION.search(body)
+                            and not PREFINISH_VERIFIED.search(body) and not WAITING.search(body)):
+                        prefinish.append(True)
                 if p.get("role") == "assistant" and p.get("phase") == "final_answer":
                     if resumed is not None:
                         resumed.clear()
@@ -275,6 +305,29 @@ def canonical_cwd(value):
     if os.name == "nt" and path.startswith("\\\\?\\"):
         path = path[4:]
     return os.path.normcase(os.path.normpath(path))
+
+
+def prefinish_trial_scope(event, home, task, now):
+    """Return a one-shot scope key only for an exact, short-lived local trial."""
+    session = event.get("session_id")
+    cwd = canonical_cwd(event.get("cwd"))
+    if not isinstance(session, str) or not session.strip() or not cwd or not isinstance(task, str):
+        return None
+    try:
+        scope = json.loads((home / "amp-prefinish-scope.json").read_bytes())
+    except (OSError, ValueError, TypeError):
+        return None
+    required = {"enabled", "session_id", "cwd", "task_id", "expires_at", "allow_one_diagnostic"}
+    expiry = scope.get("expires_at") if isinstance(scope, dict) else None
+    if (not isinstance(scope, dict) or set(scope) != required
+            or scope.get("enabled") is not True or scope.get("allow_one_diagnostic") is not True
+            or scope.get("session_id") != session or canonical_cwd(scope.get("cwd")) != cwd
+            or scope.get("task_id") != task
+            or not isinstance(expiry, (int, float)) or isinstance(expiry, bool)
+            or not now < expiry <= now + 900):
+        return None
+    identity = json.dumps([session, cwd, task, expiry], separators=(",", ":")).encode()
+    return hashlib.sha256(identity).hexdigest()
 
 
 def trusted_child_transcript(event, home, agent_id):
@@ -554,7 +607,8 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
         return
     updates, resumed = [], []
     correction = [] if trial else None
-    task, message, blocked, inherited = observe(path, updates, resumed, correction)
+    prefinish = []
+    task, message, blocked, inherited = observe(path, updates, resumed, correction, prefinish)
     trace(trial, event, "observed", blocked=blocked, bound=bool(task))
     if blocked or (home/"project-notes"/"NO_AUTO_AMP").exists():
         return
@@ -620,6 +674,18 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
                 state.pop(field, None)
         statefile.write_text(json.dumps(state))
         trace(trial, event, "checked", reason=reason, duplicate=reason in state.get("handled", []))
+        prefinish_key = prefinish_trial_scope(event, home, task, now())
+        if prefinish_key:
+            notes = scratch.read_text(encoding="utf8")
+            if (re.search(r"(?im)^\s*(?:PAUSED|COMPLETE|NO_DISPATCH)\b|active journal|unknown dispatch", notes)
+                    or list(folder.glob("*journal*"))):
+                return
+            if state.get("prefinish_emitted") == prefinish_key or not prefinish:
+                return
+            state["prefinish_emitted"] = prefinish_key
+            statefile.write_text(json.dumps(state))
+            trace(trial, event, "local-prefinish")
+            return PREFINISH_REMINDER
         if correction and message and live and not reason and not state.get("counterexample_prompted"):
             if re.search(r"(?im)^\s*(?:PAUSED|COMPLETE|NO_DISPATCH)\b", scratch.read_text(encoding="utf8")):
                 return

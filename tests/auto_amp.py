@@ -63,6 +63,13 @@ class Automatic(unittest.TestCase):
         self.append(type="custom_tool_call", input="python 'scripts/workspace.py' reload")
         return hook.workspace.scaffold(self.root,"reload",self.home/"project-notes")[1]
 
+    def prefinish_scope(self, *, task="reload", expires_at=600, enabled=True,
+                        allow_one_diagnostic=True, session_id=None, cwd=None):
+        scope = dict(enabled=enabled, session_id=session_id or self.event["session_id"],
+                     cwd=cwd or self.event["cwd"], task_id=task, expires_at=expires_at,
+                     allow_one_diagnostic=allow_one_diagnostic)
+        (self.home/"amp-prefinish-scope.json").write_text(json.dumps(scope))
+
     def child_scope(self, task="reload", agent_id="child-1", expires_at=1200,
                     ambiguity=False, recovery_status="authorized_available"):
         hook.workspace.scaffold(self.root, task, self.home/"project-notes")
@@ -238,6 +245,99 @@ class Automatic(unittest.TestCase):
                 scope_path.write_text(json.dumps(scope))
                 self.assertEqual(self.child_call(dict(event, tool_use_id="child-tool-3")),
                                  hook.CHILD_ESCALATION_GUIDANCE[reason])
+        self.assertFalse(self.sent)
+
+    def test_prefinish_guard_prompts_once_for_visible_unresolved_handoff(self):
+        self.bind()
+        self.prefinish_scope()
+        self.append(type="message", role="assistant", phase="final_answer",
+                    content=[dict(text=("The reversible 3.5x finger-chain trial made the hand worse. "
+                                        "No matched control result yet; I will hand this off now."))])
+        result = self.call(41, 100)
+        self.assertIn("Before handoff", result or "")
+        self.assertIn("at most one", result or "")
+        self.assertFalse(self.sent)
+
+    def test_prefinish_healthy_verified_handoff_is_silent(self):
+        self.bind()
+        self.prefinish_scope()
+        self.append(type="message", role="assistant", phase="final_answer",
+                    content=[dict(text=("The hand issue is resolved; the matched control passed. "
+                                        "I am handing this off."))])
+        self.assertIsNone(self.call(42, 100))
+        self.assertFalse(self.sent)
+
+    def test_prefinish_replay_emits_once_for_scope(self):
+        self.bind()
+        self.prefinish_scope()
+        self.append(type="message", role="assistant", phase="final_answer",
+                    content=[dict(text=("The reversible 3.5x finger-chain trial made the hand worse. "
+                                        "No matched control result yet; I will hand this off now."))])
+        self.assertIn("Before handoff", self.call(43, 100) or "")
+        self.assertIsNone(self.call(43, 100))
+        self.assertIsNone(self.call(44, 100))
+        state = json.loads(next((self.home/"project-notes").rglob("auto-amp.json")).read_text())
+        self.assertTrue(state.get("prefinish_emitted"))
+        self.assertNotIn("3.5x", json.dumps(state))
+        self.assertFalse(self.sent)
+
+    def test_prefinish_waits_for_a_visible_post_tool_invocation(self):
+        self.bind()
+        self.prefinish_scope()
+        self.append(type="message", role="assistant", phase="final_answer",
+                    content=[dict(text="The reversible finger-chain trial made the hand worse." )])
+        self.assertIsNone(self.call(45, 100))
+        self.append(type="message", role="assistant", phase="final_answer",
+                    content=[dict(text="I will hand this off without a matched control." )])
+        # There is no callback until another existing PostToolUse event arrives.
+        self.assertIn("Before handoff", self.call(46, 100) or "")
+        self.assertFalse(self.sent)
+
+    def test_prefinish_scope_and_safety_gates_fail_closed(self):
+        message = ("The reversible 3.5x finger-chain trial made the hand worse. "
+                   "No matched control result yet; I will hand this off now.")
+        for label, scope_options, final_text, user_text, note in [
+            ("missing_scope", None, message, None, None),
+            ("expired", {"expires_at": 99}, message, None, None),
+            ("wrong_session", {"session_id": "other-session"}, message, None, None),
+            ("wrong_cwd", {"cwd": "C:\\other"}, message, None, None),
+            ("wrong_task", {"task": "other"}, message, None, None),
+            ("no_authorized_test", {"allow_one_diagnostic": False}, message, None, None),
+            ("stop", {}, message, "Do not run another test until I approve.", None),
+            ("approval_pending", {}, "The finger-chain trial made the hand worse. Waiting for approval before handoff.", None, None),
+            ("missing_input", {}, "The finger-chain trial made the hand worse. Waiting for the missing capture before handoff.", None, None),
+            ("journal", {}, message, None, "active journal"),
+            ("closed_ledger", {}, message, None, "NO_DISPATCH"),
+        ]:
+            with self.subTest(label=label):
+                case = type(self)()
+                case.setUp()
+                try:
+                    case.bind()
+                    if scope_options is not None:
+                        case.prefinish_scope(**scope_options)
+                    if user_text:
+                        case.say(user_text, "user")
+                    if note:
+                        scratch = next((case.home/"project-notes").rglob("SCRATCH.md"))
+                        scratch.write_text(scratch.read_text() + "\n" + note, encoding="utf8")
+                    case.append(type="message", role="assistant", phase="final_answer",
+                                content=[dict(text=final_text)])
+                    case.assertIsNone(case.call(47, 100))
+                    case.assertFalse(case.sent)
+                finally:
+                    case.doCleanups()
+
+    def test_prefinish_does_not_cross_task_boundary(self):
+        self.bind()
+        self.prefinish_scope()
+        self.append(type="message", role="assistant", phase="final_answer",
+                    content=[dict(text="The finger-chain trial made the hand worse." )])
+        self.append(type="custom_tool_call", input="python 'scripts/workspace.py' other")
+        self.append(type="message", role="assistant", phase="final_answer",
+                    content=[dict(text=("The finger-chain trial made the hand worse. "
+                                        "I will hand this off without a matched control."))])
+        self.assertIsNone(self.call(48, 100))
         self.assertFalse(self.sent)
 
     def test_child_malformed_decision_metadata_fails_closed(self):
