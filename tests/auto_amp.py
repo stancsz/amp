@@ -36,6 +36,22 @@ class Automatic(unittest.TestCase):
     def call(self, i=1, t=0):
         return hook.handle(dict(self.event, tool_use_id=str(i)), self.root, self.home, self.ask, lambda:t)
 
+    def test_agent_id_guard_excludes_subagent_events_before_observation(self):
+        # Same sanitized PostToolUse fixture; only agent_id differs. The parent
+        # reaches transcript observation, while the subagent must return first.
+        with patch.object(hook, "observe", wraps=hook.observe) as observe:
+            parent = hook.handle(dict(self.event, tool_use_id="parent"), self.root,
+                                 self.home, self.ask)
+            self.assertIsNone(parent)
+            self.assertEqual(observe.call_count, 1)
+            self.assertFalse(self.sent)  # no actual or intercepted dispatch
+
+            child = hook.handle(dict(self.event, tool_use_id="child", agent_id="child-123"),
+                                self.root, self.home, self.ask)
+            self.assertIsNone(child)
+            self.assertEqual(observe.call_count, 1)
+            self.assertFalse(self.sent)
+
     def append(self, **payload):
         with self.path.open("a", encoding="utf8") as f:
             f.write(json.dumps(dict(type="response_item", payload=payload))+"\n")
