@@ -144,6 +144,45 @@ def trial_for(event):
     return None
 
 
+def observe_only_requested(folder):
+    if folder is None:
+        return False
+    try:
+        spec = json.loads((folder/"scope.json").read_bytes())
+    except (OSError, TypeError, ValueError):
+        return False
+    return isinstance(spec, dict) and spec.get("observe_only") is True
+
+
+def observe_only_scope(folder, event, now=time.time):
+    """Recognize an exact, active, explicitly passive trial scope."""
+    if folder is None:
+        return False
+    try:
+        spec = json.loads((folder/"scope.json").read_bytes())
+        if not isinstance(spec, dict) or not isinstance(spec.get("sessions"), dict):
+            return False
+        session = event.get("session_id")
+        cwd = canonical_cwd(event.get("cwd"))
+        expiry = spec.get("until")
+        additional = spec.get("additional_cwds", {})
+        if not isinstance(additional, dict):
+            return False
+        extra_paths = additional.get(session, [])
+        if not isinstance(extra_paths, list):
+            return False
+        approved = [spec["sessions"][session], *extra_paths]
+        paths = [canonical_cwd(value) for value in approved]
+        current = now()
+    except (KeyError, OSError, TypeError, ValueError):
+        return False
+    return (isinstance(spec, dict) and spec.get("observe_only") is True
+            and isinstance(session, str) and bool(session.strip()) and cwd is not None
+            and all(path is not None for path in paths) and cwd in paths
+            and isinstance(expiry, (int, float)) and not isinstance(expiry, bool)
+            and current < expiry <= current + 900)
+
+
 
 WAITING = re.compile(
     r"\b(?:once you|if you|when you|after you|please (?:bring|upload|provide|send|confirm|approve)|"
@@ -327,6 +366,46 @@ def failure(event, transcript_completion=None):
                 return None
             return verdict
     return transcript_completion
+
+
+def observe_only_handle(event, root, home, trial, *, warlink=True):
+    """Observe one scoped PostToolUse event without normal task or provider side effects."""
+    if event.get("hook_event_name") != "PostToolUse":
+        return
+    if event.get("agent_id"):
+        trace(trial, event, "observe-only-classified", reason=None, failed=failure(event),
+              blocked=False, bound=False, child=True)
+        return
+    cwd = Path(event.get("cwd") or "").resolve()
+    if cwd != root and not (warlink and cwd == root/"WarlinkRange"):
+        return
+    if any((p/".codex"/"NO_AUTO_AMP").exists() for p in {root, cwd}) or (home/"project-notes"/"NO_AUTO_AMP").exists():
+        return
+    session = event.get("session_id", "")
+    path = Path(event.get("transcript_path") or "").resolve()
+    sessions = (home/"sessions").resolve()
+    if os.name == "nt" and not path.is_relative_to(sessions) and path.is_file():
+        for parent in path.parents:
+            if parent.name.lower() == "sessions" and parent.samefile(sessions):
+                candidate = (sessions/path.relative_to(parent)).resolve(strict=True)
+                if candidate.samefile(path):
+                    path = candidate
+                break
+    if (not session or not path.is_relative_to(sessions)
+            or not path.name.endswith("-" + session + ".jsonl") or not path.is_file()):
+        trace(trial, event, "observe-only-classified", reason=None, failed=None, blocked=True, bound=False)
+        return
+    updates, resumed = [], []
+    completion = dict(session_id=session, turn_id=event.get("turn_id"), tool_use_id=event.get("tool_use_id"))
+    task, message, blocked, inherited = observe(path, updates, resumed, completion=completion)
+    reason = classify(message, warlink)
+    if warlink and resumed and resumed[0] in RESUMABLE_HAND_FAILURES and message:
+        if reason in (None, "shared", "weak", "grip"):
+            reason = resumed[0]
+    if message and not warlink:
+        reason = reason or focus_signal(updates)
+    trace(trial, event, "observe-only-classified", reason=None if blocked else reason,
+          failed=failure(event, completion["kind"]), blocked=blocked, bound=bool(task))
 
 
 def next_slot(folder, limit):
@@ -634,7 +713,12 @@ def installed_ask(packet, marker, attachments, journal, *, tier="routine", trial
     return consult.consult(packet, marker, attachments, journal, **options)
 
 
-def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=True, live=True, trial=None):
+def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=True, live=True,
+           trial=None, observe_only=False):
+    if observe_only or observe_only_requested(trial):
+        if observe_only_scope(trial, event, now):
+            return observe_only_handle(event, root, home, trial, warlink=warlink)
+        return
     if event.get("hook_event_name") != "PostToolUse":
         return
     if event.get("agent_id"):
@@ -819,6 +903,7 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
 
 
 if __name__ == "__main__":
+    observe_only = False
     try:
         parser = argparse.ArgumentParser()
         parser.add_argument("legacy", type=Path, nargs="?")
@@ -834,11 +919,14 @@ if __name__ == "__main__":
         live = bool(args.legacy or args.mode == "all" or
                     (args.mode == "selected" and (root in args.project or cwd in args.project)))
         trial = trial_for(event)
-        trace(trial, event, "entry", agent=bool(event.get("agent_id")), transcript=bool(event.get("transcript_path")))
-        context = handle(event, root, warlink=bool(match), live=live, trial=trial)
-        trace(trial, event, "returned" if context else "quiet")
+        observe_only = observe_only_requested(trial)
+        if trial and not observe_only:
+            trace(trial, event, "entry", agent=bool(event.get("agent_id")), transcript=bool(event.get("transcript_path")))
+        context = handle(event, root, warlink=bool(match), live=live, trial=trial, observe_only=observe_only)
+        if trial and not observe_only:
+            trace(trial, event, "returned" if context else "quiet")
     except Exception as error:
-        if "trial" in globals() and trial:
+        if "trial" in globals() and trial and not observe_only:
             trace(trial, event, "error", kind=type(error).__name__)
         context = "Automatic Amp could not verify state. Check task binding and receipts before retrying."
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse",

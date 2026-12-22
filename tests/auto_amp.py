@@ -1,9 +1,12 @@
 """Warlink replay with intercepted provider and isolated task storage."""
 import json
 import hashlib
+import os
 from pathlib import Path
 import sys
+import subprocess
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -53,6 +56,105 @@ class Automatic(unittest.TestCase):
             hook.observe(self.path)
         self.assertEqual(seen, [1024 * 1024])
 
+    def test_observe_only_exact_scope_records_classification_without_side_effects(self):
+        scratch = self.bind()
+        self.say("The bind-pose capture is clean, while the Range-driven capture is distorted.")
+        self.event.update(turn_id="turn-observe", tool_use_id="tool-observe", tool_response="private-canary")
+        self.write_parent_completion(self.event, 1, "failed")
+        before = scratch.read_bytes()
+        trial = self.observe_scope()
+        reservation = trial/"reservation-0.json"
+        reservation.write_bytes(b"existing reservation bytes")
+        event = dict(self.event)
+        self.assertTrue(hook.observe_only_scope(trial, event, lambda:1000))
+        with patch.object(hook, "observe", wraps=hook.observe) as observe:
+            result = hook.handle(event, self.root, self.home, self.ask, lambda:1000,
+                                 trial=trial, observe_only=True)
+        self.assertIsNone(result)
+        self.assertEqual(observe.call_count, 1)
+        self.assertFalse(self.sent)
+        self.assertEqual(scratch.read_bytes(), before)
+        self.assertEqual(reservation.read_bytes(), b"existing reservation bytes")
+        self.assertFalse(list(scratch.parent.glob("auto-amp.json")))
+        records = [json.loads(line) for line in (trial/"events.jsonl").read_text().splitlines()]
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["outcome"], "observe-only-classified")
+        self.assertEqual(records[0]["reason"], "deformation")
+        self.assertIs(records[0]["failed"], True)
+        self.assertNotIn("private-canary", (trial/"events.jsonl").read_text())
+
+    def test_observe_only_scope_is_exact_and_expiring(self):
+        trial = self.observe_scope(expires_at=1500)
+        self.assertTrue(hook.observe_only_scope(trial, self.event, lambda:1000))
+        self.assertFalse(hook.observe_only_scope(trial, dict(self.event, session_id="other"), lambda:1000))
+        self.assertFalse(hook.observe_only_scope(trial, dict(self.event, cwd=str(self.root/"other")), lambda:1000))
+        self.assertFalse(hook.observe_only_scope(trial, self.event, lambda:1500))
+        self.assertFalse(hook.observe_only_scope(trial, self.event, lambda:599))
+        self.assertFalse(hook.observe_only_scope(trial, dict(self.event, cwd=None), lambda:1000))
+        self.assertFalse(hook.observe_only_scope(trial, self.event, lambda:599))
+        self.assertFalse(hook.observe_only_scope(trial, dict(self.event, cwd=None), lambda:1000))
+        scope_path = trial/"scope.json"
+        scope = json.loads(scope_path.read_text())
+        scope.pop("observe_only")
+        scope_path.write_text(json.dumps(scope))
+        self.assertFalse(hook.observe_only_scope(trial, self.event, lambda:1000))
+
+    def test_observe_only_invalid_scope_returns_without_falling_through(self):
+        trial = self.observe_scope(expires_at=999)
+        with patch.object(hook, "observe", wraps=hook.observe) as observe:
+            result = hook.handle(dict(self.event, tool_response={"exit_code":1}), self.root,
+                                 self.home, self.ask, lambda:1000, trial=trial)
+        self.assertIsNone(result)
+        self.assertEqual(observe.call_count, 0)
+        self.assertFalse(self.sent)
+        self.assertFalse((trial/"events.jsonl").exists())
+
+    def test_observe_only_trace_distinguishes_unknown_failure_and_success(self):
+        scratch = self.bind()
+        self.say("The bind-pose capture is clean, while the Range-driven capture is distorted.")
+        trial = self.observe_scope()
+        original = scratch.read_bytes()
+        cases = [("failure", 1, "failed", "opaque"),
+                 ("success", 0, "completed", "opaque"),
+                 ("unknown", None, None, "Process exited with code 1")]
+        for tool, code, status, response in cases:
+            self.event.update(turn_id="turn-"+tool, tool_use_id=tool, tool_response=response)
+            if status:
+                self.write_parent_completion(self.event, code, status)
+            self.assertIsNone(hook.handle(dict(self.event), self.root, self.home, self.ask, lambda:1000,
+                                          trial=trial, observe_only=True))
+        records = [json.loads(line) for line in (trial/"events.jsonl").read_text().splitlines()]
+        self.assertEqual([record["outcome"] for record in records],
+                         ["observe-only-classified"] * 3)
+        self.assertEqual([record["failed"] for record in records], [True, False, None])
+        self.assertEqual(scratch.read_bytes(), original)
+        self.assertFalse(self.sent)
+        self.assertFalse(list(scratch.parent.glob("auto-amp.json")))
+        self.assertNotIn("Process exited with code 1", (trial/"events.jsonl").read_text())
+
+    def test_observe_only_entrypoint_emits_classification_without_dispatch(self):
+        self.bind()
+        self.say("The bind-pose capture is clean, while the Range-driven capture is distorted.")
+        self.event.update(turn_id="turn-main", tool_use_id="tool-main", tool_response="private-canary")
+        self.write_parent_completion(self.event, 1, "failed")
+        trial = self.observe_scope(expires_at=time.time()+60)
+        reservation = trial/"reservation-0.json"
+        reservation.write_bytes(b"keep")
+        env = dict(os.environ, CODEX_HOME=str(self.home), HOME=str(self.root/"no-amp-home"),
+                   USERPROFILE=str(self.root/"no-amp-home"))
+        result = subprocess.run([sys.executable, str(Path(hook.__file__).resolve()), "--warlink", str(self.root)],
+                                input=json.dumps(self.event), text=True, capture_output=True,
+                                cwd=self.root, env=env, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {})
+        self.assertEqual(reservation.read_bytes(), b"keep")
+        records = [json.loads(line) for line in (trial/"events.jsonl").read_text().splitlines()]
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["outcome"], "observe-only-classified")
+        self.assertEqual(records[0]["reason"], "deformation")
+        self.assertIs(records[0]["failed"], True)
+        self.assertNotIn("private-canary", (trial/"events.jsonl").read_text())
+
     def test_agent_id_guard_excludes_subagent_events_before_observation(self):
         # Same sanitized PostToolUse fixture; only agent_id differs. The parent
         # reaches transcript observation, while the subagent must return first.
@@ -86,6 +188,16 @@ class Automatic(unittest.TestCase):
                      cwd=cwd or self.event["cwd"], task_id=task, expires_at=expires_at,
                      allow_one_diagnostic=allow_one_diagnostic)
         (self.home/"amp-prefinish-scope.json").write_text(json.dumps(scope))
+
+    def observe_scope(self, *, session_id=None, cwd=None, expires_at=1500, enabled=True):
+        folder = self.home/"amp-luna-trial"
+        folder.mkdir(parents=True, exist_ok=True)
+        key = session_id or self.event["session_id"]
+        scope = dict(sessions={key:cwd or self.event["cwd"]},
+                     additional_cwds={key:[str(self.root/"WarlinkRange")]},
+                     until=expires_at, observe_only=enabled)
+        (folder/"scope.json").write_text(json.dumps(scope))
+        return folder
 
     def child_scope(self, task="reload", agent_id="child-1", expires_at=1200,
                     ambiguity=False, recovery_status="authorized_available"):
