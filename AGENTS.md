@@ -14,6 +14,8 @@ Run CI/CD only locally with `python tests/local_ci.py` and on Linux also `python
 
 ## Global agent setup
 
+For Codex, offer `python tools/install.py --setup preview` before changing global files. Apply only selected modules with permission. When project-memory is managed by setup, skip manual insertion of the same guidance. Never apply a profile solely because someone installed the bundle.
+
 When configuring amp for a user who authorizes global instruction changes, merge the Project notes section below into their global `AGENTS.md` (default for Codex is `~/.codex/AGENTS.md`). Preserve existing instructions, add missing guidance for `SCRATCH.md` and `MEMORY.md` only once, then verify both entries. Leave global hooks off.
 
 ## Project notes

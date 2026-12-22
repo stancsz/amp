@@ -23,6 +23,8 @@
 
 <p align="center"><sub>WARLINK RANGE 07　 /　 Unreal Engine　 /　 In-game capture</sub></p>
 
+[Optional Codex setup](skills/README.md) offers Solo, Balanced, Economy and custom profiles. Preview with `python tools/install.py --setup preview`.
+
 ## What can hide between 900 frames?
 
 Follow the white plate as Luna’s camera enters lane 07. Then watch the left hand as the reload begins. How many frames could you cut before the movement felt wrong?
