@@ -290,7 +290,8 @@ def child_transcript_failure_kind(event, home, agent_id):
                     record = json.loads(line)
                 except (ValueError, TypeError):
                     return None
-                if not isinstance(record, dict) or record.get("type") != "response_item":
+                if (not isinstance(record, dict)
+                        or record.get("type") not in ("response_item", "event_msg")):
                     continue
                 item = record.get("payload")
                 if (not isinstance(item, dict) or item.get("type") != "item_completed"

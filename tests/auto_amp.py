@@ -79,7 +79,7 @@ class Automatic(unittest.TestCase):
                                path=None):
         path = path or self.home/"sessions"/f"rollout-{event['agent_id']}.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
-        record = dict(type="response_item", payload=dict(type="item_completed",
+        record = dict(type="event_msg", payload=dict(type="item_completed",
                        thread_id=thread_id or event["agent_id"], turn_id=turn_id or event["turn_id"],
                        item=dict(type="CommandExecution", id=tool_id or event["tool_use_id"],
                                  status=status, exit_code=code,
