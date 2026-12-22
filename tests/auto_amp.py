@@ -63,12 +63,14 @@ class Automatic(unittest.TestCase):
         self.append(type="custom_tool_call", input="python 'scripts/workspace.py' reload")
         return hook.workspace.scaffold(self.root,"reload",self.home/"project-notes")[1]
 
-    def child_scope(self, task="reload", agent_id="child-1", expires_at=1200):
-        self.bind()
+    def child_scope(self, task="reload", agent_id="child-1", expires_at=1200,
+                    ambiguity=False, recovery_status="authorized_available"):
+        hook.workspace.scaffold(self.root, task, self.home/"project-notes")
         event = dict(self.event, agent_id=agent_id, tool_use_id="child-tool-1",
                      tool_response={"exit_code":1})
         scope = dict(enabled=True, parent_session_id=event["session_id"], agent_id=agent_id,
-                     cwd=event["cwd"], task_id=task, expires_at=expires_at)
+                     cwd=event["cwd"], task_id=task, expires_at=expires_at,
+                     ambiguity=ambiguity, recovery_status=recovery_status)
         (self.home/"amp-child-scope.json").write_text(json.dumps(scope))
         return event
 
@@ -111,7 +113,7 @@ class Automatic(unittest.TestCase):
             self.assertIsNone(self.child_call(event))
             self.assertIsNone(self.child_call(event))  # duplicate tool_use_id
             second = dict(event, tool_use_id="child-tool-2")
-            self.assertEqual(self.child_call(second), hook.CHILD_DIAGNOSTIC)
+            self.assertEqual(self.child_call(second), hook.CHILD_RECOVERY_GUIDANCE)
             self.assertIsNone(self.child_call(second))
             third = dict(event, tool_use_id="child-tool-3")
             self.assertIsNone(self.child_call(third))  # one diagnostic per scope
@@ -124,7 +126,7 @@ class Automatic(unittest.TestCase):
         success = dict(event, tool_use_id="child-success", tool_response={"isError":False})
         self.assertIsNone(self.child_call(success))
         self.assertIsNone(self.child_call(dict(event, tool_use_id="child-tool-2")))
-        self.assertEqual(self.child_call(dict(event, tool_use_id="child-tool-3")), hook.CHILD_DIAGNOSTIC)
+        self.assertEqual(self.child_call(dict(event, tool_use_id="child-tool-3")), hook.CHILD_RECOVERY_GUIDANCE)
         self.assertFalse(self.sent)
 
     def test_child_unknown_or_text_only_failure_is_ignored(self):
@@ -143,8 +145,46 @@ class Automatic(unittest.TestCase):
         self.assertIsNone(self.child_call(event))
         second = dict(event, tool_use_id="child-tool-2")
         self.write_child_completion(second, 1, "failed")
-        self.assertEqual(self.child_call(second), hook.CHILD_DIAGNOSTIC)
-        self.assertNotIn("do-not-read", hook.CHILD_DIAGNOSTIC)
+        self.assertEqual(self.child_call(second), hook.CHILD_RECOVERY_GUIDANCE)
+        self.assertNotIn("do-not-read", hook.CHILD_RECOVERY_GUIDANCE)
+        self.assertFalse(self.sent)
+
+    def test_child_escalates_only_for_ambiguity_permission_or_exhaustion(self):
+        cases = [
+            (dict(ambiguity=True), "ambiguity"),
+            (dict(recovery_status="permission_missing"), "permission"),
+            (dict(recovery_status="exhausted"), "exhausted"),
+        ]
+        for options, reason in cases:
+            with self.subTest(reason=reason):
+                event = self.child_scope(task=f"child-{reason}", **options)
+                self.assertIsNone(self.child_call(event))
+                result = self.child_call(dict(event, tool_use_id="child-tool-2"))
+                self.assertEqual(result, hook.CHILD_ESCALATION_GUIDANCE[reason])
+                self.assertFalse(self.sent)
+
+    def test_child_recovery_can_escalate_after_alternatives_become_exhausted(self):
+        event = self.child_scope()
+        self.assertIsNone(self.child_call(event))
+        self.assertEqual(self.child_call(dict(event, tool_use_id="child-tool-2")),
+                         hook.CHILD_RECOVERY_GUIDANCE)
+        scope_path = self.home/"amp-child-scope.json"
+        scope = json.loads(scope_path.read_text())
+        scope["recovery_status"] = "exhausted"
+        scope_path.write_text(json.dumps(scope))
+        self.assertIn("exhausted", self.child_call(dict(event, tool_use_id="child-tool-3")) or "")
+        self.assertFalse(self.sent)
+
+    def test_child_malformed_decision_metadata_fails_closed(self):
+        event = self.child_scope(ambiguity="false")
+        self.assertIsNone(self.child_call(event))
+        scope_path = self.home/"amp-child-scope.json"
+        scope = json.loads(scope_path.read_text())
+        scope["ambiguity"] = False
+        scope["recovery_status"] = "maybe"
+        scope_path.write_text(json.dumps(scope))
+        self.assertIsNone(self.child_call(dict(event, tool_use_id="child-tool-2")))
+        self.assertFalse(list((self.home/"amp-child-escalation").glob("*.json")))
         self.assertFalse(self.sent)
 
     def test_child_completion_requires_exact_thread_turn_tool_and_trusted_path(self):

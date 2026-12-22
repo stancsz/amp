@@ -34,10 +34,16 @@ FACTS = {
 
 RESUMABLE_HAND_FAILURES = frozenset({"aligned", "deformation", "rotation", "surface", "ineffective"})
 CHILD_SCOPE_MAX_SECONDS = 900
-CHILD_DIAGNOSTIC = (
-    "Repeated tool failures detected in this authorized child scope. "
-    "Ask your parent to decide: retry with a different approach, or stop?"
+CHILD_RECOVERY_GUIDANCE = (
+    "Use one independent safe alternative explicitly authorized within this exact task scope. "
+    "Do not repeat the failing action, expand scope, or incur automatic spending. "
+    "If no authorized alternative remains or permission is unclear, stop and ask your parent."
 )
+CHILD_ESCALATION_GUIDANCE = {
+    "ambiguity": "Ask your parent to clarify the ambiguous task or result before proceeding. Stay within existing authorization.",
+    "permission": "Ask your parent to confirm whether another recovery action is permitted. Do not proceed until permission is explicit.",
+    "exhausted": "Ask your parent for the next permitted step or to stop; the authorized alternatives are exhausted.",
+}
 
 
 def classify(text, warlink=False):
@@ -332,6 +338,17 @@ def child_failure_kind(event, home=None, agent_id=None):
     return child_transcript_failure_kind(event, home, agent_id) if home is not None else None
 
 
+def child_guidance_kind(ambiguous, recovery_status):
+    if not isinstance(ambiguous, bool) or recovery_status not in (
+            "authorized_available", "permission_missing", "exhausted"):
+        return None
+    if ambiguous:
+        return "ambiguity"
+    if recovery_status == "authorized_available":
+        return "recovery"
+    return "permission" if recovery_status == "permission_missing" else "exhausted"
+
+
 def child_scope(event, root, home, now):
     """Load one exact, explicit local child scope without reading transcripts."""
     agent_id = event.get("agent_id")
@@ -344,7 +361,8 @@ def child_scope(event, root, home, now):
         scope = json.loads(scope_path.read_bytes())
     except (OSError, ValueError, TypeError):
         return None
-    required = {"enabled", "parent_session_id", "agent_id", "cwd", "task_id", "expires_at"}
+    required = {"enabled", "parent_session_id", "agent_id", "cwd", "task_id", "expires_at",
+                "ambiguity", "recovery_status"}
     if (not isinstance(scope, dict) or set(scope) != required or scope.get("enabled") is not True
             or scope.get("parent_session_id") != session or scope.get("agent_id") != agent_id
             or canonical_cwd(scope.get("cwd")) != cwd):
@@ -354,6 +372,9 @@ def child_scope(event, root, home, now):
     if (not isinstance(task, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,79}", task)
             or not isinstance(expiry, (int, float)) or isinstance(expiry, bool)
             or not now < expiry <= now + CHILD_SCOPE_MAX_SECONDS):
+        return None
+    guidance = child_guidance_kind(scope.get("ambiguity"), scope.get("recovery_status"))
+    if guidance is None:
         return None
     if (Path(root) / ".codex" / "NO_AUTO_AMP").exists():
         return None
@@ -366,7 +387,7 @@ def child_scope(event, root, home, now):
     if not isinstance(tool_id, str) or not tool_id.strip():
         return None
     return dict(parent_session_id=session, agent_id=agent_id, cwd=cwd, task_id=task,
-                expires_at=expiry, tool_use_id=tool_id,
+                expires_at=expiry, tool_use_id=tool_id, guidance=guidance,
                 outcome=child_failure_kind(event, home, agent_id))
 
 
@@ -409,15 +430,24 @@ def handle_child(event, root, home, now=time.time):
             failures = 0
         else:
             failures += 1
-        emitted = state.get("diagnostic_emitted") is True
-        should_emit = scope["outcome"] == "failure" and failures >= 2 and not emitted
+        emitted = state.get("guidance_emitted", [])
+        if "guidance_emitted" not in state and state.get("diagnostic_emitted") is True:
+            emitted = ["escalation"]
+        if (not isinstance(emitted, list)
+                or any(value not in ("recovery", "escalation") for value in emitted)):
+            return
+        guidance = scope["guidance"]
+        history_key = "recovery" if guidance == "recovery" else "escalation"
+        should_emit = scope["outcome"] == "failure" and failures >= 2 and history_key not in emitted
+        updated_history = emitted + ([history_key] if should_emit else [])
         updated = dict(schema_version=1, parent_session_id=scope["parent_session_id"],
                        agent_id=scope["agent_id"], cwd=scope["cwd"], task_id=scope["task_id"],
                        expires_at=scope["expires_at"], seen_tool_use_ids=seen,
-                       consecutive_failures=failures, diagnostic_emitted=emitted or should_emit)
+                       consecutive_failures=failures, guidance_emitted=updated_history)
         statefile.write_text(json.dumps(updated), encoding="utf8")
         if should_emit:
-            return CHILD_DIAGNOSTIC
+            return (CHILD_RECOVERY_GUIDANCE if guidance == "recovery"
+                    else CHILD_ESCALATION_GUIDANCE[guidance])
     finally:
         lock.unlink(missing_ok=True)
 
