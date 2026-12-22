@@ -20,7 +20,7 @@ TASK = re.compile(r"""workspace\.py['"\\ ]*\s+['"]?([a-z0-9][a-z0-9_-]{0,79})\b"
 FACTS = {
     "focus": "A requested foreground action failed repeatedly. Check one safe, read-only signal that distinguishes stale identity from unavailable focus. Do not send input or bypass policy.",
     "shared": "Multiple related regions still show defects after a local change. A shared cause and separate local defects are both plausible.",
-    "weak": "An attempted change produced negligible measurable improvement. The cause remains unresolved.",
+    "weak": "The observations conflict or do not establish a measured change or acceptance result; direction and cause are unknown.",
     "repeat": "The same tool operation failed twice. Exact errors and environment are unavailable.",
     "stall": "Active debugging has continued for at least fifteen minutes with recurring failures and no reported progress."
 }
@@ -70,6 +70,75 @@ def classify(text):
     if re.search(r"\b(?:both|multiple|several)\b.{0,55}\b(?:still fail|remain broken|regressed|are failing)\b", s):
         return "shared"
     return None
+
+
+def weak_packet(message):
+    """Return fixed, bounded packet text without forwarding transcript text."""
+    s = message.lower()
+    pending = re.search(r"\b(?:will|pending|unverified|untested)\b", s)
+    negated = re.search(
+        r"\b(?:not|never|no longer|didn't|doesn't|isn't|wasn't)\b.{0,35}"
+        r"\b(?:worse|worsened|worsening|changed|change|difference|below|unmet|fail(?:s|ed)?)\b",
+        s,
+    )
+    if pending or negated:
+        return (
+            FACTS["weak"],
+            "What smallest reversible check would clarify the conflicting or incomplete result against a working control? "
+            "State predictions and an inconclusive result.",
+        )
+
+    no_measurement = re.search(
+        r"\b(?:no|zero|nil|none)\s+(?:(?:measured|measurable|quantified|recorded)\s+)?"
+        r"(?:output\s+)?(?:change|difference|delta|shift)\b|"
+        r"\b(?:measured|quantified|recorded)\s+(?:no|zero|nil|none)\s+"
+        r"(?:output\s+)?(?:change|difference|delta|shift)\b|"
+        r"\b(?:measured|quantified|recorded)\s+(?:output\s+)?"
+        r"(?:change|difference|delta|shift)\s+(?:was|is)\s+(?:zero|nil|none)\b|"
+        r"\bno\b.{0,25}\b(?:change|difference|delta|shift)\b.{0,25}\b(?:measured|recorded|observed)\b",
+        s,
+    )
+    worsening = re.search(r"\b(?:made|left)\b.{0,60}\bworse\b|\bworsened\b", s)
+    positive_outcome = re.search(
+        r"\b(?:outcome|result|acceptance|target|output|check)\b.{0,80}"
+        r"\b(?:now|currently|verified|confirmed|correct|met|fixed|resolved|acceptable)\b",
+        s,
+    )
+    measured_change = re.search(
+        r"\b(?:measured|quantified|recorded)\b.{0,80}\b(?:changed|change|difference|delta|shift)\b", s
+    )
+    observed_miss = re.search(
+        r"\b(?:outcome|result|acceptance|target)\b.{0,80}"
+        r"\b(?:still fails?|remains? (?:below|unmet|unchanged|inadequate|fragmented|unacceptable)|"
+        r"(?:did|does) not meet)\b",
+        s,
+    )
+    if no_measurement or (positive_outcome and (worsening or observed_miss)):
+        return (
+            FACTS["weak"],
+            "What smallest reversible check would clarify the conflicting or incomplete result against a working control? "
+            "State predictions and an inconclusive result.",
+        )
+
+    if worsening:
+        return (
+            "The reported outcome worsened after the attempt; cause unknown.",
+            "What smallest reversible check would confirm whether the reported worsening is repeatable "
+            "against a healthy control? State predicted outcomes and one inconclusive result.",
+        )
+
+    if measured_change and observed_miss and re.search(r"\bbut\b", s):
+        return (
+            "The measured output changed, but acceptance remains unmet; direction and cause unknown.",
+            "What smallest reversible comparison would show whether the reported measurement change "
+            "moves the target toward acceptance? State the control, predictions and one inconclusive result.",
+        )
+
+    return (
+        FACTS["weak"],
+        "What smallest reversible check would clarify the conflicting or incomplete result against a working control? "
+        "State predictions and an inconclusive result.",
+    )
 
 
 
@@ -869,8 +938,13 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, project_
         slot = next_slot(folder, 20 if "up to 20 focused consultations per task" in skill.read_text(encoding="utf8") else 1)
         if slot is None:
             return "Automatic Amp held. Check allowance, markers and prior receipts. Do not retry automatically."
-        packet = dict(schema_version=1, operation="ask", payload={}, evidence=[FACTS[reason]],
-                      goal="What smallest reversible test separates a shared cause from a local failure before another change? Challenge the approach. Give a control, predictions and an inconclusive result.",
+        evidence, goal = weak_packet(message) if reason == "weak" else (
+            FACTS[reason],
+            "What smallest reversible test separates a shared cause from a local failure before another change? "
+            "Challenge the approach. Give a control, predictions and an inconclusive result.",
+        )
+        packet = dict(schema_version=1, operation="ask", payload={}, evidence=[evidence],
+                      goal=goal,
                       constraints=["Use only these observations. Unknown details stay unknown. No patch. Keep unrelated inputs fixed."])
         if trial and tier_for(reason) == "routine":
             if not os.environ.get("OPENROUTER_API_KEY") or (trial/"reservation-3.json").exists():

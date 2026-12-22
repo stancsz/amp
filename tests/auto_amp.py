@@ -1030,6 +1030,139 @@ class Automatic(unittest.TestCase):
             "neither candidate passed."
         ), "weak")
 
+    def test_weak_packet_uses_only_explicit_worsening_or_measured_unmet_shapes(self):
+        worsening = hook.weak_packet(
+            "The reversible finger-chain trial made the hand worse. Long detached strips remain."
+        )
+        self.assertEqual(worsening[0], "The reported outcome worsened after the attempt; cause unknown.")
+        self.assertIn("repeatable against a healthy control", worsening[1])
+
+        changed = hook.weak_packet(
+            "The measured output changed, but the observed outcome remains below acceptance; neither candidate passed."
+        )
+        self.assertEqual(
+            changed[0],
+            "The measured output changed, but acceptance remains unmet; direction and cause unknown.",
+        )
+        self.assertIn("moves the target toward acceptance", changed[1])
+
+    def test_weak_packet_neutral_fallback_for_pending_negated_and_unmeasured_cases(self):
+        cases = (
+            "The result did not worsen; acceptance remains unmet.",
+            "Next, we will measure the output and compare candidates.",
+            "The trial changed exactly 23 vertices, but the rendered hand remained fragmented; "
+            "the outcome remains below acceptance.",
+            "The bind-pose capture is clean, while the driven capture is distorted.",
+        )
+        for text in cases:
+            with self.subTest(text=text):
+                evidence, goal = hook.weak_packet(text)
+                self.assertEqual(evidence, hook.FACTS["weak"])
+                self.assertIn("change or acceptance result", evidence)
+                self.assertNotIn("worsened after", evidence)
+                self.assertNotIn("measurement change", goal)
+
+    def test_weak_packet_historical_shapes_do_not_invent_measurements(self):
+        cases = (
+            ("The reversible 3.5x finger-chain trial made the hand worse. Long detached strips remain.", "worsened"),
+            ("A temporary snap aligned all 23 sampled bones across both hands, yet the rendered hand stayed stretched and fragmented.", "neutral"),
+            ("The render still shows detached, stretched finger strips. Matching joint transforms alone does not fix the visible hands.", "neutral"),
+            ("Resetting the mapped rotations to rest made the residuals worse and left the render fragmented.", "worsened"),
+            ("The bind-pose capture is clean, while the Range-driven capture is distorted.", "neutral"),
+            ("The baseline report is clean, while the changed export is distorted.", "neutral"),
+        )
+        for text, expected in cases:
+            with self.subTest(text=text):
+                evidence, _ = hook.weak_packet(text)
+                if expected == "worsened":
+                    self.assertEqual(evidence, "The reported outcome worsened after the attempt; cause unknown.")
+                else:
+                    self.assertEqual(evidence, hook.FACTS["weak"])
+
+    def test_handler_sends_explicit_worsening_packet_without_transcript_text(self):
+        self.bind()
+        self.say("The reversible finger-chain trial made the hand worse. Long detached strips remain. privacy-canary")
+        self.assertIn("Test the control", self.call() or "")
+        self.assertEqual(
+            self.sent[-1]["evidence"],
+            ["The reported outcome worsened after the attempt; cause unknown."],
+        )
+        self.assertNotIn("privacy-canary", json.dumps(self.sent[-1]))
+        self.assertFalse(self.sent[-1].get("attachments"))
+
+    def test_handler_sends_changed_measurement_packet(self):
+        self.bind()
+        self.say("The measured output changed, but the observed outcome remains below acceptance; neither candidate passed.")
+        self.assertIn("Test the control", self.call() or "")
+        self.assertEqual(
+            self.sent[-1]["evidence"],
+            ["The measured output changed, but acceptance remains unmet; direction and cause unknown."],
+        )
+
+    def test_handler_historical_vertex_change_keeps_neutral_packet(self):
+        self.bind()
+        self.say(
+            "The trial changed exactly 23 vertices, but the rendered hand remained fragmented; "
+            "the observed outcome remains below acceptance, and neither candidate passed."
+        )
+        self.assertIn("Test the control", self.call() or "")
+        self.assertEqual(self.sent[-1]["evidence"], [hook.FACTS["weak"]])
+        self.assertNotIn("changed", self.sent[-1]["evidence"][0])
+        self.assertNotIn("worsened", self.sent[-1]["evidence"][0])
+
+    def test_handler_negated_worsening_keeps_neutral_packet(self):
+        self.bind()
+        self.say("The result did not worsen; acceptance remains unmet.")
+        self.assertIn("Test the control", self.call() or "")
+        self.assertEqual(self.sent[-1]["evidence"], [hook.FACTS["weak"]])
+        self.assertNotIn("worsened", self.sent[-1]["evidence"][0])
+
+    def test_handler_conflicting_success_and_failure_keeps_unknown_packet(self):
+        self.bind()
+        self.say(
+            "The measured output changed, but the outcome remains below acceptance. "
+            "The outcome is now verified and correct."
+        )
+        self.assertIn("Test the control", self.call() or "")
+        self.assertEqual(
+            self.sent[-1]["evidence"],
+            ["The observations conflict or do not establish a measured change or acceptance result; direction and cause are unknown."],
+        )
+        self.assertNotIn("worsened", self.sent[-1]["evidence"][0])
+        self.assertNotIn("remains unmet", self.sent[-1]["evidence"][0])
+
+    def test_handler_no_measured_change_keeps_unknown_packet(self):
+        self.bind()
+        self.say("There was no measured change, but the outcome remains below acceptance.")
+        self.assertIn("Test the control", self.call() or "")
+        self.assertEqual(
+            self.sent[-1]["evidence"],
+            ["The observations conflict or do not establish a measured change or acceptance result; direction and cause are unknown."],
+        )
+        self.assertNotIn("changed", self.sent[-1]["evidence"][0])
+
+    def test_handler_measured_zero_difference_keeps_unknown_packet(self):
+        self.bind()
+        self.say("The measured difference was zero, but acceptance remains unmet.")
+        self.assertIn("Test the control", self.call() or "")
+        self.assertEqual(
+            self.sent[-1]["evidence"],
+            ["The observations conflict or do not establish a measured change or acceptance result; direction and cause are unknown."],
+        )
+        self.assertNotIn("changed", self.sent[-1]["evidence"][0])
+
+    def test_handler_pending_measurement_emits_no_packet(self):
+        self.bind()
+        self.say("The measured output changed, but acceptance remains unmet. I will compare the result next.")
+        self.assertIsNone(self.call())
+        self.assertFalse(self.sent)
+
+    def test_handler_healthy_control_is_quiet(self):
+        self.bind()
+        self.say("The independent healthy control passed and the target was met.")
+        self.assertIsNone(self.call())
+        self.assertFalse(self.sent)
+
     def test_vertex_change_with_fragmented_render_misses_acceptance(self):
         self.assertEqual(hook.classify(
             "The trial changed exactly 23 vertices, but the rendered hand remained fragmented; "
