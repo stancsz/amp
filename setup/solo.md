@@ -1,2 +1,4 @@
 ## Solo
-Prefer Astra for planning, execution, AMP use and personal review. Do not initiate delegation by default. Preserve required independent checks and user approvals.
+<!-- solo --> Prefer Astra for planning, execution, AMP use and personal review.
+<!-- alone --> Do not initiate delegation by default.
+<!-- independent --> Preserve required independent checks and user approvals.

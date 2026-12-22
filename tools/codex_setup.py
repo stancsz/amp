@@ -12,7 +12,6 @@ import tempfile
 import threading
 import tomllib
 
-ROOT = Path(__file__).resolve().parents[1]
 LIMIT = "model_auto_compact_token_limit"
 PERCENT = "model_post_turn_compact_threshold_percent"
 PROFILES = {
@@ -199,14 +198,6 @@ def rollback(base, before):
     commit(base, before, restore)
 
 
-def policy(names):
-    chunks = []
-    for name in sorted(names - {"context"}):
-        template = (ROOT / "setup" / (name + ".md")).read_text(encoding="utf8")
-        chunks.append(f"<!-- {name} -->\n{template.strip()}\n")
-    return "".join(chunks)
-
-
 def choose():
     print(
         "balanced = Astra review + Luna execution, solo = Astra alone, economy = Luna, custom = select modules"
@@ -307,14 +298,19 @@ def main(home, argv):
         original[path], old[path] = data, managed
     parsed = tomllib.loads(original[config].decode("utf-8-sig"))
     if args.action == "uninstall":
+        guidance = ""
         names, supported = set(), {}
     else:
+        from semantic_rules import reconcile
+
+        guidance, coverage = reconcile(names, original[agents].decode("utf-8-sig"))
         info, supported = environment(home, args, values)
         current = tomllib.loads((before[config] or b"").decode("utf-8-sig"))
         for k in (LIMIT, PERCENT):
             info[k] = dict(
                 present=k in current, user_owned=k in parsed, supported=k in supported
             )
+        info["semantic_rules"] = coverage
         info["manual_policy_overlap"] = [
             key
             for key in ["Astra", "Luna", "MEMORY.md", "SCRATCH.md"]
@@ -341,7 +337,7 @@ def main(home, argv):
     }
     after = {}
     new = {"modules": sorted(names if proposed else names - {"context"})}
-    for path, body in [(agents, policy(names)), (config, settings(proposed))]:
+    for path, body in [(agents, guidance), (config, settings(proposed))]:
         data = original[path]
         existed = state.get(path.name, {}).get("existed", before[path] is not None)
         text = ""
