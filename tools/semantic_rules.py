@@ -103,7 +103,112 @@ def instructions(text):
                     yield value
 
 
+# Authorship requires an author and a writing action. Approval alone is insufficient.
+CREATIVE = {
+    "creative-handoff": r"versioned prompt.{0,50}luna.{0,36}unchanged.{0,70}verif|提示词版本.{0,32}原文执行.{0,24}验证",
+    "creative-revision": r"astra to rewrite.{0,60}rerun.{0,42}approval|astra.{0,20}改写.{0,30}重跑.{0,22}验收",
+    "creative-direction": r"creative intent.{0,80}(tone|engaging|original)|创意意图.{0,40}(情绪|有趣|原创)",
+    "creative-visual": r"(?:views?|inspects?|watches?).{0,50}(?:images|renders|video).{0,60}(?:composition|style|visual quality)|亲自看.{0,25}(?:画面|渲染|图片).{0,35}(?:构图|风格|视觉|品味)",
+    "creative-audio": r"(?:listens?|hears?).{0,32}(music|audio|mix|sound)\b|亲自(?:试听|听).{0,22}(音乐|声音|音频|混音)",
+    "creative-av": r"(?:watches|reviews).{0,50}(audiovisual|with sound).{0,48}(timing|pacing|sync)|视听.{0,24}(同步|节奏)",
+    "creative-game": r"(?:playtests?|plays?).{0,35}(?:game|loop).{0,50}(fun|interesting|engaging)|试玩.{0,28}(好玩|乐趣|有趣|手感)",
+    "creative-execution": r"(?:repetitive|token.heavy).{0,30}(execution|tasks)|重复.{0,24}(执行|搬砖)",
+    "creative-verification": r"(?:firsthand|personally).{0,70}unverified|亲自.{0,40}未验证",
+    "creative-copy": r"(?:all|every) (?:creative (?:copy|writing|text)|copywriting)|(?:所有|全部|任何).{0,5}(?:创意文字|创意写作|文案)",
+    "creative-docs": r"(?:important|key|critical) (?:documents|documentation|docs)|重要文档|关键文本",
+    "creative-prompts": r"(?:all|every) (?:model |creative |generation )?prompts?\b|(?:全部|所有|任何)(?:创意写作及|创意文字、|类型的|的)?提示词",
+    "creative-lifecycle": r"(?:first draft|concept).{0,40}(?:rewrit|revis).{0,30}final|构思.{0,20}(?:改写|修订).{0,12}定稿",
+    "creative-support": r"(?:verif\w* facts|fact.check).{0,70}(?:layout|implement).{0,70}test|查证事实.{0,24}(?:实现|排版).{0,18}测试",
+    "creative-boundary": r"(?:never|must not|cannot|does not|may not) (?:write|draft).{0,25}(?:rewrite|revise|redraft)|(?:不|禁止|不得)代拟.{0,12}(?:改写|重写)",
+}
+WRITE = r"\b(?:writes?|authors?|drafts?|composes?|authored|written)\b|亲笔|亲自(?:完成|编写|撰写)|执笔|撰写"
+DENY = r"\b(?:never|cannot|must not|does not|may not|only reviews?|do not)\b|不负责|不得|不代拟|不允许|禁止|仅审核|只审核"
+
+
+def creative_status(key, sentence, lines):
+    covered = False
+    for line in lines:
+        if line == norm(sentence):
+            covered = True
+            continue
+        denied = re.search(DENY, line)
+        if (
+            "luna" in line
+            and not denied
+            and re.search(
+                r"\bluna (?:may |can |should |must |will )?(?:draft|write|rewrite|author|prepare|compose)\w*\b|luna\s*(?:可以|可|负责|应|先|来)?(?:代拟|起草|写初稿|撰写|改写|编写|拟定)",
+                line,
+            )
+        ):
+            if re.search(
+                r"prompt|copy|creative|draft|wording|文案|提示词|初稿|创意|文档|readme",
+                line,
+            ):
+                impacted = {
+                    "creative-lifecycle",
+                    "creative-boundary",
+                    "creative-support",
+                    "creative-execution",
+                }
+                if re.search(r"prompt|提示词", line):
+                    impacted.update(
+                        {"creative-prompts", "creative-handoff", "creative-revision"}
+                    )
+                if re.search(r"readme|docs|document|文档", line):
+                    impacted.add("creative-docs")
+                if (
+                    re.search(r"copy|creative|wording|创意|文案", line)
+                    or len(impacted) == 4
+                ):
+                    impacted.add("creative-copy")
+                if key in impacted:
+                    return "review"
+        if (
+            re.search(
+                r"luna.{0,24}(?:decides?|judges?|owns?|决定|判断|负责).{0,30}(?:taste|fun|creative direction|品味|好玩|创意方向)",
+                line,
+            )
+            and not denied
+        ):
+            if key in {
+                "creative-direction",
+                "creative-visual",
+                "creative-av",
+                "creative-game",
+                "creative-audio",
+                "creative-execution",
+                "creative-verification",
+            }:
+                return "review"
+        if not re.search(CREATIVE[key], line):
+            continue
+        if key in {"creative-support", "creative-boundary", "creative-execution"}:
+            if "luna" in line:
+                covered = True
+        elif "astra" in line:
+            if denied or re.search(
+                r"\b(except|excluding|unless)\b|除外|例外|除非", line
+            ):
+                return "review"
+            if key in {
+                "creative-handoff",
+                "creative-revision",
+                "creative-direction",
+                "creative-visual",
+                "creative-audio",
+                "creative-av",
+                "creative-game",
+                "creative-verification",
+            }:
+                covered = True
+            if re.search(WRITE, line) or key == "creative-lifecycle":
+                covered = True
+    return "covered" if covered else "missing"
+
+
 def classify(key, sentence, lines):
+    if key in CREATIVE:
+        return creative_status(key, sentence, lines)
     covered = False
     for line in lines:
         if line == norm(sentence):

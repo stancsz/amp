@@ -25,6 +25,20 @@
 
 [Optional Codex setup](skills/README.md) offers Solo, Balanced, Economy and custom profiles. Preview with `python tools/install.py --setup preview`.
 
+## Creative Ownership in Balanced mode
+
+**Astra owns taste. Luna handles the heavy lifting.** In Balanced mode the lead decides what the work should make someone feel. Luna takes on repetitive, token-intensive work such as sorting sources, preparing assets, rendering variants, encoding media, processing logs and running regression tests.
+
+Astra looks at the finished image, listens to the mix and watches the cut with sound. For a game, Astra plays the loop and asks whether the next choice is interesting enough to keep playing. A smooth frame rate can confirm performance. Only playing can reveal how the controls feel. If Astra cannot see, hear or play the relevant result, that part stays unverified.
+
+Astra writes the first word and the last. That includes the label on a button, a product launch story, a README, a GitHub Pages headline, and the instructions in AGENTS.md and SKILL.md. Astra also designs and writes every prompt, from a system instruction embedded in code to a brief for an image, video, animation, piece of music or sound effect.
+
+For a launch video, Astra writes the script, plans the shots and writes the visual and music prompts. Luna checks facts, runs the authorized renders, builds the page and tests playback. If a line falls flat, Luna flags it and Astra rewrites it. Asking Astra to sign off on a Luna draft would skip the authorship this profile requires.
+
+**The prompt handoff** starts with Astra supplying the exact prompt, a version and success criteria. Luna runs that version unchanged, checks the output and returns the original artifact, settings and test evidence. If the result misses the mark, Luna identifies the defect. Astra rewrites the prompt, Luna reruns it and Astra personally reviews the new result before delivery.
+
+Preview the rules with `python tools/install.py --setup preview --mode balanced`. The installer leaves recognized equivalents in place and flags conflicts for review. These instructions guide the agents. They do not lock the editor or authorize publication.
+
 ## What can hide between 900 frames?
 
 Follow the white plate as Luna’s camera enters lane 07. Then watch the left hand as the reload begins. How many frames could you cut before the movement felt wrong?

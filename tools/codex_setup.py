@@ -16,7 +16,7 @@ LIMIT = "model_auto_compact_token_limit"
 PERCENT = "model_post_turn_compact_threshold_percent"
 PROFILES = {
     "balanced": (
-        "astra-review,luna-execution,amp-usage,project-memory,context",
+        "astra-review,creative-ownership,luna-execution,amp-usage,project-memory,context",
         160000,
         50,
     ),
@@ -26,6 +26,7 @@ PROFILES = {
 }
 MODULES = {
     "astra-review",
+    "creative-ownership",
     "luna-execution",
     "amp-usage",
     "project-memory",
@@ -200,7 +201,7 @@ def rollback(base, before):
 
 def choose():
     print(
-        "balanced = Astra review + Luna execution, solo = Astra alone, economy = Luna, custom = select modules"
+        "balanced = Astra authors and reviews + Luna executes, solo = Astra alone, economy = Luna, custom = select modules"
     )
     mode = input("Profile [balanced] (cancel to exit): ").strip() or "balanced"
     if mode == "cancel":
@@ -260,6 +261,8 @@ def main(home, argv):
     names = set((args.modules if args.modules is not None else defaults).split(","))
     if not names <= MODULES:
         parser.error("Choose valid modules. Custom mode requires --modules.")
+    if {"creative-ownership", "economy"} <= names:
+        parser.error("Creative Ownership requires an Astra lead")
     if (
         names & {"solo", "economy"}
         and len(names & {"solo", "economy", "astra-review", "luna-execution"}) > 1
