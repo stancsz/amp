@@ -156,6 +156,64 @@ class Automatic(unittest.TestCase):
                                       self.ask, trial=self.home))
         self.assertFalse(self.sent)
 
+    def test_rest_rotation_failed_on_resume(self):
+        self.bind()
+        failed = ("Resetting the mapped rotations to rest made the residuals worse "
+                  "and left the render fragmented.")
+        self.append(type="message", role="assistant", phase="final_answer", content=[dict(text=failed)])
+        self.say("Continue fixing the Range hands.", "user")
+        self.say("I will check the current records.")
+        self.assertIn("Test the control", self.call() or "")
+        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["rotation"]])
+        self.assertEqual(hook.tier_for("rotation", True), "strong")
+        self.assertIsNone(self.call(2))
+        self.assertIsNone(hook.classify("Resetting rotations to rest reduced residuals. Grip verified.", True))
+        self.assertIsNone(hook.classify(failed, False))
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows extended paths")
+    def test_restored_transcript(self):
+        self.range_resume()
+        self.event["transcript_path"] = "\\\\?\\" + str(self.path)
+        self.assertIn("Test the control", self.call() or "")
+
+    def test_external_transcript_held(self):
+        self.range_resume()
+        other = self.root / self.path.name
+        other.write_bytes(self.path.read_bytes())
+        self.event["transcript_path"] = str(other)
+        self.assertIsNone(self.call())
+        self.assertFalse(self.sent)
+
+    def test_approved_child_event_cwd(self):
+        trial = self.home/"amp-luna-trial"
+        trial.mkdir()
+        child = self.root/"WarlinkRange"
+        config = dict(sessions={"replay":str(self.root)}, until=9999999999,
+                      additional_cwds={"replay":[str(child)]})
+        (trial/"scope.json").write_text(json.dumps(config))
+        with patch.object(hook, "HOME", self.home):
+            self.assertEqual(hook.trial_for(dict(self.event, cwd=str(child))), trial)
+            self.assertIsNone(hook.trial_for(dict(self.event, cwd=str(self.root/"other"))))
+            self.assertIsNone(hook.trial_for(dict(self.event, session_id="other")))
+            config["until"]=0
+            (trial/"scope.json").write_text(json.dumps(config))
+            self.assertIsNone(hook.trial_for(dict(self.event, cwd=str(child))))
+
+    def test_mapped_transforms_alone_insufficient(self):
+        self.bind()
+        result = ("The render still shows detached, stretched finger strips. "
+                  "Matching joint transforms alone does not fix the visible hands.")
+        self.append(type="message", role="assistant", phase="final_answer", content=[dict(text=result)])
+        self.say("Continue fixing the Range hands.", "user")
+        self.say("I will check the skin.")
+        self.assertIn("Test the control", self.call() or "")
+        self.assertEqual(self.sent[0]["evidence"], [hook.FACTS["surface"]])
+        self.assertEqual(hook.tier_for("surface", True), "strong")
+        self.assertIsNone(self.call(2))
+        self.assertIsNone(hook.classify("Joint transforms match. The rendered hand is coherent.", True))
+        self.assertIsNone(hook.classify(result, False))
+        self.assertNotEqual(hook.classify("Joint transforms do not match. The mesh is still fragmented.", True), "surface")
+
     def test_resume_unrelated(self):
         self.range_resume("Summarize yesterday's work.")
         self.assertIsNone(self.call())

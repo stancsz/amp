@@ -18,6 +18,8 @@ HOME = Path(os.environ.get("CODEX_HOME", Path.home()/".codex")).resolve()
 BLOCK = re.compile(r"\b(?:pause|stop now|stop working|do not continue|no (?:external |model )?calls|local only|offline only|(?:disable|skip|no|never|don't|do not|without|avoid)\b.{0,45}\b(?:amp|astra|model calls|external|consultations?))\b", re.I)
 TASK = re.compile(r"""workspace\.py['"\\ ]*\s+['"]?([a-z0-9][a-z0-9_-]{0,79})\b""")
 FACTS = {
+    "surface": "Mapped joint transforms agree but the rendered hand is still distorted. This alone cannot locate the fault. Challenge the assumption that changing skin weights is justified.",
+    "rotation": "Resetting mapped hand rotations to rest worsened residuals and left the render fragmented. Separate parent-space conversion, pose evaluation and skin deformation using a matched control. Do not assume which stage is wrong.",
     "aligned": "A reversible snap aligned sampled hand bone positions, yet the rendered hand stayed stretched. Rotation, parent space and skin deformation are unverified. Which measurement separates them?",
     "focus": "Window activation has failed repeatedly. A desktop automation tool must confirm the intended foreground window before input. Focus policy, desktop activity and stale identity are competing causes. Give a safe read-only discriminator; no input or policy bypass.",
     "grip": "A finger relaxation adjustment made no clear difference to the hand silhouette in matched reload views. Contact and finger separation both matter.",
@@ -33,6 +35,12 @@ def classify(text, warlink=False):
     s = re.sub(r"\b(?:removed|eliminated|corrected) (?:the )?stretched silhouette\b", "", text.lower())
     if re.search(r"\b(?:resolved|fixed now|no longer|regression test|example|would trigger)\b", s):
         return None
+    if (warlink and re.search(r"\b(?:matching (?:mapped )?joint transforms alone|(?:joint|bone) transforms (?:match|agree)\b)", s)
+            and re.search(r"\b(?:render|mesh|hand|surface)\b.{0,55}\bstill\b.{0,55}\b(?:detached|stretched|fragmented|distorted)\b", s)):
+        return "surface"
+    if (warlink and re.search(r"\b(?:resetting|reset|restoring)\b.{0,55}\brotations?\b.{0,30}\brest\b", s)
+            and re.search(r"\b(?:worse|worsened|increased)\b.{0,80}\b(?:fragmented|broken|stretched)\b", s)):
+        return "rotation"
     if warlink and re.search(r"\bsnap aligned\b.{0,45}\bsampled bones\b.{0,70}\bhand (?:stayed|remained) stretched", s):
         return "aligned"
     if warlink and re.search(r"(?:still|both captures|persists|remains).{0,55}(?:stretching|stretched arm|distortion|broken strips)|stretching (?:persists|remains)", s):
@@ -102,9 +110,12 @@ def trial_for(event):
     config = folder/"scope.json"
     if config.is_file():
         spec = json.loads(config.read_bytes())
-        if (event.get("session_id") in spec["sessions"] and time.time() < spec["until"]
-                and Path(event["cwd"]).resolve() == Path(spec["sessions"][event["session_id"]]).resolve()):
-            return folder
+        session = event.get("session_id")
+        if session in spec["sessions"] and time.time() < spec["until"]:
+            # Shell commands may run in a different directory than file edits.
+            approved = [spec["sessions"][session], *spec.get("additional_cwds", {}).get(session, [])]
+            if Path(event["cwd"]).resolve() in {Path(d).resolve() for d in approved}:
+                return folder
     return None
 
 
@@ -173,7 +184,7 @@ def observe(path, updates=None, resumed=None, correction=None):
                         correction.clear()
                         passed = bool(task and re.search(r"\b(?:fixtures|tests|checks) pass(?:ed)?\b", body, re.I))
                     unresolved = classify(body, True) if task and not WAITING.search(body) else None
-                    if unresolved not in {"aligned", "deformation"}:
+                    if unresolved not in {"aligned", "deformation", "rotation", "surface"}:
                         unresolved = None
                     promised = hashlib.sha256(line).hexdigest() if PROMISE.search(body) else ""
                 if p.get("role") == "assistant" and p.get("phase") == "commentary":
@@ -218,7 +229,7 @@ def next_slot(folder, limit):
 
 
 def tier_for(reason, warlink):
-    return "strong" if warlink and reason in {"grip", "deformation", "shared", "aligned"} else "routine"
+    return "strong" if warlink and reason in {"grip", "deformation", "shared", "aligned", "rotation", "surface"} else "routine"
 
 
 def installed_ask(packet, marker, attachments, journal, *, tier="routine", trial=None, event=None):
@@ -259,8 +270,20 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
         return
     path = Path(event.get("transcript_path") or "").resolve()
     session = event.get("session_id", "")
-    if (not session or not path.is_relative_to((home/"sessions").resolve())
+    sessions = (home/"sessions").resolve()
+    # Desktop restoration can use a Windows extended drive path for the
+    # transcript and a regular drive path for CODEX_HOME. Require identity.
+    if os.name == "nt" and not path.is_relative_to(sessions) and path.is_file():
+        for parent in path.parents:
+            if parent.name.lower() == "sessions" and parent.samefile(sessions):
+                candidate = (sessions / path.relative_to(parent)).resolve(strict=True)
+                if candidate.samefile(path):
+                    path = candidate
+                    trace(trial, event, "session-alias")
+                break
+    if (not session or not path.is_relative_to(sessions)
             or not path.name.endswith("-" + session + ".jsonl") or not path.is_file()):
+        trace(trial, event, "held-transcript", exists=path.is_file(), inside=path.is_relative_to(sessions))
         return
     updates, resumed = [], []
     correction = [] if trial else None
@@ -269,7 +292,7 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
     if blocked or (home/"project-notes"/"NO_AUTO_AMP").exists():
         return
     reason = classify(message, warlink)
-    if warlink and resumed and resumed[0] in {"aligned", "deformation"} and message:
+    if warlink and resumed and resumed[0] in {"aligned", "deformation", "rotation", "surface"} and message:
         reason = reason or resumed[0]
     if trial and message and not warlink:
         reason = reason or focus_signal(updates)
@@ -360,6 +383,10 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
         packet = dict(schema_version=1, operation="ask", payload={}, evidence=[FACTS[reason]],
                       goal="What smallest reversible test separates a shared cause from a local failure before another change? Challenge the approach. Give a control, predictions and an inconclusive result.",
                       constraints=["Use only these observations. Unknown details stay unknown. No patch. Keep unrelated inputs fixed."])
+        if reason == "surface":
+            packet["goal"] = ("Choose one differential test beyond comparing isolated vertex positions. "
+                              "Give a measurable prediction, matched control, and falsifier in 120 words. "
+                              "What would invalidate the current diagnosis?")
         if trial and tier_for(reason, warlink) == "routine":
             if not os.environ.get("OPENROUTER_API_KEY") or (trial/"reservation-3.json").exists():
                 trace(trial, event, "held-key-or-budget")
@@ -380,7 +407,7 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, warlink=
             return f"Amp {status}. No verified advice. Reconcile before another dispatch."
         advisor = report.get("model") or consult.MODEL
         return (f"Amp consulted {advisor} automatically for task {task} in slot {slot:02}. Keep this same ledger. Treat this as a hypothesis. Verify before editing, "
-                "run the smallest safe check now if authorized. Compare a working control. Report what changed or the precise blocker before finishing. Record the outcome in scratch. Advice follows:\n" + report["advice"])
+                "run the smallest safe check now if authorized. Compare a working control. Record the suggested test and prediction in scratch. Run it or explain why it is unsuitable. Record the observed result and decision before finishing. Advice follows:\n" + report["advice"])
     finally:
         lock.unlink()
 
