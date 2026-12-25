@@ -3,7 +3,10 @@
 import argparse
 import hashlib
 import json
+import re
 import secrets
+import sys
+from urllib.parse import quote
 from pathlib import Path
 
 
@@ -12,7 +15,7 @@ def need(ok, why):
         raise ValueError(why)
 
 
-def receipt(log, token):
+def receipt(log, token, suffix=None):
     model = ""
     with log.open(encoding="utf8") as f:
         meta = json.loads(next(f))
@@ -29,13 +32,18 @@ def receipt(log, token):
             if (
                 row["type"] == "response_item"
                 and p.get("role") == "assistant"
-                and model.endswith("-astra")
+                and re.fullmatch(r"gpt-[0-9]+(?:\.[0-9]+)*-(astra|luna)", model)
             ):
                 for block in p.get("content", []):
                     for s in block.get("text", "").splitlines():
-                        if s.startswith(token + " ") and s[len(token) :].strip():
+                        if (s.startswith(token + " ")
+                            and s[len(token):].strip()
+                            and (suffix is None or (
+                                s.endswith(suffix)
+                                and s[len(token) + 1:-len(suffix)].strip()
+                            ))):
                             return s
-    raise ValueError("Missing main Astra verdict and observation: " + token)
+    raise ValueError("Missing main agent verdict and observation: " + token)
 
 
 def ticket(root, state, stage):
@@ -59,6 +67,35 @@ def ticket(root, state, stage):
     return sha.hexdigest()
 
 
+def receipt_file(root, state, stage, key=None):
+    key = key or ticket(root, state, stage)
+    path = root / "review-receipts" / (key + ".json")
+    data = dict(stage=stage, digest=key, files=state[stage]["files"])
+    return path, data
+
+
+def receipt_link(path):
+    return quote(path.resolve().as_posix(), safe="/:")
+
+
+def approve(log, root, state, stage):
+    key = ticket(root, state, stage)
+    if state[stage].get("format") != 2:
+        return receipt(log, "AMP-APPROVE " + stage + " " + key)
+    path, data = receipt_file(root, state, stage, key)
+    need(path.is_file(), "Missing review receipt")
+    need(json.loads(path.read_text(encoding="utf8")) == data, "Receipt content mismatch")
+    label = "Sample" if stage == "sample" else "Final"
+    prefix = "**AMP · " + label + " ✓** "
+    suffix = "[" + key[-4:] + "](" + receipt_link(path) + ")"
+    # Reuse the main-session identity checks; validate the complete line here.
+    line = receipt(log, prefix.strip(), suffix)
+    need(line.startswith(prefix) and line.endswith(suffix), "Review link mismatch")
+    finding = line[len(prefix):-len(suffix)].strip()
+    need(finding and "\n" not in finding, "Missing review finding")
+    return line
+
+
 def gate(root, stage="final"):
     state = json.loads((root / "review.json").read_text(encoding="utf8"))
     plan = state["plan"]
@@ -72,8 +109,8 @@ def gate(root, stage="final"):
     )
     for step in ("sample", "final"):
         need(step in state, "Submit " + step + " evidence")
-        receipt(log, "AMP-APPROVE " + step + " " + ticket(root, state, step))
-        print("Verified main Astra approval:", step)
+        approve(log, root, state, step)
+        print("Verified main agent approval:", step)
         if step == stage:
             return
 
@@ -99,7 +136,7 @@ def main():
         need(
             a.risk == "routine"
             or (a.log and a.log.is_file() and a.pick and a.pick.strip()),
-            "Need parent rollout and Astra-selected check",
+            "Need parent rollout and main-agent-selected check",
         )
         plan = dict(
             risk=a.risk,
@@ -129,15 +166,21 @@ def main():
         )
     if plan["risk"] == "shared":
         need(len(files) >= 2, "Supply independent control")
-    state[a.action] = dict(files=files, nonce=secrets.token_hex(16))
+    state[a.action] = dict(files=files, nonce=secrets.token_hex(16), format=2)
     key = ticket(root, state, a.action)
+    path, data = receipt_file(root, state, a.action, key)
+    path.parent.mkdir(exist_ok=True)
+    with path.open("x", encoding="utf8") as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
     tmp = dest.with_suffix(".tmp")
     tmp.write_text(json.dumps(state), encoding="utf8")
     tmp.replace(dest)
-    print(a.action, key)
+    print(a.action.capitalize() + " submitted · [" + key[-4:] + "](" + receipt_link(path) + ")")
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf8")
     try:
         main()
     except (OSError, ValueError, KeyError, StopIteration) as e:

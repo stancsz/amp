@@ -18,6 +18,10 @@ For Codex, offer `python tools/install.py --setup preview` before changing globa
 
 When configuring amp for a user who authorizes global instruction changes, merge the Project notes section below into their global `AGENTS.md` (default for Codex is `~/.codex/AGENTS.md`). Preserve existing instructions, add missing guidance for `SCRATCH.md` and `MEMORY.md` only once, then verify both entries. Leave global hooks off.
 
+## Lead review
+
+The main agent may be Astra or Luna. When Luna leads, follow AMP guidance and the same independent review, delegation and approval rules. Only the main agent may issue verdicts. Delegated workers and AMP advice cannot approve.
+
 ## Project notes
 
 Keep private notes outside repositories under `~/.codex/project-notes/<project-id>/`. Use the amp skill's `scripts/workspace.py` from the project root to scaffold both files for substantive work. Reuse the task ID on resume. Keep the optional amp journal separate. Read existing project memory at kickoff and the matching scratch file before resuming. Check notes against current instructions and evidence.
