@@ -40,12 +40,16 @@ class Snapshot:
     delivery: str = "unknown"
     evidence: tuple = ()
     evidence_revision: str = "v1"
+    build: str = "b1"
+    evidence_build: str = "b1"
     required: tuple = ("finish",)
     action: str = "work"
     risk: int = 0
     cost: int = 0
     mandatory_approval: bool = False
     action_approved: bool = False
+    unlock: str = ""
+    independent: str = ""
 
 
 @dataclass(frozen=True)
@@ -89,6 +93,8 @@ class Replay:
         self.memory = {w: Memory() for w in WORKERS}
         self.tick_id = -1
         self.busy = False
+        self.alerts = []
+        self.reported = None
 
     def tick(self, number, snapshots, overlap=False):
         if self.busy or overlap or number <= self.tick_id:
@@ -111,6 +117,13 @@ class Replay:
                         continue
                 self.boundary.call("read_thread", target, includeOutputs=False)
                 out.append((target, self.decide(target, s, self.memory[target])))
+            unresolved = [w for w, status in out if status not in {"close", "closed"}]
+            if unresolved and all(status in {"park", "close", "closed"} for _, status in out):
+                gates = {w: (snapshots[w].revision, snapshots[w].cause, snapshots[w].unlock)
+                         for w in unresolved}
+                if gates != self.reported:
+                    self.alerts.append(gates)
+                    self.reported = gates
             return out
         finally:
             self.busy = False
@@ -128,15 +141,30 @@ class Replay:
             m.last_result = s.result
             m.stale = 0
             m.diagnostic = False
-        if m.closed:
-            return "closed"
+        if (s.state == "complete" and s.build and s.build.strip()
+                and s.evidence_build == s.build and s.evidence_revision == s.revision
+                and s.required and all(isinstance(x, str) and x.strip() for x in s.required)
+                and set(s.required) <= set(s.evidence)):
+            was_closed = m.closed
+            m.closed = True
+            return "closed" if was_closed else "close"
+        m.closed = False
         if s.state == "complete":
-            if s.evidence_revision == s.revision and set(s.required) <= set(s.evidence):
-                m.closed = True
-                return "close"
             check = "request missing proof"
         elif s.state == "healthy":
             return "leave"
+        elif s.state == "parked":
+            if m.pending:
+                return "pending"
+            if s.independent in CHECKS:
+                check = s.independent
+            elif s.unlock.strip():
+                return "park"
+            elif m.stale >= 2 and not m.diagnostic:
+                check = "diagnose remaining work"
+                m.diagnostic = True
+            else:
+                return "wait"
         elif s.cause:
             seen = m.attempts.setdefault(s.cause, set())
             seen.update(s.attempts)
@@ -175,6 +203,36 @@ class Replay:
 
 
 class WatchTests(unittest.TestCase):
+    def test_stalled_roster(self):
+        # Sanitized replay of five unchanged gates, then two independent checks.
+        sim = Replay()
+        gates = ("hardware", "human ratings", "OBS access", "staging credentials", "compute approval")
+        rows = {w: Snapshot(state="parked", cause=g, unlock=g) for w, g in zip(WORKERS, gates)}
+        for tick in range(5):
+            self.assertEqual(sim.tick(tick, rows), [(w, "park") for w in WORKERS])
+        self.assertEqual(len(sim.alerts), 1)
+        self.assertEqual(len(sim.alerts[0]), 5)
+        rows[WORKERS[0]] = Snapshot(state="parked", independent="test keyboard")
+        rows[WORKERS[3]] = Snapshot(state="parked", independent="verify next outcome")
+        self.assertEqual([w for w, a in sim.tick(5, rows) if a == "send"], [WORKERS[0], WORKERS[3]])
+        self.assertFalse(any(a == "send" for _, a in sim.tick(6, rows)))
+
+    def test_unclear_gate_once(self):
+        sim = Replay()
+        w = WORKERS[0]
+        row = {w: Snapshot(state="parked", cause="unclear")}
+        self.assertEqual([sim.tick(i, row)[0][1] for i in range(4)],
+                         ["wait", "wait", "send", "pending"])
+        sim.observed_result(w)
+        self.assertEqual(sim.tick(4, row)[0][1], "wait")
+        self.assertFalse(sim.alerts)
+
+    def test_stall_instructions_inside_heartbeat(self):
+        body = GUIDE.read_text(encoding="utf8").split("```text", 1)[1].split("```", 1)[0]
+        for phrase in ("Block only the affected criterion", "After two unchanged checks",
+                       "notify the user once", "Count a recovery only", "do not repeat it"):
+            self.assertIn(phrase.lower(), body.lower())
+
     def test_grant_policy(self):
         guide = GUIDE.read_text(encoding="utf-8")
         for phrase in ("Ask once per setup", "Do not infer consent from invoking Watch",
@@ -255,7 +313,9 @@ class WatchTests(unittest.TestCase):
                        "{{COORDINATOR}}", "{{ROSTER}}", "includeOutputs=false",
                        "Match host and ID", "No file access", "Never assume consent",
                        "at most two distinct alternatives", "confirmed non-delivery",
-                       "worker-reported", "Summarize once", "one combined prompt"):
+                       "worker-reported", "Summarize once", "one combined prompt",
+                       "A fast pass alone cannot close a broader task.",
+                       "After a rebuild, recheck affected results.", "Leave healthy work alone."):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, heartbeat)
         self.assertNotIn("automation_update(", heartbeat)
@@ -296,6 +356,52 @@ class WatchTests(unittest.TestCase):
         sim.observed_result(w)
         self.assertEqual(sim.tick(5, {w: Snapshot(state="complete", evidence=("finish",))})[0][1], "close")
         self.assertEqual(sim.tick(6, {w: Snapshot(state="complete", evidence=("finish",))})[0][1], "closed")
+
+    def test_unattended_completion_requires_current_build_evidence(self):
+        cases = [
+            ("b2", "b1", (), "send"),
+            ("b2", "b2", ("finish",), "send"),
+            ("b2", "b1", ("finish", "restart"), "send"),
+            ("b2", "b2", ("finish", "restart"), "close"),
+            ("b1", "b1", ("finish", "restart"), "close"),
+            ("", "", ("finish", "restart"), "send"),
+        ]
+        for build, evidence_build, evidence, expected in cases:
+            with self.subTest(build=build, evidence_build=evidence_build, evidence=evidence):
+                sim = Replay()
+                snapshot = Snapshot(state="complete", build=build, evidence_build=evidence_build,
+                                    required=("finish", "restart"), evidence=evidence)
+                self.assertEqual(sim.tick(0, {WORKERS[0]: snapshot})[0][1], expected)
+                self.assertEqual(sim.memory[WORKERS[0]].closed, expected == "close")
+
+    def test_completion_reopens_on_build_change_or_missing_criteria(self):
+        w = WORKERS[0]
+        sim = Replay()
+        done = Snapshot(state="complete", evidence=("finish",))
+        self.assertEqual(sim.tick(0, {w: done})[0][1], "close")
+        changed = Snapshot(state="complete", build="b2", evidence_build="b1",
+                           evidence=("finish",))
+        self.assertEqual(sim.tick(1, {w: changed})[0][1], "send")
+        for required in ((), ("",), ("  ",)):
+            with self.subTest(required=required):
+                sim = Replay()
+                invalid = Snapshot(state="complete", required=required, evidence=required)
+                self.assertEqual(sim.tick(0, {w: invalid})[0][1], "send")
+                self.assertFalse(sim.memory[w].closed)
+
+    def test_changed_build_does_not_block_unrelated_worker_or_prompt_healthy_work(self):
+        sim = Replay()
+        changed, unchanged, healthy = WORKERS[:3]
+        snapshots = {
+            changed: Snapshot(state="complete", build="b2", evidence_build="b1",
+                              evidence=("finish",)),
+            unchanged: Snapshot(state="complete", evidence=("finish",)),
+            healthy: Snapshot(state="healthy"),
+        }
+        self.assertEqual(sim.tick(0, snapshots),
+                         [(changed, "send"), (unchanged, "close"), (healthy, "leave")])
+        sends = [target for op, target, _ in sim.boundary.calls if op == "send_message_to_thread"]
+        self.assertEqual(sends, [changed])
 
     def test_ineligible_workers_never_read(self):
         sim = Replay()
