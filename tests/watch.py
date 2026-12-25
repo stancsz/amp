@@ -203,6 +203,13 @@ class Replay:
 
 
 class WatchTests(unittest.TestCase):
+    def test_luna_selection_stays_outside_heartbeat(self):
+        setup, heartbeat = GUIDE.read_text(encoding="utf8").split("```text", 1)
+        self.assertIn("select Luna in the coordinator", setup)
+        self.assertIn("next completed scheduled turn", setup)
+        self.assertNotIn("cost_setup.py", heartbeat)
+        self.assertNotIn("cost_refresh.ps1", heartbeat)
+
     def test_stalled_roster(self):
         # Sanitized replay of five unchanged gates, then two independent checks.
         sim = Replay()

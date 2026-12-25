@@ -4,6 +4,8 @@ Use `$amp watch` in the coordinator conversation with the AMP threads to supervi
 
 ## Setup and changes
 
+For lower-cost monitoring, select Luna in the coordinator before scheduling. Keep the worker models unchanged. For an existing trial, switch only the authorized coordinator and preserve the schedule, grant, checkpoints and expiry. Verify the model on the next completed scheduled turn outside the heartbeat. A setup reply alone cannot confirm unattended operation. If the host cannot select or report Luna, disclose that limitation.
+
 **Ask once per setup.** Resolve the roster and summarize the objectives, targets, accounts, duration and known risks first. Present one combined consent request. Persist the user's actual response and its reference in the coordinator conversation. Do not infer consent from invoking Watch. Use this wording with concrete values substituted.
 
 > May Watch prompt [threads] and direct their workers to use all your delegable permissions for [objectives] until [end condition]? This includes high-risk actions within the listed scope, such as [specific destructive changes, publications, deployments, external messages, account changes or spending with applicable targets and limits]. Watch itself will only read threads and send prompts. You can narrow or revoke this grant at any time.

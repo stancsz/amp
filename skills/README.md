@@ -13,6 +13,36 @@ python tools/install.py
 
 For an existing pair, inspect the installation and use `python tools/install.py --upgrade`. The installer backs up both components outside discovery. Restore with `python tools/install.py --restore BACKUP_DIRECTORY`. Verify `amp guard --help` and `amp task --help`, then start a fresh session and confirm one entry named amp. For other hosts copy the complete bundle to the host's skill directory and keep the matching CLI on PATH.
 
+## Optional cost-efficient setup
+
+Use this when Luna can handle routine work at lower cost. Keep Astra for decisions and final checks. The [setup script](../tools/cost_setup.py) sets automatic compaction to 64,000 tokens for Astra only. It preserves context windows, Luna defaults and your usual model. Savings depend on your workload and pricing.
+
+From the repository root with Python 3.11+ and Codex on PATH, preview and then apply.
+
+```sh
+python tools/cost_setup.py
+python tools/cost_setup.py --apply
+```
+
+If a global compaction threshold blocks setup, review it before running `python tools/cost_setup.py --apply --remove-global-limit`. This returns other models to their catalog defaults. Keep the printed backup path. Restart Codex and check `codex debug models` for `auto_compact_token_limit` on Astra and unchanged Luna entries.
+
+**Refresh automatically.** The script rebuilds the catalog from Codex’s local `models_cache.json`. On Windows, preview and enable the daily task in PowerShell from a trusted checkout that will stay in place.
+
+```powershell
+./tools/cost_refresh.ps1
+./tools/cost_refresh.ps1 -Enable
+```
+
+This refreshes immediately and schedules a daily run at 09:00 local time while signed in. On other hosts, schedule `python /absolute/path/to/tools/cost_setup.py --refresh` daily with the same Codex home and Codex on PATH.
+
+Refresh reads the latest models Codex has cached. A missing cache or one older than seven days leaves the previous catalog in place. Check your Codex sign-in, let Codex update its cache and retry `python tools/cost_setup.py --refresh`. Restart Codex to load a changed catalog.
+
+**Run Watch on Luna.** Select `gpt-6-luna` in the coordinator before [setting up Watch](amp/references/watch.md). For an authorized existing monitor, switch its coordinator in place. Check the next completed scheduled turn for the Luna model and the expected thread reads. Leave refresh outside the heartbeat.
+
+**Undo.** Run `./tools/cost_refresh.ps1 -Disable` or remove your scheduled refresh. Restore the previous catalog and compaction settings from the backup, keeping later edits. Restart Codex.
+
+For lightweight delegation, review the [short global AGENTS.md reference](../setup/AGENTS.md) and merge the parts you want into your existing instructions.
+
 ## Set up a project
 
 Installation copies the CLI and skill. The agent creates notes on the first substantive task in each project. To enable the workflow outside amp sessions, have the setup agent merge the Project notes section of [AGENTS.md](../AGENTS.md) into `~/.codex/AGENTS.md` with permission. Preserve existing instructions and check for duplicates. No hooks are needed.
