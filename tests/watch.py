@@ -233,6 +233,36 @@ class WatchTests(unittest.TestCase):
                        "notify the user once", "Count a recovery only", "do not repeat it"):
             self.assertIn(phrase.lower(), body.lower())
 
+    def test_delivery_gate(self):
+        import runpy
+        decide = runpy.run_path(str(GUIDE.parents[1] / "scripts/delivery_gate.py"))["decide"]
+        held = dict(state="paused", evidence="checkout paused", unlock="resume")
+        ready = dict(state="ready", authorized=True, next="replay webhook")
+        done = dict(state="verified", evidence="one credit", current=True)
+        report = dict(required=["checkout", "retry"], outcomes=dict(checkout=held, retry=ready))
+        self.assertEqual(decide(report), ("CONTINUE", [["retry", "replay webhook"]]))
+        report["outcomes"]["retry"] = done
+        self.assertEqual(decide(report)[0], "HOLD")
+        report["outcomes"]["checkout"] = done
+        self.assertEqual(decide(report)[0], "COMPLETE")
+        self.assertEqual(decide(dict(stop=True))[0], "STOP")
+        for bad in (dict(done, current=False), dict(held, unlock=""), dict(ready, authorized=False),
+                    dict(held, state="exhausted", routes=["A", "a"]), dict(done, next="ship")):
+            report["outcomes"]["retry"] = bad
+            with self.assertRaises(ValueError):
+                decide(report)
+        del report["outcomes"]["retry"]
+        with self.assertRaises(ValueError):
+            decide(report)
+
+    def test_delivery_audit_in_both_policies(self):
+        template = GUIDE.read_text(encoding="utf8").split("```text", 1)[1].split("```", 1)[0]
+        skill = (GUIDE.parents[1] / "SKILL.md").read_text(encoding="utf8")
+        for policy in (template, skill):
+            self.assertIn("spent consultation budget cannot justify stopping", policy)
+        self.assertIn("prompt for execution now", template)
+        self.assertIn("delivery_gate.py", skill)
+
     def test_grant_policy(self):
         guide = GUIDE.read_text(encoding="utf-8")
         for phrase in ("Ask once per setup", "Do not infer consent from invoking Watch",

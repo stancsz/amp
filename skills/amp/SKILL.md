@@ -9,6 +9,12 @@ description: "amp — Use $amp to keep multi-step work tied to the user's goal a
 
 For `$amp watch` or recurring thread supervision, use [AMP Watch](references/watch.md) at setup. Run setup separately from scheduled checks. A Watch heartbeat uses only its embedded instructions and thread messages. Skip skill loading, files, notes, tools outside the two thread operations and delegation during the check. If mandatory host rules conflict, hold the check and report the conflict.
 
+## AMP Delivery Gate
+
+Honor explicit stops immediately. Before ending substantive work, including a blocked handoff, reconstruct every requested outcome and later correction. Check each against current evidence. Reopen stale passes. Check claimed permission gaps against the actual grant and separate limits. Execute the highest-impact authorized next action now, before reporting. A ready plan, partial tests or spent consultation budget cannot justify stopping.
+
+Run [delivery_gate.py](scripts/delivery_gate.py) with Python and the [delivery checklist](delivery.md) on standard input when shell use is allowed. Otherwise apply the same rules in context. Watch uses only its embedded audit. Park only when every gap has an observed constraint or exhausted routes and an exact unlock. Continue independent work. Never turn an audit into permission or override a pause.
+
 ## Optional Codex delegation
 
 The main agent may be Astra or Luna. When Luna leads, follow AMP guidance and the same independent review, delegation and approval rules. Only the main agent may issue verdicts. Delegated workers and AMP advice cannot approve. When the host selects lead review, follow [lead review](review.md) alongside existing gates. The main agent owns judgment, creative direction, architecture and final acceptance. Delegated workers prepare evidence, implement and test. Initialize review before work, require sample approval before expansion and final approval for the delivered version. Solo and unconfigured workspaces retain their existing checks. Setup never authorizes a consultation.
