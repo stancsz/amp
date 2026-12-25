@@ -58,6 +58,8 @@ python tools/install.py
 
 Start a fresh session and invoke `$amp` in Codex or `/amp` in Claude Code after [setting up your host](skills/README.md). The skill helps the agent choose evidence. The Rust CLI checks the request locally. A live consultation needs permission, an enabled provider and credentials. [Inspect a receipt](docs/reference/TELEMETRY.md).
 
+The [optional cost-efficient setup](skills/README.md) covers Astra compaction at 64k, Luna defaults, Watch on Luna and daily catalog refresh.
+
 ### Choose who does the work
 
 With Python 3.11+, preview the optional Codex settings before applying them.
