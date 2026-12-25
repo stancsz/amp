@@ -19,6 +19,8 @@ with tempfile.TemporaryDirectory() as temp:
     assert installed.read_bytes() == binary.read_bytes()
     assert list((home / ".agents").rglob("SKILL.md")) == [skill / "SKILL.md"]
     assert all((skill/"scripts"/name).is_file() for name in ("auto_amp.py", "install_hook.py", "consult.py"))
+    assert (skill / "references/watch.md").read_bytes() == (root / "skills/amp/references/watch.md").read_bytes()
+    assert (skill / "SKILL.md").read_text(encoding="utf8").count("## Watch selected threads") == 1
     assert not (home/".codex/hooks.json").exists()
     workspace = [sys.executable, str(skill / "scripts/workspace.py")]
     env = dict(os.environ, HOME=str(home), USERPROFILE=str(home))

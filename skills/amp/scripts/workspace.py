@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 
 def paths(project, task, base):
@@ -64,8 +65,20 @@ def remaining(scratch, inspected_now=None):
             candidates = json.loads(estimates.read_text(encoding="utf-8")) if estimates.exists() else {}
             packet = dict(expected=expected, inspected_now=inspected_now, candidates=candidates,
                           evidence={k: evidence[k] for k in expected if k not in opened and k in evidence})
-            return subprocess.run(["amp", "verify", "outcomes", "--request", "-"],
-                                  input=json.dumps(packet).encode()).returncode
+            result = subprocess.run(["amp", "verify", "outcomes", "--request", "-"],
+                                    input=json.dumps(packet).encode(), stdout=subprocess.PIPE)
+            sys.stdout.buffer.write(result.stdout)
+            sys.stdout.buffer.flush()
+            try:
+                response = json.loads(result.stdout)
+                next_label = response.get("priority", {}).get("next")
+                if (result.returncode == 1 and response.get("status") == "failed"
+                        and isinstance(next_label, str) and next_label.strip()):
+                    print("CONTINUE - Execute the next authorized action now, verify its result and checkpoint again before ending the turn.",
+                          file=sys.stderr)
+            except (ValueError, AttributeError, TypeError):
+                pass
+            return result.returncode
         except (OSError, ValueError) as error:
             print("Checkpoint unavailable:", error)
             return 2
