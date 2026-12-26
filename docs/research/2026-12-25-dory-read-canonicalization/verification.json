@@ -1,0 +1,23 @@
+{
+  "verified_utc": "2026-12-25T16:26:09.7696496Z",
+  "commit": "a365c410cc8ffdf3aa26a02877a4d88ee6f5674b",
+  "worker": "Windows x86_64 MSVC 1.95",
+  "commands": {
+    "python -B -m unittest discover -s docs/research/2026-12-25-dory-read-canonicalization -p test_*.py": 0,
+    "python -X utf8 -B tests/local_ci.py": 0,
+    "python -X utf8 -B tests/archive.py": 0,
+    "python -B summarize.py PRIVATE": 0
+  },
+  "logs": {
+    "read-canonical-archive.log": "fd7950ab3cfebc96c8326f874c11763c6b8fab092d9f0ed7950159556488ba3d",
+    "read-canonical-ci.log": "b66cd7d1a7c515e789bb1fa4c931243aca2a638835feb0e8fa73c6225a86284f"
+  },
+  "sources": {
+    "test_replay.py": "82155bc8e4a0654332c681e394c29d512c9613a348697fca49a621132d945f9f",
+    "results.json": "5ce83604096c0bd8b9ef755a2ad9916e387a6c84d6c792b7d5cd5f18b479cc13",
+    "summarize.py": "915f773f3b27b34bac7d46947e618eb05809f861619534efd0cc690e9e5ee1ff",
+    "README.md": "8a6016365be2df9dc03e40a2a63159da3c4aa6ea7a1d88461d893b753fc9fc91",
+    "replay.py": "fb37c2199fd63940a021289c4c66aaa224fc392265cb801ae7c14b667b2d3cf8"
+  },
+  "limitations": "No inference or grading; Ubuntu and remote CI unverified."
+}

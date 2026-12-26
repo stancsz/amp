@@ -95,3 +95,4 @@ if __name__ == "__main__":
     except (ValueError, KeyError, OSError, subprocess.SubprocessError) as e:
         result = {"error": type(e).__name__, "detail": str(e)[:300]}
     print(json.dumps(result))
+

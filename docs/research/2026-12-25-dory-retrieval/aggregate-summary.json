@@ -1,0 +1,50 @@
+{
+  "source": "results.json (local historical record)",
+  "method": "Numeric and boolean aggregate fields only; case-level records and text omitted.",
+  "metrics": {
+    "baseline-dory": {
+      "resolved": 1,
+      "grader_errors": 0,
+      "calls": 72,
+      "repeats": 50,
+      "errors": 32,
+      "suggestions": 0,
+      "wall_ms": 193127,
+      "inference_ms": 179345,
+      "failed_dispatches": 0
+    },
+    "retrieval-dory": {
+      "resolved": 1,
+      "grader_errors": 0,
+      "calls": 63,
+      "repeats": 41,
+      "errors": 30,
+      "suggestions": 0,
+      "wall_ms": 181912,
+      "inference_ms": 164071,
+      "failed_dispatches": 1
+    },
+    "retrieval-luna": {
+      "resolved": 1,
+      "grader_errors": 0,
+      "calls": 46,
+      "repeats": 19,
+      "errors": 19,
+      "suggestions": 0,
+      "wall_ms": 393573,
+      "inference_ms": 380887,
+      "failed_dispatches": 2
+    },
+    "baseline-luna": {
+      "resolved": 1,
+      "grader_errors": 0,
+      "calls": 50,
+      "repeats": 26,
+      "errors": 27,
+      "suggestions": 0,
+      "wall_ms": 492556,
+      "inference_ms": 485349,
+      "failed_dispatches": 1
+    }
+  }
+}

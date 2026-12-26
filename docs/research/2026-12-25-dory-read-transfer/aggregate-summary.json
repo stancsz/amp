@@ -1,0 +1,24 @@
+{
+  "source": "results.json (local historical record)",
+  "method": "Numeric and boolean aggregate fields only; case-level records and text omitted.",
+  "metrics": {
+    "totals": {
+      "dory": {
+        "missing": 220,
+        "routed": 8,
+        "unresolved": 212,
+        "corroborated": 0,
+        "unverified": 8,
+        "distinct_routes": 1
+      },
+      "luna": {
+        "missing": 0,
+        "routed": 0,
+        "unresolved": 0,
+        "corroborated": 0,
+        "unverified": 0,
+        "distinct_routes": 0
+      }
+    }
+  }
+}

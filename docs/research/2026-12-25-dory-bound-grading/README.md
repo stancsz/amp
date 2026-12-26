@@ -1,0 +1,7 @@
+# Bound research grading
+
+[bound_grade.py](bound_grade.py) is a new research entry point. The historical runner and scoring files remain unchanged. Before invoking the shared official grader it checks the frozen protocol, source and prompt hashes, case order, 24-call limit, every group’s run/case/arm identity, trace and patch digests, and run timestamps. It compares each recorded runtime observation and per-call receipt with the required identity, route and trace packet, then verifies the prediction patches and dataset digest. Each arm receives the same pinned image map and dataset with a distinct run ID.
+
+The input is a private manifest with group file references and a private prompt and dataset file beside it. The fixture builder in [test_bound_grade.py](test_bound_grade.py) documents the record shape. A future trusted recorder must generate the runtime observation from actual server startup and response evidence and bind it to the run before grading. The gate cannot authenticate caller-created records or prove GPU execution. The manifest and files must be controlled by that recorder. Historical Qwen results cannot satisfy the Dory identity requirement.
+
+Run `python -B test_bound_grade.py` from this directory. Tests use temporary synthetic records and a mock grader. They do not launch a service, model, container or real grader. The CLI requires an explicit `--execute-grading` flag for a future authorized grading run. No inference or grading was authorized for this change.

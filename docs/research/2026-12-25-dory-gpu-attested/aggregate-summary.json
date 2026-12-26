@@ -1,0 +1,56 @@
+{
+  "source": "results.json (local historical record)",
+  "method": "Numeric and boolean aggregate fields only; case-level records and text omitted.",
+  "metrics": {
+    "arms": {
+      "dory": {
+        "cases": 3,
+        "resolved": 0,
+        "grader_errors": 0,
+        "calls": 52,
+        "elapsed_ms": 113548,
+        "repeated_actions": 37,
+        "tool_errors": 38,
+        "missing_receipts": 0
+      },
+      "luna": {
+        "cases": 3,
+        "resolved": 0,
+        "grader_errors": 0,
+        "calls": 68,
+        "elapsed_ms": 849130,
+        "repeated_actions": 32,
+        "tool_errors": 30,
+        "missing_receipts": 0
+      }
+    },
+    "paired_end_to_end": {
+      "pairs": 3,
+      "dory_only": 0,
+      "luna_only": 0,
+      "difference": 0.0,
+      "lower_95": -0.7075982261787135,
+      "noninferior": false
+    },
+    "paired_grade_complete": {
+      "pairs": 3,
+      "dory_only": 0,
+      "luna_only": 0,
+      "difference": 0.0,
+      "lower_95": -0.7075982261787135,
+      "noninferior": false
+    },
+    "latency": {
+      "median_ms": {
+        "dory": 45800,
+        "luna": 272593
+      },
+      "total_ratio_dory_over_luna": 0.1337227515221462,
+      "full_task_total_ms": {
+        "dory": 126536,
+        "luna": 862549
+      },
+      "paired_median_difference_ms": -264876
+    }
+  }
+}

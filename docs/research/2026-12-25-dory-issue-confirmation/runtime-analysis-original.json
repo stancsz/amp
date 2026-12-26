@@ -1,0 +1,51 @@
+{
+  "telemetry": {
+    "pilot": {
+      "calls": 55,
+      "tokens": {
+        "prompt_tokens": 109160,
+        "completion_tokens": 16131,
+        "total_tokens": 125291
+      },
+      "mean_server_ms": 8636.745454545455,
+      "mean_tokens_per_call": {
+        "prompt_tokens": 1984.7272727272727,
+        "completion_tokens": 293.2909090909091,
+        "total_tokens": 2278.018181818182
+      },
+      "mean_reasoning_chars": 1012.1818181818181
+    },
+    "confirmation": {
+      "calls": 360,
+      "tokens": {
+        "prompt_tokens": 708351,
+        "completion_tokens": 107991,
+        "total_tokens": 816342
+      },
+      "mean_server_ms": 2133.8166666666666,
+      "mean_tokens_per_call": {
+        "prompt_tokens": 1967.6416666666667,
+        "completion_tokens": 299.975,
+        "total_tokens": 2267.616666666667
+      },
+      "mean_reasoning_chars": 1100.0777777777778
+    }
+  },
+  "provenance": {
+    "gpu": "NVIDIA GeForce RTX 5070 Ti",
+    "model": "Same pinned GGUF and CUDA llama-server build requested in both launches",
+    "gpu_layers_requested": 99,
+    "context": 8192,
+    "pilot_server_flags": [
+      "reasoning on",
+      "reasoning budget 256",
+      "reasoning format deepseek",
+      "no reasoning preserve"
+    ],
+    "confirmation_server_flags": [
+      "jinja"
+    ],
+    "adapter_settings": "Same frozen transport source, including thinking and reasoning budget request",
+    "limits": "No per-layer GPU utilization trace was captured. Launch flags and observed VRAM do not establish the cause of the timing difference."
+  }
+}

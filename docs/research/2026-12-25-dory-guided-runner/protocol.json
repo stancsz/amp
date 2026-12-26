@@ -1,0 +1,40 @@
+{
+  "eligible": [
+    "pytest-dev__pytest-7521",
+    "sympy__sympy-14976",
+    "sphinx-doc__sphinx-11510"
+  ],
+  "limits": {
+    "calls": 24,
+    "timeout_ms": 120000,
+    "total_calls": 144
+  },
+  "prompts_sha256": "f061071aa91349bc458a665edd8924397ab89e45a3927fb94bdc882e5c9937dd",
+  "dataset_sha256": "c03e66f74517f848f26734ca2b9d497d12f5ca4ccf733e223f77197eabe62393",
+  "selection_sha256": "8d492aac342201d5ed5981b35b5dd1fccc07e5d95d02fc2768cedf62e1e84d16",
+  "images": {
+    "pytest-dev__pytest-7521": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-7521@sha256:570a5872f1a0250ef52d735285f64dff43ce02ba79f7750e7c4dd9de9c7ebcb5",
+    "sympy__sympy-14976": "swebench/sweb.eval.x86_64.sympy_1776_sympy-14976@sha256:860f68a98698df242fe71bb13d1396513ce148d765c87c41435fe4ad84f7d7a6",
+    "sphinx-doc__sphinx-11510": "swebench/sweb.eval.x86_64.sphinx-doc_1776_sphinx-11510@sha256:01bf15e77e5d0f6988c8107bf81a5091900228ca0d160bf677d9b07dd17e1a0f"
+  },
+  "gold_controls": {
+    "pytest-dev__pytest-7521": "e3b3cd3a6b71bdf5a33913e4ae13f96a000da1b3c2440383a60863cbba091d59",
+    "sympy__sympy-14976": "32ca2a476b61f820a2bd214c57ebc20de209f6e01209a8caa3ea485b330298f5",
+    "sphinx-doc__sphinx-11510": "00896c85edc160959038c1c0434108ca62e38007ac8d11941041477b97614857"
+  },
+  "files": {
+    "../2026-12-25-dory-atomic-edit/atomic_tool.py": "6792ef7d47ea5a5269fd3d77bc8c140fba9b3b2f72245b660a316a9aa2a675c6",
+    "../2026-12-25-dory-atomic-edit/atomic.py": "bdd01ea893643c9b11cfd97b9e4556b14af3e26a46b11ac33abbae7d4877d677",
+    "../2026-12-25-dory-guarded-runner/bridge.py": "7b063a328f0f8ecbf56807025aa45b7a1cf60b08a6ac64b2922fb8c759bd7149",
+    "../2026-12-25-dory-syntax-guard/guard.py": "71b8993950c5c1822e77a9be2e4f603cbadc13fb306fcdf4f4f891975db4c65f",
+    "../2026-12-25-dory-issue-repair/repair.py": "e5095efdbcaad203a6ec36520f56ecefdb6d284f727b89a698e8a06c8097f966",
+    "../2026-12-25-dory-real-pilot/bound_grade.py": "2d5cc926a27d681dd155515e83b60dc4d4e0937f0d5cc73fd7efba1949e20bbd",
+    "../2026-12-25-dory-real-pilot/adapter.py": "387f1b84d5c1ba04ad3d531ba3528ffd0a1f4a34303a43a9e0cba7ff27071a5b",
+    "../2026-12-25-dory-issue-confirmation/grade_confirmation.py": "60dc734357972c37240deaf523c2e4e3900e6ef27758513659305cdcf3f8b818",
+    "run_guarded.py": "084f617f7056db52dbd874defafc2748e73d0df54ab6da0c4322315884293b12",
+    "../2026-12-25-dory-guidance-fixtures/guidance.py": "d85bd9f95eaaaf7701861778ee916ea432f2bd852914cb2965f65991f7955f18",
+    "../2026-12-25-dory-atomic-pilot/freeze.py": "636d5a7622e104d0bbb7ea802e17c3d22eb839b6d72de1509924c36cd490026e",
+    "../2026-12-25-dory-atomic-pilot/select_cases.py": "741b80ab9d9f7417260e844857dbf332891b2537d4ba837576dd8cbd3b82af4c"
+  },
+  "scope": "Offline mocked integration only. No inference authorized."
+}

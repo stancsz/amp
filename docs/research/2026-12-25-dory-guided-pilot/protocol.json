@@ -1,0 +1,40 @@
+{
+  "eligible": [
+    "pytest-dev__pytest-7432",
+    "sympy__sympy-12481",
+    "sphinx-doc__sphinx-10673"
+  ],
+  "limits": {
+    "calls": 24,
+    "timeout_ms": 120000,
+    "total_calls": 144
+  },
+  "prompts_sha256": "6c99ff08134e2f7f3ff7b809528ee5cb2c4aa838dbc8beca3efcc76cfaaab464",
+  "dataset_sha256": "755cee4daf874343ff828dfa76c4689154420cffe4b66f7904d14caf78f815ea",
+  "selection_sha256": "933066a9d47e77ddeddfa0760e7d2f9f42780c33856b83811af2f22da7a7afba",
+  "images": {
+    "pytest-dev__pytest-7432": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-7432@sha256:5ec7065f9477542610ea5137247539d8f1c9762112803b0690d5ccb2e64d2f07",
+    "sympy__sympy-12481": "swebench/sweb.eval.x86_64.sympy_1776_sympy-12481@sha256:bb526b7d1c4a160d96d3ab925a6b382194a19bf77a72df71e220ce19fe924e7f",
+    "sphinx-doc__sphinx-10673": "swebench/sweb.eval.x86_64.sphinx-doc_1776_sphinx-10673@sha256:4654890cc32945f5021445040ad6f2efd3b651f1c9efe679021d3b3da5375eb0"
+  },
+  "gold_controls": {
+    "pytest-dev__pytest-7432": "baa228613f6686072b006ab11a55ad09dbae79566f6bc8048614a576a4c41825",
+    "sympy__sympy-12481": "857f95786ffb50ee0aff125787d88ae78bb37f05b4630f3f842e65b3607c8623",
+    "sphinx-doc__sphinx-10673": "c5050a7e9fcc5ab13d5a60a261308126b45bf4f519c39e4bac090b69dda6b792"
+  },
+  "files": {
+    "freeze.py": "0acefbb93e043cc8eceb68e42b3b78b66807d9553e48377bab910a2a2ac47590",
+    "select_cases.py": "cc840c8da33efc52c077353514a0df6f779ebfa193aaf1b5dbaa564dd008127d",
+    "run_guarded.py": "e7afdbb57dc037640089bb9638dccdfbdde8a4c2568db58af077d67735f3d279",
+    "../2026-12-25-dory-guidance-fixtures/guidance.py": "d85bd9f95eaaaf7701861778ee916ea432f2bd852914cb2965f65991f7955f18",
+    "../2026-12-25-dory-atomic-edit/atomic_tool.py": "6792ef7d47ea5a5269fd3d77bc8c140fba9b3b2f72245b660a316a9aa2a675c6",
+    "../2026-12-25-dory-atomic-edit/atomic.py": "bdd01ea893643c9b11cfd97b9e4556b14af3e26a46b11ac33abbae7d4877d677",
+    "../2026-12-25-dory-guarded-runner/bridge.py": "7b063a328f0f8ecbf56807025aa45b7a1cf60b08a6ac64b2922fb8c759bd7149",
+    "../2026-12-25-dory-syntax-guard/guard.py": "71b8993950c5c1822e77a9be2e4f603cbadc13fb306fcdf4f4f891975db4c65f",
+    "../2026-12-25-dory-issue-repair/repair.py": "e5095efdbcaad203a6ec36520f56ecefdb6d284f727b89a698e8a06c8097f966",
+    "../2026-12-25-dory-real-pilot/bound_grade.py": "2d5cc926a27d681dd155515e83b60dc4d4e0937f0d5cc73fd7efba1949e20bbd",
+    "../2026-12-25-dory-real-pilot/adapter.py": "387f1b84d5c1ba04ad3d531ba3528ffd0a1f4a34303a43a9e0cba7ff27071a5b",
+    "../2026-12-25-dory-issue-confirmation/grade_confirmation.py": "60dc734357972c37240deaf523c2e4e3900e6ef27758513659305cdcf3f8b818"
+  },
+  "scope": "One fresh three-case matched pilot. No retries or confirmation."
+}

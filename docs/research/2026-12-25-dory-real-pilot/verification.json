@@ -1,0 +1,34 @@
+{
+  "timestamp_utc": "2026-12-25T22:36:36.784430+00:00",
+  "files": {
+    "adapter.py": "387f1b84d5c1ba04ad3d531ba3528ffd0a1f4a34303a43a9e0cba7ff27071a5b",
+    "bound_grade.py": "2d5cc926a27d681dd155515e83b60dc4d4e0937f0d5cc73fd7efba1949e20bbd",
+    "freeze.py": "23a28e8fad985d6648c51f875dd638ba470634c48be4f87ca6981be2f9ccd912",
+    "images.json": "af206b783b87ddb66a6913d0bf81fdf792e6b8abf2e853753dece7d77a036ac0",
+    "protocol.json": "957cabb22018c88a55dd271692eecab18609f289e5ad13b960b2b2e06cb0de8d",
+    "README.md": "8a0b3a88367204871d08a29f96be74d588eb8f7189d9e46c8f176c58a6c024cc",
+    "results.json": "00e32428fdaa13d69e31185ec7afa0d11e6cc7b2db276e92db147337873f3fb4",
+    "run_pilot.py": "a0a5096fd12d5f8160ac8d0ef9c285e953d954759e74bb47d07928df84c1740a",
+    "select_cases.py": "1e526abeb71bbc9dc0c2f9842b0d24df42fea66fc5c328ffd37589e0c4fabb29",
+    "summarize_stopped.py": "e4d1b47feba522eb42dea4be60457f50c8bbde8de454356ee3e47fbbd2bb8f53"
+  },
+  "checks": {
+    "gold_controls_resolved": 3,
+    "frozen_source_hashes": 9,
+    "windows_msvc_offline_ci": 0,
+    "archive": 0,
+    "delegation_audit_utf8": 0,
+    "pilot_runner_exit": 1
+  },
+  "private_log_hashes": {
+    "real-pilot-ci.log": "3bf66db937d13708d5a6abe7c63f5cb33e055dc3472cbd415e84a6d840e87b85",
+    "real-pilot-archive.log": "fd7950ab3cfebc96c8326f874c11763c6b8fab092d9f0ed7950159556488ba3d",
+    "real-pilot-delegation-audit.json": "aa75875f697c6257cdf45bed3e5b7156c2314e2a3b5084c869c2597e0309507c"
+  },
+  "limitations": [
+    "Last Luna dispatch failed with no served model; no retry",
+    "Bound gate requires six complete groups; official repair grades unavailable",
+    "No full task wall times or remote hardware evidence",
+    "Runtime graph loop execution not independently profiled"
+  ]
+}
