@@ -9,6 +9,8 @@ description: "amp — Use $amp to keep multi-step work tied to the user's goal a
 
 For `$amp watch` or recurring thread supervision, use [AMP Watch](references/watch.md) at setup. Run setup separately from scheduled checks. A Watch heartbeat uses only its embedded instructions and thread messages. Skip skill loading, files, notes, tools outside the two thread operations and delegation during the check. If mandatory host rules conflict, hold the check and report the conflict.
 
+In an active Watch coordinator, apply [direct chat recommendations](references/watch.md) on every human turn, including follow-ups without a skill mention. Give one next action per watched thread. A standalone `1` or `accept all` accepts the latest outstanding set.
+
 ## AMP Delivery Gate
 
 Honor explicit stops immediately. Before ending substantive work, including a blocked handoff, reconstruct every requested outcome and later correction. Check each against current evidence. Reopen stale passes. Check claimed permission gaps against the actual grant and separate limits. Execute the highest-impact authorized next action now, before reporting. A ready plan, partial tests or spent consultation budget cannot justify stopping.

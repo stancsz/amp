@@ -270,6 +270,18 @@ class WatchTests(unittest.TestCase):
         self.assertIn("prompt for execution now", template)
         self.assertIn("delivery_gate.py", skill)
 
+    def test_direct_chat_acceptance(self):
+        guide = GUIDE.read_text(encoding="utf8")
+        direct, tick = guide.split("## Self-contained heartbeat", 1)
+        skill = (GUIDE.parents[1] / "SKILL.md").read_text(encoding="utf8")
+        for policy in (skill, direct, tick):
+            self.assertIn("`1` or `accept all`", policy)
+            self.assertIn("latest outstanding", policy)
+        self.assertIn("one concise next action per watched thread", direct)
+        self.assertIn("consume the set once", direct)
+        self.assertIn("Never replay consumed items", tick)
+        self.assertNotIn("Reply 1 or accept all", tick)
+
     def test_grant_policy(self):
         guide = GUIDE.read_text(encoding="utf-8")
         for phrase in ("Ask once per setup", "Do not infer consent from invoking Watch",
