@@ -278,7 +278,11 @@ class WatchTests(unittest.TestCase):
             self.assertIn("`1` or `accept all`", policy)
             self.assertIn("latest outstanding", policy)
         for policy in (skill, direct, tick):
-            self.assertIn("only for blocked or stuck threads", policy)
+            self.assertIn("exactly two bullets per project", policy)
+            labels = ("- **What was done**", "- **Recommended next step**")
+            self.assertLess(policy.index(labels[0]), policy.index(labels[1]))
+            for label in labels:
+                self.assertEqual(policy.count(label), 1)
             self.assertIn("`$plan` then `/goal`", policy)
             self.assertNotIn("per watched thread", policy)
         self.assertIn("consume the set once", direct)
