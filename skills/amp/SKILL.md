@@ -9,7 +9,7 @@ description: "amp — Use $amp to keep multi-step work tied to the user's goal a
 
 For `$amp watch` or recurring thread supervision, use [AMP Watch](references/watch.md) at setup. Run setup separately from scheduled checks. A Watch heartbeat uses only its embedded instructions and thread messages. Skip skill loading, files, notes, tools outside the two thread operations and delegation during the check. If mandatory host rules conflict, hold the check and report the conflict.
 
-In an active Watch coordinator, apply [direct chat recommendations](references/watch.md) on every human turn, including follow-ups without a skill mention. Give one next action per watched thread. A standalone `1` or `accept all` accepts the latest outstanding set.
+In an active Watch coordinator, follow the [AMP Watch recovery loop](references/watch.md) even without a skill mention. Give recommendations only for blocked or stuck threads. For runnable recovery use `$plan` then `/goal`. A standalone `1` or `accept all` accepts the latest outstanding set once.
 
 ## AMP Delivery Gate
 

@@ -277,10 +277,25 @@ class WatchTests(unittest.TestCase):
         for policy in (skill, direct, tick):
             self.assertIn("`1` or `accept all`", policy)
             self.assertIn("latest outstanding", policy)
-        self.assertIn("one concise next action per watched thread", direct)
+        for policy in (skill, direct, tick):
+            self.assertIn("only for blocked or stuck threads", policy)
+            self.assertIn("`$plan` then `/goal`", policy)
+            self.assertNotIn("per watched thread", policy)
         self.assertIn("consume the set once", direct)
         self.assertIn("Never replay consumed items", tick)
         self.assertNotIn("Reply 1 or accept all", tick)
+
+    def test_recovery_loop_in_saved_prompt(self):
+        tick = GUIDE.read_text(encoding="utf8").split("```text", 1)[1].split("```", 1)[0]
+        stages = ("Reuse a current valid plan", "prompt starting with `$plan`",
+                  "On a later check read the actual plan", "valid authorized plan",
+                  "separate prompt starting with `/goal`", "Verify results before closing")
+        offsets = [tick.index(stage) for stage in stages]
+        self.assertEqual(offsets, sorted(offsets))
+        for rule in ("Skip paused, healthy, completed and pending work",
+                     "Keep unchanged gates quiet", "plain language once",
+                     "Do not repeat stages", "Idle: $plan ", "Plan ready: /goal "):
+            self.assertIn(rule, tick)
 
     def test_grant_policy(self):
         guide = GUIDE.read_text(encoding="utf-8")
