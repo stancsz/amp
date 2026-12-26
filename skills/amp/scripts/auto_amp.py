@@ -12,6 +12,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import consult
+import product_quality
 import workspace
 
 HOME = Path(os.environ.get("CODEX_HOME", Path.home()/".codex")).resolve()
@@ -925,6 +926,36 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, project_
             trace(trial, event, "local-reminder")
             return ("Run the promised test within the existing scope if still needed. Check the control "
                     "and report the result or a concrete blocker. Respect outstanding user approvals.")
+        # PQG shares the same task state, lock and consultation allowance.
+        # It only emits a local candidate, never forwards artifact bytes or dispatches.
+        manifest = folder / product_quality.MANIFEST
+        if manifest.exists() or manifest.is_symlink():
+            notes = scratch.read_text(encoding="utf8")
+            stopped = bool(re.search(r"(?im)^\s*(?:PAUSED|COMPLETE)\b", notes))
+            dispatch_held = bool(re.search(r"(?im)^\s*NO_DISPATCH\b|active journal|unknown dispatch", notes)
+                                 or list(folder.glob("*journal*")))
+            if not stopped:
+                candidate = product_quality.observe(folder, root, state)
+                overlap = reason if reason not in state.get("handled", []) else None
+                # Invalid manifests must not mask otherwise-valid stall detection.
+                if candidate is not None and (candidate["candidate"] != "invalid" or not overlap):
+                    slot = None
+                    if live and candidate["ready"] and not dispatch_held:
+                        skill = Path(consult.__file__).resolve().parents[1]/"SKILL.md"
+                        try:
+                            slot = next_slot(folder, 20 if "up to 20 focused consultations per task" in skill.read_text(encoding="utf8") else 1)
+                        except (OSError, KeyError, TypeError, ValueError):
+                            pass
+                    if overlap:
+                        # The joint local recommendation handles this same
+                        # recovery signal once, rather than dispatching it again
+                        # when the agent takes the suggested next tool action.
+                        state.setdefault("handled", []).append(overlap)
+                    statefile.write_text(json.dumps(state))
+                    trace(trial, event, "local-product-quality-gate", reasons=candidate["reason"],
+                          ready=candidate["ready"])
+                    return product_quality.reminder(candidate, can_consider=bool(slot), stall=overlap)
+                statefile.write_text(json.dumps(state))
         if not reason or reason in state.get("handled", []):
             return
         if not live:

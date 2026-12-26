@@ -241,6 +241,101 @@ class Automatic(unittest.TestCase):
         self.append(type="custom_tool_call", input="python 'scripts/workspace.py' reload")
         return hook.workspace.scaffold(self.root,"reload",self.home/"project-notes")[1]
 
+    def pqg_manifest(self, scratch, *, required=True, with_direct=True):
+        artifact = self.root / "product.png"
+        artifact.write_bytes(b"original-example-private")
+        digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
+        evidence = {"scope":"project", "path":"product.png", "sha256":digest}
+        value = dict(version=1, criterion=dict(id="visual", target="matched view",
+                     modality="visual", required=required), artifact=evidence,
+                     options=["local material check", "matched render"])
+        if with_direct:
+            value["direct"] = dict(artifact_sha256=digest, evidence=evidence,
+                                   modality="visual", result="below_target")
+        else:
+            proof = self.root/"technical.json"
+            proof.write_bytes(b"test passed")
+            value["technical"] = dict(artifact_sha256=digest,
+                                      evidence={"scope":"project", "path":"technical.json",
+                                                "sha256":hashlib.sha256(proof.read_bytes()).hexdigest()},
+                                      passed=True)
+        manifest = scratch.parent/"product-quality.json"
+        manifest.write_text(json.dumps(value))
+        return manifest
+
+    def test_pqg_hook_routes_review_once_without_dispatch(self):
+        scratch = self.bind()
+        self.pqg_manifest(scratch)
+        result = self.call()
+        self.assertIn("Product Quality Gate", result)
+        self.assertIn("same consultation ledger/slot", result)
+        self.assertNotIn("original-example-private", result)
+        self.assertIsNone(self.call())
+        self.assertIsNone(self.call(2))
+        self.assertFalse(self.sent)
+        self.assertFalse(list(scratch.parent.glob("consultation*.once")))
+
+    def test_pqg_hook_coalesces_stall_and_deduplicates_later_hook(self):
+        scratch = self.bind()
+        self.pqg_manifest(scratch)
+        self.say("The measured output changed, but the outcome remains below acceptance.")
+        result = self.call()
+        self.assertIn("Coalesce the existing weak signal", result)
+        self.assertIsNone(self.call(2))
+        self.assertFalse(self.sent)
+
+    def test_pqg_hook_unknown_or_spent_budget_only_local_review(self):
+        scratch = self.bind()
+        manifest = self.pqg_manifest(scratch)
+        (scratch.parent/"consultation.01.once").write_text("unknown")
+        result = self.call()
+        self.assertIn("No automatic dispatch", result)
+        self.assertNotIn("select the existing authorized strong-tier", result)
+        self.assertFalse(self.sent)
+        # A later distinct criterion, exhausted allowance even with valid
+        # observations; mock the shared helper only, not the decision path.
+        value = json.loads(manifest.read_text())
+        value["criterion"]["id"] = "new-criterion"
+        manifest.write_text(json.dumps(value))
+        with patch.object(hook, "next_slot", return_value=None):
+            result = self.call(2)
+        self.assertIn("No automatic dispatch", result)
+        self.assertFalse(self.sent)
+
+    def test_pqg_hook_technical_pass_only_local_and_required_gate_preserved(self):
+        scratch = self.bind()
+        self.pqg_manifest(scratch, with_direct=False)
+        result = self.call()
+        self.assertIn("technical-pass-without-product-evidence", result)
+        self.assertIn("Do not infer quality", result)
+        self.assertFalse(self.sent)
+
+    def test_pqg_hook_respects_paused_and_outside_scope(self):
+        scratch = self.bind()
+        self.pqg_manifest(scratch)
+        scratch.write_text("PAUSED")
+        self.assertIsNone(self.call())
+        scratch.write_text("Proceed locally")
+        event = dict(self.event, cwd=str(self.root/"nested"), tool_use_id="other")
+        self.assertIsNone(hook.handle(event, self.root, self.home, self.ask))
+        self.assertFalse(self.sent)
+
+    def test_pqg_cli_detect_mode_uses_existing_post_tool_use_entrypoint(self):
+        scratch = self.bind()
+        self.pqg_manifest(scratch)
+        event = dict(self.event, tool_use_id="pqg-cli")
+        env = dict(os.environ, CODEX_HOME=str(self.home), HOME=str(self.root/"no-amp-home"),
+                   USERPROFILE=str(self.root/"no-amp-home"))
+        result = subprocess.run([sys.executable, str(Path(hook.__file__).resolve()),
+                                 "--project-root", str(self.root)],
+                                input=json.dumps(event), text=True, capture_output=True,
+                                cwd=self.root, env=env, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        output = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("Product Quality Gate", output)
+        self.assertIn("No automatic dispatch", output)
+        self.assertFalse(list(scratch.parent.glob("consultation*.once")))
+
     def prefinish_scope(self, *, task="reload", expires_at=600, enabled=True,
                         allow_one_diagnostic=True, session_id=None, cwd=None):
         scope = dict(enabled=enabled, session_id=session_id or self.event["session_id"],

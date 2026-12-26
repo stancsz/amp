@@ -156,6 +156,12 @@ Use `--tier routine` for everyday decisions and diagnostic asks. Reserve `--tier
 
 Resolve the tier before sending. Process variables and the home `~/.env` can set PROVIDER, MODEL, EFFORT, BASE_URL and API_KEY independently with `AMP_ROUTINE_` or `AMP_STRONG_` prefixes. External tiers are text only. Confirm permission for the destination and data. Use the same tier during validation and dispatch. The diagnostic helper accepts `--tier strong`. Both tiers share the allowance and one-use markers. Never retry automatically on another tier.
 
+## Product Quality Gate (PQG)
+
+For a user-facing product, define a small set of observable quality criteria at kickoff, not a universal numeric score. Distinguish an engineering pass from the experience of the delivered product. At the first direct sample, before an expensive scale/integration step, and on a changed product observation, record the compact task-local manifest in [Product Quality Gate](references/product-quality.md). The existing PostToolUse hook evaluates validated evidence identities, cost boundaries and successive distinct versions; it emits a local review candidate, not a new hook, mandatory consultation or automatic block. Do not refresh the manifest for routine edits or rewrite the threshold to manufacture a trigger.
+
+Inspect the exact artifact and target directly first. If evidence is missing, gather the cheapest authorized proof rather than asking an advisor to guess. If a material choice remains, combine simultaneous recovery and PQG triggers in one authorized consultation using the existing strong tier, shared allowance, markers and receipts. A text-only reviewer cannot certify what it cannot see, hear or interact with. Ask for the largest product-quality gap, highest-value reversible next step, a concrete acceptance criterion and a falsifier. Record the decision, receipt, action and observed result in SCRATCH.md; verify the delivered version against the same criterion. Do not stop independent work over a missing optional review. Required quality, permission and safety gates still apply.
+
 ## When Luna gets stuck
 
 ### Automatic stall detection
