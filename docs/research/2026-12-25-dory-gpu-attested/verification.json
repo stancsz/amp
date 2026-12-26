@@ -1,0 +1,20 @@
+{
+  "verified_utc": "2026-12-25T16:20:35.849704+00:00",
+  "commit": "a365c410cc8ffdf3aa26a02877a4d88ee6f5674b",
+  "worker": "Windows x86_64 MSVC, rustc 1.95.0",
+  "commands": {
+    "python -X utf8 -B tests/local_ci.py": 0,
+    "python -X utf8 -B tests/archive.py": 0,
+    "python -X utf8 -B verify_attestation.py PRIVATE": 0,
+    "python -X utf8 -B verify_results.py PRIVATE": 0
+  },
+  "environment": {
+    "CARGO_NET_OFFLINE": "true",
+    "RUSTUP_TOOLCHAIN": "1.95-x86_64-pc-windows-msvc"
+  },
+  "logs": {
+    "windows-ci.log": "756cc7cf7c3fd34a4949e2010d3db664dd7f14a837c914d0f0e6835ffc240d2c",
+    "archive.log": "fd7950ab3cfebc96c8326f874c11763c6b8fab092d9f0ed7950159556488ba3d"
+  },
+  "unverified": "Ubuntu matrix and remote CI were not run."
+}

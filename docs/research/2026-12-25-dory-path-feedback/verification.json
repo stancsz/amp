@@ -1,0 +1,16 @@
+{
+  "archive_exit": 0,
+  "commit": "a365c410cc8ffdf3aa26a02877a4d88ee6f5674b",
+  "ubuntu": "unverified",
+  "worker": "Windows x86_64",
+  "archive_log_sha256": "fd7950ab3cfebc96c8326f874c11763c6b8fab092d9f0ed7950159556488ba3d",
+  "listeners_stopped": true,
+  "toolchain": "1.95-x86_64-pc-windows-msvc",
+  "ci_command": "python -X utf8 -B tests/local_ci.py",
+  "filesystem_tests": 4,
+  "ci_log_sha256": "ef762d9e8ef5e41b42c75bb393163e3fe1a48b74f70c6c56bccf3df1f7b02863",
+  "replay_calls": 276,
+  "replay_conditions": 12,
+  "ci_exit": 0,
+  "archive_command": "python -X utf8 -B tests/archive.py"
+}

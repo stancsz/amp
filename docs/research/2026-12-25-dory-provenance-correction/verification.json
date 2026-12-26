@@ -1,0 +1,30 @@
+{
+  "verified_utc": "2026-12-25T17:07:50.1703857Z",
+  "commit": "a365c410cc8ffdf3aa26a02877a4d88ee6f5674b",
+  "worker": "Windows x86_64 MSVC 1.95",
+  "commands": {
+    "python -B verify_identity.py LOCAL_QWEN_GGUF PRIVATE_GPU_RUN": 0,
+    "python -X utf8 -B tests/local_ci.py": 0,
+    "python -X utf8 -B tests/archive.py": 0,
+    "python -B -m unittest discover -s docs/research/2026-12-25-dory-provenance-correction -p test_*.py": 0,
+    "python -B dory_guard.py LOCAL_QWEN_GGUF": 1
+  },
+  "environment": {
+    "CARGO_NET_OFFLINE": "true",
+    "RUSTUP_TOOLCHAIN": "1.95-x86_64-pc-windows-msvc"
+  },
+  "prior_failure": "Earlier local_ci.py exited 1 at tests/starters.py:121. The file was modified after the failure log was written and the current assertions differ. Independent archive exited 0.",
+  "logs": {
+    "read-transfer-ci.log": "7da668803d1200f947626db11d5d7ab3bb799301c1ce657e083321332aaa376d",
+    "provenance-ci.log": "9d6ffb96058dfdb0f4530b6604f719231a5db162be81bc0269d5a4c1e47251fc",
+    "provenance-archive.log": "fd7950ab3cfebc96c8326f874c11763c6b8fab092d9f0ed7950159556488ba3d",
+    "read-transfer-archive.log": "fd7950ab3cfebc96c8326f874c11763c6b8fab092d9f0ed7950159556488ba3d"
+  },
+  "sources": {
+    "test_dory_guard.py": "f77e16ddb21d2442e1e232ea9e945c8e67c3cbb8d8eef684af282cd93bd6a992",
+    "README.md": "a31093cddf1f3842bcff70a1bea48ebabe522acfca3360f96b0c3b74ed49b501",
+    "dory_guard.py": "c9f9f77dd27ff4bc1b6308e8531ab0b71e8df1cbff37ace65dc34fa88cef45db",
+    "verify_identity.py": "510bcb83a7180e00feca32c2d74dbf86a5d16a86c0b36e17817380bf11dbafac"
+  },
+  "limitations": "Official Dory GGUF unavailable locally, positive real-artifact acceptance unverified. Ubuntu and remote CI unverified."
+}

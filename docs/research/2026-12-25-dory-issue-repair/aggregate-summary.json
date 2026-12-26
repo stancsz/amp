@@ -1,0 +1,28 @@
+{
+  "source": "results.json (local historical record)",
+  "method": "Numeric and boolean aggregate fields only; case-level records and text omitted.",
+  "metrics": {
+    "arms": {
+      "dory": {
+        "cases": 3,
+        "resolved": 2,
+        "grader_errors": 0,
+        "calls": 55,
+        "elapsed_ms": 476909,
+        "repeated_actions": 11,
+        "tool_errors": 15,
+        "missing_receipts": 0
+      },
+      "luna": {
+        "cases": 3,
+        "resolved": 2,
+        "grader_errors": 0,
+        "calls": 62,
+        "elapsed_ms": 410339,
+        "repeated_actions": 25,
+        "tool_errors": 26,
+        "missing_receipts": 0
+      }
+    }
+  }
+}

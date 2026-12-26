@@ -1,0 +1,32 @@
+{
+  "verified_utc": "2026-12-25T20:47:31.9121577Z",
+  "commit": "a365c410cc8ffdf3aa26a02877a4d88ee6f5674b",
+  "worker": "Windows x86_64 MSVC 1.95",
+  "artifact": {
+    "name": "NVIDIA-Nemotron-Labs-Dory2.0-4B",
+    "revision": "a08b6fd522cfca5b2a5d63cb075073da944125c9",
+    "architecture": "dory2",
+    "size": 8243634912,
+    "configured_loops": 4,
+    "sha256": "9cbc59e3100d768affe4372fb0cc5cbc2ed28c3e19529171aadd254f344ccd17",
+    "runtime_executed": false
+  },
+  "commands": {
+    "python -X utf8 -B tests/local_ci.py": 0,
+    "python -X utf8 -B tests/archive.py": 0,
+    "python -B -m unittest discover -s docs/research/2026-12-25-dory-artifact-acquisition -p test_*.py": 0,
+    "python -B dory_guard.py OFFICIAL_GGUF": 0
+  },
+  "logs": {
+    "dory-official-artifact/guard-official.log": "cd47f743a92e70360a0880aea79fa6647472cbf6b22cc480bdc8f703013e2eec",
+    "acquisition-ci.log": "b69e3742a5083a6f9faae93294fcdb81c4c65dce5a68d8282234cfed2bfafd76",
+    "acquisition-archive.log": "fd7950ab3cfebc96c8326f874c11763c6b8fab092d9f0ed7950159556488ba3d"
+  },
+  "sources": {
+    "README.md": "7366e3adf4b081a60b0157563b470a32d43b2b5610c6387af02639ebb1ea63a7",
+    "test_acquire.py": "e2fa894d7109a01f7e9f1711ee64a0cad559b2e0d53bf34c2f999538b26e11c2",
+    "acquire.py": "da44ae52fe1355766226210e8c7c2fd3bf56bce63249320fa90c057d14139ba9"
+  },
+  "compute_authorization": "No separate current paid inference authorization found. No inference started.",
+  "limitations": "Actual runtime placement and effective execution not measured."
+}

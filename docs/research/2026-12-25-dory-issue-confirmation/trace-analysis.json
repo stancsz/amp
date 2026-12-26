@@ -1,0 +1,126 @@
+{
+  "pilot": {
+    "dory": {
+      "calls": 55,
+      "errors": {
+        "path_validation": 12,
+        "edit_match_failed": 3
+      },
+      "error_operations": {
+        "list/path_validation": 12,
+        "replace/edit_match_failed": 3
+      },
+      "repeats": {
+        "prior_success/current_success": 2,
+        "prior_error/current_error": 9
+      },
+      "operations": {
+        "list": 13,
+        "search": 3,
+        "read": 29,
+        "replace": 7,
+        "test": 1,
+        "finish": 2
+      },
+      "receipts": {
+        "dory2:bf16/1": 55
+      },
+      "mean_call_ms": 8671.072727272727,
+      "median_call_ms": 8856,
+      "mean_response_chars": 95.12727272727273
+    },
+    "luna": {
+      "calls": 62,
+      "errors": {
+        "tool_execution_or_capture": 26
+      },
+      "error_operations": {
+        "invalid/tool_execution_or_capture": 26
+      },
+      "repeats": {
+        "prior_error/current_error": 23,
+        "prior_success/current_success": 2
+      },
+      "operations": {
+        "invalid": 26,
+        "list": 5,
+        "read": 21,
+        "search": 4,
+        "replace": 5,
+        "finish": 1
+      },
+      "receipts": {
+        "gpt-6-luna/1": 62
+      },
+      "mean_call_ms": 6618.370967741936,
+      "median_call_ms": 2934.0,
+      "mean_response_chars": 232.11290322580646
+    }
+  },
+  "confirmation": {
+    "dory": {
+      "calls": 360,
+      "errors": {
+        "requested_path_missing": 228,
+        "edit_match_failed": 8,
+        "requested_path_wrong_type": 1
+      },
+      "error_operations": {
+        "read/requested_path_missing": 220,
+        "replace/requested_path_missing": 1,
+        "replace/edit_match_failed": 8,
+        "create/requested_path_missing": 6,
+        "list/requested_path_wrong_type": 1,
+        "list/requested_path_missing": 1
+      },
+      "repeats": {
+        "prior_error/current_error": 179,
+        "prior_success/current_success": 84,
+        "prior_success/current_error": 1
+      },
+      "operations": {
+        "read": 333,
+        "replace": 12,
+        "create": 6,
+        "list": 9
+      },
+      "receipts": {
+        "dory2:bf16/1": 360
+      },
+      "mean_call_ms": 2159.363888888889,
+      "median_call_ms": 2016.5,
+      "mean_response_chars": 119.06111111111112
+    },
+    "luna": {
+      "calls": 342,
+      "errors": {
+        "tool_execution_or_capture": 166,
+        "path_validation": 5
+      },
+      "error_operations": {
+        "invalid/tool_execution_or_capture": 166,
+        "list/path_validation": 5
+      },
+      "repeats": {
+        "prior_error/current_error": 151,
+        "prior_success/current_success": 15,
+        "prior_error/current_success": 2
+      },
+      "operations": {
+        "list": 35,
+        "search": 31,
+        "read": 103,
+        "invalid": 168,
+        "replace": 4,
+        "test": 1
+      },
+      "receipts": {
+        "gpt-6-luna/1": 340,
+        "None/1": 2
+      },
+      "mean_call_ms": 8754.230994152047,
+      "median_call_ms": 3223.0,
+      "mean_response_chars": 311.69883040935673
+    }
+  }
+}

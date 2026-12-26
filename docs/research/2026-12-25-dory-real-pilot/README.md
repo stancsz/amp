@@ -1,0 +1,9 @@
+# Genuine Dory matched pilot, stopped
+
+The official BF16 GGUF passed the SHA-256 identity guard. The owned llama.cpp server reported Dory2, four configured loops, 53/53 layers offloaded to CUDA0 on an RTX 5070 Ti, CUDA0 KV 480 MiB and Flash Attention enabled. The pinned runtime builds the Dory recurrent graph from the configured loop count. Per-request kernel execution was not independently profiled. The remote Luna hardware is unavailable.
+
+The three hash-ranked development issues passed the isolated official gold controls. They were frozen with the same issue prompts, tool scaffold, 24-call cap and 120-second call timeout for each arm. The run stopped on the last Luna dispatch, which returned a failed receipt with no served model. No retry occurred. Five conditions have saved patches, and the last condition has a trace but no saved patch. The existing bound grading entry point requires all six verified groups. It rejected no actual grading request because none was made. No official repair scores or parity conclusion are available.
+
+results.json (local evidence: `results.json`) reports call counts, repeated actions, tool errors, elapsed AMP call time and patch hashes from the private traces. Elapsed call time includes the failed dispatch and excludes tool/container time. Full task wall time was not persisted before the stop. Dory used 45 calls, Luna 59 including one failure. No advisor consultations were made during this pilot. Subscription unit and monetary receipts were unavailable. The owned services were stopped.
+
+The private artifacts remain in the task notes directory under `dory-real-pilot`. The frozen [protocol](protocol.json) and [runner](run_pilot.py) identify the executed configuration. The [summary script](summarize_stopped.py) reads recorded evidence without inference. No confirmation cases were run.

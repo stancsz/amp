@@ -1,0 +1,27 @@
+{
+  "timestamp_utc": "2026-12-25T20:55:22.324424+00:00",
+  "files": {
+    "preflight.py": "486f51fe853c8d0e4d242623a6c2946a29709374319570f7d9b605f3aa8ae5ef",
+    "README.md": "5b4d6418b248c7257ac520fb969f7918186b8662deabb792e39ecbe66c9d80ab",
+    "test_preflight.py": "9b157b972e21a04acaae03363c2cf0e7bd74b539712bb71cb188aef536b066b7",
+    "test_runner_cap.py": "271c651312ec2061f3ceb9af493f90cc5cb02272d94a09b41ef0a8b0741bb9a1"
+  },
+  "checks": {
+    "preflight": 0,
+    "test_preflight": 0,
+    "test_runner_cap": 0,
+    "windows_msvc_offline_ci": 0,
+    "archive": 0,
+    "delegation_audit_utf8": 0
+  },
+  "private_log_hashes": {
+    "preflight-ci.log": "3fad05456e69a15ad8c4625fb7665f62775831fd90f389d6a485a5ea322cf077",
+    "preflight-archive.log": "fd7950ab3cfebc96c8326f874c11763c6b8fab092d9f0ed7950159556488ba3d",
+    "preflight-delegation-audit.json": "41a8c130da08f2781c193167ac10d2fbf1399aa1da5f684bd697a2c1d7b09b4b"
+  },
+  "limitations": [
+    "No runtime attestation or live dispatch",
+    "Historical scorer does not invoke new identity helper",
+    "Ubuntu unverified"
+  ]
+}
