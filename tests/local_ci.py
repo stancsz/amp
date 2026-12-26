@@ -20,6 +20,10 @@ python -B tests/evidence.py
 python -B tests/review.py
 python -B tests/install.py
 python -B tests/cost_setup.py
+python -B tests/delivery_evidence.py
+python -B tests/verification_loop.py
+python -B experiments/boundary/test_study.py
+python -B experiments/boundary/test_harness.py
 python -B tests/watch.py
 python -B tests/test_codex_setup.py
 python -B tests/test_semantic_setup.py
