@@ -304,11 +304,11 @@ fn user_stop_budget_and_management_lease() {
     );
     p.write(
         "spend",
-        json!({"actor":"fixer","task":"checkout","amount":20}),
+        json!({"actor":"fixer","task":"checkout","revision":1,"amount":20}),
     );
     p.reject(
         "spend",
-        json!({"request_id":"over-budget","actor":"fixer","task":"checkout","amount":1}),
+        json!({"request_id":"over-budget","actor":"fixer","task":"checkout","revision":1,"amount":1}),
         "task budget exceeded",
     );
     p.write("begin", json!({"actor":"orch","run":"run-1"}));

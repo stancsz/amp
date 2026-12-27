@@ -243,17 +243,31 @@ class WatchTests(unittest.TestCase):
     def test_delivery_gate(self):
         import runpy
         decide = runpy.run_path(str(GUIDE.parents[1] / "scripts/delivery_gate.py"))["decide"]
+        import hashlib
+        import json
+        import tempfile
         held = dict(state="paused", evidence="checkout paused", unlock="resume")
         ready = dict(state="ready", authorized=True, next="replay webhook")
         done = dict(state="verified", evidence="one credit", current=True)
         report = dict(required=["checkout", "retry"], outcomes=dict(checkout=held, retry=ready))
         self.assertEqual(decide(report), ("CONTINUE", [["retry", "replay webhook"]]))
         report["outcomes"]["retry"] = done
+        self.assertEqual(decide(report)[0], "REASSESS")
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        receipt = Path(temp.name) / "pause.json"
+        receipt.write_text(json.dumps(dict(outcome="checkout", state="paused",
+            result="user_stop", observation="checkout paused", source="synthetic user stop")),
+            encoding="utf8")
+        held.update(current=True, receipt=dict(path=str(receipt),
+            sha256=hashlib.sha256(receipt.read_bytes()).hexdigest()))
         self.assertEqual(decide(report)[0], "HOLD")
         report["outcomes"]["checkout"] = done
         self.assertEqual(decide(report)[0], "COMPLETE")
         self.assertEqual(decide(dict(stop=True))[0], "STOP")
-        for bad in (dict(done, current=False), dict(held, unlock=""), dict(ready, authorized=False),
+        report["outcomes"]["retry"] = dict(done, current=False)
+        self.assertEqual(decide(report)[0], "REASSESS")
+        for bad in (dict(held, unlock=""), dict(ready, authorized=False),
                     dict(held, state="exhausted", routes=["A", "a"]), dict(done, next="ship")):
             report["outcomes"]["retry"] = bad
             with self.assertRaises(ValueError):

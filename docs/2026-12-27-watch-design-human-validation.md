@@ -1,17 +1,29 @@
 # AMP Swarm human validation
 
-## Host capability and authorization
+## Observed live Codex trial
 
-Can an authorized Codex Orchestrator manage a project unattended on Luna Medium with AMP?
+An authorized local trial created three persistent conversations for the Orchestrator, Engineer and QA. Four heartbeat turns covered initial review, two checks during work and completion. The plan reached the Engineer, who proposed a dependency guard. QA passed the three specified cases and the verdict reached the Orchestrator. The journal recorded independent verification and completion.
 
-1. In a disposable project, verify the selected model, installed AMP, workspace access and exact thread IDs. Inspect host tool permissions for creation and sends. Do not use a real project without the user's grant.
-2. With explicit authorization, configure a separate scheduled management run. Read back its target, model, cadence and instructions. Confirm a completed scheduled turn can read the project journal.
-3. Assign a fixer and independent reviewer to a small regression. Restart between handoff and review. Verify stale evidence is rejected, current evidence passes and capacity is released.
-4. Exercise a direct stop, revoked grant, uncertain send and overlapping management runs. Confirm no unauthorized or duplicate actions. Verify existing Watch heartbeats remain thread-only.
-5. Record the host, model, run IDs, journal references, observed result and any missing capability here after an authorized trial.
+This trial exercised a proposal review. It did not independently execute a code fix in the worker threads. The scheduled unattended service and ChatGPT cross-host delivery remain unverified. Installation does not activate scheduling.
 
-Success requires current-revision independent evidence, one owner, no duplicate sends, immediate respect for stops, and one completion update. A setup acknowledgment alone does not establish unattended operation.
+## Repeat and validate
 
-## Observations and limits
+1. Use a disposable project with authorized Codex access, Luna Medium and AMP installed. Confirm the three named threads and project journal.
+2. Run the runtime with an authorized bounded grant. Inspect the worker proposal, independent QA result and feedback in the corresponding threads.
+3. Confirm heartbeat results during work and after completion. Check that completion records one verified revision and releases capacity.
+4. For unattended operation, separately authorize a scheduler and verify a scheduled run can access the workspace. Check restart recovery, direct stops, grant revocation, uncertain delivery and overlapping runs.
+5. Confirm existing Watch heartbeats remain thread-only. Record observations and any unsupported host capabilities privately.
 
-Local fixture checks cover journal and policy behavior. Live host creation, cross-host messaging and scheduled management remain unverified until an authorized trial. No live activation is implied by installation. If a host lacks a required capability, record the specific gap and keep the affected action disabled.
+Success requires evidence for the current revision, a single owner, no duplicate sends, respect for stops and one completion update. Keep cross-host messaging disabled until a separate authorized trial verifies it.
+
+## Validate concurrent-run consent
+
+Use a disposable project and the [Swarm runtime guide](swarm-runtime.md) for CLI setup. This check requires a desktop and an authorized human response.
+
+1. Start one bounded run. Confirm that a separate journal is refused by default. Then request parallel approval for that journal and goal. Verify the dialog identifies both journals, the active run and the project. No is the default.
+2. Choose No, then repeat and close the dialog. Confirm both requests leave the first run alone and create no second Orchestrator.
+3. Request again and explicitly choose Yes. Confirm exactly one additional Orchestrator starts for the proposed goal and journal. A standing grant must not bypass this prompt.
+4. While both runs are active, request a third. Confirm it is refused without starting another Orchestrator.
+5. After completion, start a sequential run and confirm it needs no concurrent-run consent.
+
+Offline tests cover mocked consent, refusal, errors and CI behavior. The native dialog still requires human validation on the target desktop. Record observations and any platform limitations privately.

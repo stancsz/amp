@@ -1,6 +1,6 @@
 # AMP Swarm
 
-Invoke `$amp swarm` in the project Orchestrator conversation. A role defines expertise, an agent fills that role in a project, and a thread holds the conversation. Give threads professional titles in the form `{job title} - {few sentence summary}`. Keep the stable host and thread ID for routing. A project has one Orchestrator, optionally several teams with leads, and one accountable owner per component. A specialist can contribute across teams without acquiring a second home lead. Keep small requests with one agent.
+Invoke `$amp swarm` in the project Orchestrator conversation. A role defines expertise, an agent fills that role in a project, and a thread holds the conversation. Give threads professional titles in the form `{job title} - {few sentence summary}`. Keep the stable host and thread ID for routing. A project has one active Swarm by default, with one Orchestrator per Swarm. A second concurrent journal and separate Orchestrator require explicit user approval for that run. Agents must never self-approve a second Swarm under a standing grant. Initialization establishes the Orchestrator identity and registration reserves the Orchestrator and Swarm Orchestrator role names. A project can have several teams with leads, and has one accountable owner per component. A specialist can contribute across teams without acquiring a second home lead. Keep small requests with one agent.
 
 ## Establish authority and capabilities
 
@@ -35,7 +35,7 @@ These reads require a project directory. Read views include the journal sequence
 Every write takes `request_id` and may take `if_sequence`. The following PowerShell examples use illustrative IDs and a disposable existing project directory. Replace the sequence with the latest returned value before each subsequent write. Grant values must come from the user's actual authorization.
 
 ```powershell
-'{"request_id":"init-1","project":"checkout","orchestrator":"orchestrator","host":"codex","thread":"thread-001","model":"luna-medium","grant":{"actions":["approve","team","agent","task","assign","submit","verify","message","delivery","ack","begin","end","tick","block","stop","resume","outage","reconcile","spend","retire"],"models":["luna-medium"],"max_agents":4,"budget":100}}' | amp swarm init . -
+'{"request_id":"init-1","project":"checkout","orchestrator":"orchestrator","host":"codex","thread":"thread-001","model":"luna-medium","grant":{"actions":["approve","team","agent","task","assign","submit","verify","message","delivery","ack","begin","end","tick","block","stop","resume","outage","reconcile","spend","budget","retire"],"models":["luna-medium"],"max_agents":4,"budget":100}}' | amp swarm init . -
 amp swarm status .
 '{"request_id":"team-1","actor":"orchestrator","id":"engineering","lead":"engineering-lead"}' | amp swarm team . -
 '{"request_id":"agent-1","actor":"orchestrator","id":"engineering-lead","role":"Engineering Lead","team":"engineering","host":"codex","thread":"thread-123","model":"luna-medium"}' | amp swarm agent . -
@@ -49,7 +49,7 @@ Register qualified agents before assigning work. For the example below the lead 
 '{"request_id":"assign-1","if_sequence":5,"actor":"engineering-lead","task":"checkout-fix","owner":"payments-engineer","revision":1}' | amp swarm assign . -
 ```
 
-Read the new state before constructing the next write. Use the current revision plus one for `assign`. Use the exact current revision for `submit` and `verify`. To route review across teams include the active reviewer ID in `reviewer` on assignment. A reviewer must inspect original evidence. The other write verbs are `approve`, `message`, `delivery`, `ack`, `outage`, `reconcile`, `stop`, `resume`, `revoke`, `grant`, `spend`, `block` and `retire`. Include the acting agent ID and current sequence when coordinating decisions. The journal rejects invalid ownership or stale decisions. A journaled message is an intent, and the host send remains a separate authorized action.
+Read the new state before constructing the next write. Use the current revision plus one for `assign`. Use the exact current revision for `submit`, `verify`, `spend`, `block`, `approve` and `budget`. To route review across teams include the active reviewer ID in `reviewer` on assignment. A reviewer must inspect original evidence. After a dependency changes, blocked children require a fresh assignment once all prerequisites are verified. After reopening verified work, use `budget` to reserve additional capacity within the remaining project grant before spending. The other write verbs are `approve`, `message`, `delivery`, `ack`, `outage`, `reconcile`, `stop`, `resume`, `revoke`, `grant`, `spend`, `block` and `retire`. Include the acting agent ID and current sequence when coordinating decisions. The journal rejects invalid ownership or stale decisions. A journaled message is an intent, and the host send remains a separate authorized action.
 
 Treat this as a trusted local workspace. The CLI records caller-supplied identities. It cannot authenticate the user, verify the model running in another thread, enforce a provider spending limit or deliver a message. Restrict filesystem access and verify each identity and permission through the host. Use one consistent budget unit. Record the Orchestrator host thread ID in `thread` at initialization. The example uses the local alias `luna-medium` for `gpt-6-luna` at medium reasoning with AMP. Verify this mapping before every dispatch.
 
@@ -61,9 +61,10 @@ Treat this as a trusted local workspace. The CLI records caller-supplied identit
 | message | id, to, body |
 | delivery | id, status (sent, uncertain or failed) |
 | ack | id, from the recipient |
-| block | task, reason |
-| spend | task, amount |
-| approve | id, action, scope (task ID). Include both approve and the requested action in the grant |
+| block | task, revision, reason |
+| spend | task, revision, amount |
+| budget | task, revision, budget (new total, within the project grant) |
+| approve | id, action, scope (task ID), revision. Include both approve and the requested action in the grant |
 | direction | task, current revision, replacement goal and checks, with actor set to user |
 | stop, resume | task |
 | retire | agent |
@@ -78,7 +79,7 @@ Reuse these definitions across projects. Give each agent its own project thread,
 
 | Role | Responsibility | When needed |
 | --- | --- | --- |
-| Swarm Orchestrator | User requests, project priorities, grants and cross-team conflicts | Once per project |
+| Swarm Orchestrator | User requests, project priorities, grants and cross-team conflicts | Once per Swarm |
 | Engineering Lead | Component ownership, staffing and technical delivery | An engineering team has work |
 | Quality Lead | Independent coverage and release evidence | Several reviews need coordination |
 | Payments Engineer | Checkout behavior and regression fixes | A payment change needs a specialist |
@@ -163,3 +164,7 @@ Consult when authorized and a consequential recovery choice survives a local rep
   "payload": {}
 }
 ```
+
+## Journal compatibility
+
+New entries use version 2. During replay, version 1 spend and block events without a revision use the task revision at that point in history. Version 1 approvals without a revision remain historical and cannot authorize current work. A version 1 journal that used an older policy bypass can fail replay with `journal_corrupt` even when its checksums are intact. The current rules reject the historical transition. Preserve the original journal and matching executable for inspection. Never edit the hash chain. Inspect the history with the matching executable, reconcile ownership, spending and evidence against current rules, and initialize a separate journal with reviewed state and fresh approvals. Keep the original journal as evidence.

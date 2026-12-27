@@ -51,6 +51,11 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
         }
         _ => {}
     }
+    let approvals: BTreeMap<_, _> = s
+        .approvals
+        .iter()
+        .filter(|(_, approval)| s.valid_approval(approval, now))
+        .collect();
     let mut verified = BTreeMap::new();
     let mut blockers = BTreeMap::new();
     let mut review = vec![];
@@ -84,7 +89,7 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
         "status" => Ok(json!({"project":s.project,"orchestrator":s.orchestrator,
             "online":s.online,"grant":s.grant,"grant_revision":s.grant_revision,"authorized":authorized,
             "active_agents":s.agents.values().filter(|a|a.active).count(), "spent":s.spent,"lease":s.lease,"active_tasks":active,"verified":verified.len(),"blocked":blockers,
-            "stopped":stopped,"review":review,"pending":pending,"approvals":s.approvals})),
+            "stopped":stopped,"review":review,"pending":pending,"approvals":approvals})),
         "heartbeat" => {
             let last = args
                 .get("last_check")
@@ -169,7 +174,7 @@ mod tests {
         assert_eq!(beat(&s, 2, 901)["due"], false);
         assert_eq!(beat(&s, 2, 902)["due"], true);
         s.apply(
-            json!({"op":"block","actor":"l","task":"fix","reason":"missing fixture"}),
+            json!({"op":"block","actor":"l","task":"fix","revision":1,"reason":"missing fixture"}),
             3,
         )
         .unwrap();

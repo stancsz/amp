@@ -26,6 +26,8 @@ python -B tests/product_quality.py
 python -B experiments/boundary/test_study.py
 python -B experiments/boundary/test_harness.py
 python -B tests/watch.py
+python -B tests/swarm_codex.py
+python -B tests/swarm_runtime.py
 python -B tests/test_codex_setup.py
 python -B tests/test_semantic_setup.py
 python -B tests/rule_matrix.py

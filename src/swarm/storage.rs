@@ -104,7 +104,7 @@ impl Journal {
             let bytes = fs::read(path).map_err(|_| "journal_unavailable")?;
             let entry: Entry = serde_json::from_slice(&bytes).map_err(|_| "journal_corrupt")?;
             let previous = self.entries.last().map_or("", |e| e.checksum.as_str());
-            if entry.version != 1
+            if !matches!(entry.version, 1 | 2)
                 || entry.sequence != sequence
                 || entry.previous != previous
                 || entry.checksum != checksum(&entry)?
@@ -113,9 +113,12 @@ impl Journal {
             {
                 return Err("journal_corrupt".into());
             }
-            self.state
-                .apply(entry.event.clone(), entry.timestamp)
-                .map_err(|_| "journal_corrupt")?;
+            if entry.version == 1 {
+                self.state.replay_v1(entry.event.clone(), entry.timestamp)
+            } else {
+                self.state.apply(entry.event.clone(), entry.timestamp)
+            }
+            .map_err(|_| "journal_corrupt")?;
             self.requests
                 .insert(entry.request_id.clone(), self.entries.len());
             self.entries.push(entry);
@@ -168,7 +171,7 @@ impl Journal {
         let mut next = self.state.clone();
         next.apply(input.clone(), now)?;
         let mut entry = Entry {
-            version: 1,
+            version: 2,
             sequence,
             timestamp: now,
             previous: self
@@ -226,6 +229,105 @@ mod tests {
     fn init() -> Value {
         json!({"request_id":"init","project":"test","orchestrator":"boss",
             "grant":{"actions":["*"],"models":["luna"],"max_agents":5,"budget":100,"expires":null}})
+    }
+
+    #[test]
+    fn v1_replay_preserves_history_and_requires_fresh_approval() {
+        let path = project();
+        let mut entries;
+        {
+            let mut journal = Journal::open(&path).unwrap();
+            journal.append("init", init(), 1).unwrap();
+            for (op, value) in [
+                (
+                    "team",
+                    json!({"request_id":"team","actor":"boss","id":"eng","lead":"lead"}),
+                ),
+                (
+                    "agent",
+                    json!({"request_id":"lead","actor":"boss","id":"lead","role":"Lead","team":"eng","host":"codex","thread":"lead","model":"luna"}),
+                ),
+                (
+                    "agent",
+                    json!({"request_id":"fix","actor":"boss","id":"fix","role":"Engineer","team":"eng","host":"codex","thread":"fix","model":"luna"}),
+                ),
+                (
+                    "task",
+                    json!({"request_id":"task","actor":"lead","id":"t","team":"eng","goal":"fix","scope":"component","checks":["test"],"deps":[],"budget":20}),
+                ),
+                (
+                    "assign",
+                    json!({"request_id":"assign","actor":"lead","task":"t","owner":"fix","revision":1}),
+                ),
+                (
+                    "approve",
+                    json!({"request_id":"approve","actor":"lead","id":"approval","action":"deploy","scope":"t","revision":1}),
+                ),
+                (
+                    "spend",
+                    json!({"request_id":"spend","actor":"fix","task":"t","revision":1,"amount":2}),
+                ),
+                (
+                    "block",
+                    json!({"request_id":"block","actor":"fix","task":"t","revision":1,"reason":"waiting"}),
+                ),
+            ] {
+                journal.append(op, value, 1).unwrap();
+            }
+            entries = journal.entries.clone();
+        }
+        let dir = path.join(".amp/swarm");
+        let mut previous = String::new();
+        for entry in &mut entries {
+            entry.version = 1;
+            entry.previous = previous;
+            if matches!(
+                entry.event["op"].as_str(),
+                Some("approve" | "spend" | "block")
+            ) {
+                entry.event.as_object_mut().unwrap().remove("revision");
+            }
+            entry.checksum = checksum(entry).unwrap();
+            previous = entry.checksum.clone();
+            fs::write(
+                dir.join(format!("{:020}.json", entry.sequence)),
+                serde_json::to_vec(entry).unwrap(),
+            )
+            .unwrap();
+        }
+        {
+            let mut journal = Journal::open(&path).unwrap();
+            assert_eq!(journal.state.tasks["t"].spent, 2);
+            assert!(
+                !journal
+                    .state
+                    .valid_approval(&journal.state.approvals["approval"], 1)
+            );
+            assert!(
+                journal
+                    .append(
+                        "spend",
+                        json!({"request_id":"bad","actor":"fix","task":"t","amount":1}),
+                        1
+                    )
+                    .is_err()
+            );
+            journal.append("approve", json!({"request_id":"fresh","actor":"lead","id":"fresh","action":"deploy","scope":"t","revision":1}), 1).unwrap();
+            assert_eq!(journal.entries.last().unwrap().version, 2);
+        }
+        let journal = Journal::open(&path).unwrap();
+        assert!(
+            journal
+                .state
+                .valid_approval(&journal.state.approvals["fresh"], 1)
+        );
+        assert!(
+            !journal
+                .state
+                .valid_approval(&journal.state.approvals["approval"], 1)
+        );
+        drop(journal);
+        fs::remove_dir_all(path).unwrap();
     }
 
     #[test]

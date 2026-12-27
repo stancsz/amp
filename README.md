@@ -38,7 +38,9 @@ The useful part of that exchange was a better test. You can use the same approac
 
 ## AMP Swarm
 
-Invoke `$amp swarm` to coordinate agents around a project goal. The [Swarm playbook](skills/amp/references/swarm.md) covers ownership, grants, handoffs, independent review and scheduled management. The standalone CLI keeps a local project journal and makes no host calls. Existing [AMP Watch](skills/amp/references/watch.md) heartbeats remain thread-only. Host provisioning and unattended operation require capability checks and explicit authorization.
+Invoke `$amp swarm` to coordinate agents around a project goal. Each project defaults to one active Swarm with one Orchestrator. A second concurrent Swarm requires explicit user approval for that run. The [Swarm playbook](skills/amp/references/swarm.md) covers ownership, grants, handoffs, independent review and scheduled management. The standalone CLI keeps a local project journal and makes no host calls. Existing [AMP Watch](skills/amp/references/watch.md) heartbeats remain thread-only. Host provisioning and unattended operation require capability checks and explicit authorization.
+
+The [Codex Swarm runtime](docs/swarm-runtime.md) runs a bounded read-only review across three persistent conversations, with timed Orchestrator heartbeats. See the guide for setup and limits.
 
 ## Try it offline
 
