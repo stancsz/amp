@@ -441,7 +441,8 @@ class ProductQuality(unittest.TestCase):
         c=self.observe()
         self.assertNotIn(c["candidate"],[a["candidate"],b["candidate"]])
         self.value["options"]=options_a
-        self.assertIsNone(self.observe())  # already gave one restoration notice
+        self.assertEqual(self.observe()["candidate"],a["candidate"])  # a new active-question transition
+        self.assertIsNone(self.observe())
         self.assertEqual(self.state["pqg_candidates"][a["candidate"]]["phase"],"product-ready")
         self.value["options"]=options_b
         back=self.observe()
@@ -565,6 +566,128 @@ class ProductQuality(unittest.TestCase):
         self.assertNotEqual(a["artifact"],c["artifact"])
         self.assertNotIn("previous-review-restored",c["reason"])
         self.assertNotIn("consultation",self.state["pqg_candidates"][c["candidate"]])
+
+    def test_completed_question_transition_matrix(self):
+        """Each edge in the A/B/C state graph restores the original candidate once."""
+        from itertools import product
+        from auto_amp import next_slot
+        scratch,a=self.ready_task()
+        options={"A":list(self.value["options"]),"B":["new geometry","alternate bridge"],
+                 "C":["different texture","other material"]}
+        candidates={"A":a}
+        self.complete_fixture(scratch,a)
+        for slot, label in enumerate(("B","C"),2):
+            self.value["options"]=options[label]
+            candidates[label]=self.observe()
+            self.save_state()
+            self.complete_fixture(scratch,candidates[label],slot,f"receipt-{label}")
+        history={cid:(g["consult_intent"],g["consultation"])
+                 for cid,g in self.state["pqg_candidates"].items()}
+        active="C"
+        # Every ordered triple (including self edges) exercises all short
+        # oscillations. Reordering/outer whitespace are equivalent identities.
+        for sequence in product("ABC",repeat=3):
+            for label in sequence:
+                self.value["options"]=[" "+v+" " for v in reversed(options[label])]
+                notice=self.observe()
+                if label != active:
+                    self.assertIsNotNone(notice,(active,label))
+                    self.assertEqual(notice["candidate"],candidates[label]["candidate"])
+                    self.assertIn("previous-review-restored",notice["reason"])
+                    self.assertFalse(pqg.eligibility(self.folder,self.root,self.state,True,[notice])[0]["eligible"])
+                else:
+                    self.assertIsNone(notice,(active,label))
+                self.assertIsNone(self.observe())
+                self.value["options"]=options[label]
+                self.assertIsNone(self.observe())  # same material despite raw formatting change
+                active=label
+                self.assertEqual(len(self.state["pqg_candidates"]),3)
+        self.assertEqual(next_slot(self.folder,20),4)
+        self.assertEqual(history,{cid:(g["consult_intent"],g["consultation"])
+                                 for cid,g in self.state["pqg_candidates"].items()})
+
+    def test_legacy_mixed_whitespace_ambiguity_is_local_only_until_exact_reconciliation(self):
+        scratch,a=self.ready_task()
+        self.complete_fixture(scratch,a)
+        group=self.state["pqg_candidates"][a["candidate"]]
+        intent=group["consult_intent"]
+        intent.pop("question_material_sha256")
+        original=["  correct geometry ","change camera angle"]
+        self.value["options"]=original
+        self.manifest.write_text(json.dumps(self.value))
+        current=pqg.inspect(self.manifest,self.root,self.folder)
+        intent["question_sha256"]=""
+        intent["question_sha256"]=hashlib.sha256(pqg._question_bytes(pqg._question(a["candidate"],group,current,self.root,self.folder))).hexdigest()
+        historical=dict(intent)
+        self.save_state()
+        self.value["options"]=["change camera angle ","correct geometry"]
+        b=self.observe()
+        self.assertNotEqual(b["candidate"],a["candidate"])
+        notice=pqg.eligibility(self.folder,self.root,self.state,True,[b])[0]
+        self.assertFalse(notice["eligible"])
+        self.assertIn("legacy-question-identity-uncertain",notice["reason"])
+        self.assertIn("Do not spend another slot",pqg.reminder(notice))
+        self.assertEqual(pqg.eligibility(self.folder,self.root,self.state,True,[]),[])
+        self.save_state()
+        with self.assertRaisesRegex(ValueError,"legacy PQG question identity uncertain"):
+            pqg.stage_consultation(b["candidate"],scratch,self.root,2,[str(self.root/"sample.png")],"strong")
+        with self.assertRaises(ValueError):
+            pqg.dispose(dict(self.feedback(b,"reviewed"),receipt_id="first-receipt",slot=1),scratch,self.root)
+        self.assertFalse((self.folder/"consultation.02.once").exists())
+        self.value["options"]=original
+        restored=self.observe()
+        self.assertIn("previous-review-restored",restored["reason"])
+        self.assertEqual(restored["candidate"],a["candidate"])
+        self.assertEqual(self.state["pqg_candidates"][a["candidate"]]["consult_intent"],historical)
+        self.save_state()
+        self.assertEqual(pqg.dispose(dict(self.feedback(a,"reviewed"),receipt_id="first-receipt",slot=1),scratch,self.root)["receipt_id"],"first-receipt")
+
+    def test_legacy_ambiguity_holds_already_cached_candidate_on_upgrade(self):
+        scratch,a=self.ready_task()
+        self.complete_fixture(scratch,a)
+        self.value["options"]=["new route","other approach"]
+        b=self.observe()
+        self.assertTrue(pqg.eligibility(self.folder,self.root,self.state,True,[b])[0]["eligible"])
+        # Emulate an older persisted state with a raw legacy digest and an
+        # already cached, incorrectly eligible replacement.
+        self.state["pqg_candidates"][a["candidate"]]["consult_intent"].pop("question_material_sha256")
+        self.assertIsNone(self.observe())
+        notices=pqg.eligibility(self.folder,self.root,self.state,True,[])
+        self.assertEqual(len(notices),1)
+        self.assertFalse(notices[0]["eligible"])
+        self.assertIn("legacy-question-identity-uncertain",notices[0]["reason"])
+        self.assertEqual(pqg.eligibility(self.folder,self.root,self.state,True,[]),[])
+        self.save_state()
+        with self.assertRaisesRegex(ValueError,"legacy PQG question"):
+            pqg.stage_consultation(b["candidate"],scratch,self.root,2,[str(self.root/"sample.png")],"strong")
+        self.assertEqual(pqg.dispose(self.feedback(b,"local-resolved"),scratch,self.root)["disposition"],"local-resolved")
+
+    def test_legacy_hold_does_not_block_different_artifact_or_criterion(self):
+        scratch,a=self.ready_task()
+        self.complete_fixture(scratch,a)
+        self.state["pqg_candidates"][a["candidate"]]["consult_intent"].pop("question_material_sha256")
+        self.value["criterion"]["target"]="New distinct criterion"
+        b=self.observe()
+        self.assertTrue(pqg.eligibility(self.folder,self.root,self.state,True,[b])[0]["eligible"])
+        self.save_state()
+        self.assertTrue(pqg.stage_consultation(b["candidate"],scratch,self.root,2,[str(self.root/"sample.png")],"strong"))
+        self.value["criterion"]["target"]="Matched bridge and road visually"
+        self.candidate(b"new artifact")
+        self.value["planned"]=self.proof(operation="release",estimated_seconds=100,threshold_seconds=50)
+        c=self.observe()
+        self.assertTrue(pqg.eligibility(self.folder,self.root,self.state,True,[c])[0]["eligible"])
+        self.save_state()
+        self.assertTrue(pqg.stage_consultation(c["candidate"],scratch,self.root,2,[str(self.root/"sample.png")],"strong"))
+        self.assertFalse((self.folder/"consultation.02.once").exists())
+
+    def test_internal_text_and_case_are_not_cosmetic(self):
+        scratch,a=self.ready_task()
+        self.complete_fixture(scratch,a)
+        self.value["options"]=["Correct geometry","change camera angle"]
+        b=self.observe()
+        self.assertNotEqual(a["candidate"],b["candidate"])
+        self.assertTrue(pqg.eligibility(self.folder,self.root,self.state,True,[b])[0]["eligible"])
+        self.assertIsNone(self.observe())
 
     def test_unchanged_question_format_does_not_reopen_completed_review(self):
         scratch,old=self.ready_task()

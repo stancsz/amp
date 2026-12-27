@@ -239,13 +239,26 @@ def _question_material(observation, phase):
                     observation["baseline"], detail, _question_options(observation)])
 
 
+def _material_hash(intent):
+    value = intent.get("question_material_sha256")
+    return value if isinstance(value,str) and re.fullmatch(r"[0-9a-f]{64}",value) else None
+
+
+def _legacy_scopes(groups):
+    # An old raw question digest can prove an exact match, but cannot prove
+    # that a differently formatted question was NOT previously reviewed.
+    # Without the original canonical identity, no fresh payment in this scope.
+    return {(item["definition"],item["artifact"]) for item in groups.values()
+            if item.get("consult_intent") and not _material_hash(item["consult_intent"])}
+
+
 def _prior_question(cid, item, observation, phase, root, folder, material=None):
     """Conservatively identify a previously bound question; not a review proof."""
     material = material or _question_material(observation,phase)
     intent = item.get("consult_intent")
     if not intent or phase not in ("product-ready","plan-ready"):
         return False
-    stored = intent.get("question_material_sha256")
+    stored = _material_hash(intent)
     if stored is not None and stored != material:
         return False
     # Material equality prevents a duplicate dispatch even if the stored
@@ -411,7 +424,7 @@ def evaluate(observation, state, root=None, folder=None):
             item["phase"] = "superseded"
     if previous:
         for field in ("feedback", "consultation", "consult_intent", "eligible", "eligibility_stamp",
-                      "replacement_of", "replacement_notified", "restoration_notified",
+                      "replacement_of", "replacement_notified", "legacy_hold",
                       "superseded_by", "superseded_reason"):
             if field in previous:
                 group[field] = previous[field]
@@ -419,8 +432,9 @@ def evaluate(observation, state, root=None, folder=None):
         group["replacement_of"] = replacement
         group["replacement_notified"] = []
     groups[candidate] = group
-    if restored and not group.get("restoration_notified"):
-        group["restoration_notified"] = True
+    # Superseded -> active is the notification edge, not a lifetime flag.
+    # An unchanged observation never crosses it; each actual return does.
+    if restored:
         valid = False
         try:
             intent, bound = group["consult_intent"], group["consultation"]
@@ -698,7 +712,7 @@ def _question(candidate, group, observation, root, folder):
     # A previous draft recorded the authored option order rather than the
     # canonical set. Preserve the exact already-bound ask for unchanged legacy
     # data; new unspent candidates use the canonical order.
-    options = (observation["options"] if intent and not intent.get("question_material_sha256")
+    options = (observation["options"] if intent and not _material_hash(intent)
                else _question_options(observation))
     for index, option in enumerate(options, 1):
         evidence.append(f"Candidate option {index}: {option}")
@@ -709,7 +723,7 @@ def _question(candidate, group, observation, root, folder):
                             "Use only scoped supplied observations; distinguish uncertainty, and do not claim product acceptance or a sensory experience not observed."],
              "payload":{}}
     data = _question_bytes(value)
-    if intent and not intent.get("question_material_sha256") and hashlib.sha256(data).hexdigest() != intent.get("question_sha256"):
+    if intent and not _material_hash(intent) and hashlib.sha256(data).hexdigest() != intent.get("question_sha256"):
         prefix = evidence[:-len(options)] if options else evidence
         # Old drafts did not preserve canonical order. Four choices bound the
         # exact-hash fallback; try authored and whitespace-normalized orderings
@@ -752,6 +766,8 @@ def _ready_group(state, candidate, folder, root, slot):
             or not observation["alternatives"] or group.get("consult_intent")
             or group.get("consultation") or (folder / f"consultation.{slot:02}.once").exists()):
         raise ValueError("candidate not eligible or prior dispatch unresolved")
+    if (group["definition"],group["artifact"]) in _legacy_scopes(state["pqg_candidates"]):
+        raise ValueError("legacy PQG question identity uncertain; reconcile original receipt or resolve locally, no new dispatch")
     for other_id, other in state["pqg_candidates"].items():
         if (other_id != candidate and other.get("definition") == group["definition"]
                 and other.get("artifact") == group["artifact"] and other.get("consult_intent")
@@ -965,10 +981,18 @@ def eligibility(folder, root, state, available, existing):
     by_id = {c["candidate"]: c for c in existing}
     decisions = state.get("pqg_decisions", {})
     stamp = _digest(state.get("pqg_cache", {}))
-    for cid, group in state.get("pqg_candidates", {}).items():
+    groups = state.get("pqg_candidates", {})
+    # Compute once, no artifact I/O on an unchanged hook.
+    legacy_scopes = _legacy_scopes(groups)
+    for cid, group in groups.items():
         if group["phase"] not in ("plan-ready", "product-ready") or group.get("disposition"):
             continue
-        possible = bool(available and not group.get("consult_intent") and not group.get("consultation"))
+        unspent = not group.get("consult_intent") and not group.get("consultation")
+        legacy_hold = bool(unspent and (group["definition"],group["artifact"]) in legacy_scopes)
+        new_hold = legacy_hold and not group.get("legacy_hold")
+        if legacy_hold or "legacy_hold" in group:
+            group["legacy_hold"] = legacy_hold
+        possible = bool(available and unspent and not legacy_hold)
         prior = group.get("eligible", False)
         marker = [possible, stamp]
         if group.get("eligibility_stamp") != marker:
@@ -983,12 +1007,15 @@ def eligibility(folder, root, state, available, existing):
             group["eligible"] = bool(eligible)
             group["eligibility_stamp"] = marker
         eligible = bool(group.get("eligible"))
-        if eligible and not prior and cid not in by_id:
+        if (new_hold or eligible and not prior) and cid not in by_id:
             by_id[cid] = {"candidate":cid, "artifact":group["artifact"], "definition":group["definition"],
                           "reason":_reasons(group,decisions),
                           "ready":True, "plan_only":group["phase"] == "plan-ready", "required":group["required"]}
         if cid in by_id:
             by_id[cid]["eligible"] = eligible
+            if legacy_hold:
+                by_id[cid]["legacy_hold"] = True
+                by_id[cid]["reason"] = sorted(set(by_id[cid]["reason"]) | {"legacy-question-identity-uncertain"})
     return list(by_id.values())
 
 
@@ -1011,6 +1038,10 @@ def reminder(candidate, *, can_consider=False, stall=None):
         return prefix + ("A previous consultation is bound to this question. Reconcile its original receipt and "
                          "record the disposition only if exact inputs and receipt still validate. No additional dispatch. "
                          "If unavailable, resolve locally without claiming review.")
+    if candidate.get("legacy_hold"):
+        return prefix + ("Historical raw question identity is uncertain. Do not spend another slot in this artifact/criterion scope. "
+                         "Restore the original exact question and reconcile its receipt, or record local-resolved/review-unavailable "
+                         "without claiming model review. Continue independent work.")
     if not can_consider:
         return prefix + ("No automatic dispatch; local review and independent work remain available. "
                          "Respect existing authorization and reconcile shared consultation allowance/receipts and supported evidence format. "

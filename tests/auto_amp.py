@@ -436,6 +436,15 @@ class Automatic(unittest.TestCase):
         self.assertFalse(state["pqg_candidates"][old_id]["eligible"])
         self.assertEqual(hook.next_slot(scratch.parent,20),2)
         self.assertIsNone(self.call(6))
+        value["options"]=["fresh local geometry check","alternate render procedure"]
+        manifest.write_text(json.dumps(value))
+        self.call(7)
+        value["options"]=original_options
+        manifest.write_text(json.dumps(value))
+        restored_again=self.call(8)
+        self.assertIn("previous-review-restored",restored_again)
+        self.assertIn("No additional dispatch",restored_again)
+        self.assertIsNone(self.call(9))
         self.assertFalse(self.sent)
 
     def test_pqg_hook_unknown_or_spent_budget_only_local_review(self):
