@@ -1,0 +1,352 @@
+use serde_json::{Value, json};
+use std::{
+    fs,
+    path::PathBuf,
+    process::{Command, Output},
+    sync::atomic::{AtomicU64, Ordering},
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+static NEXT: AtomicU64 = AtomicU64::new(0);
+
+struct Project(PathBuf);
+impl Project {
+    fn new() -> Self {
+        let n = NEXT.fetch_add(1, Ordering::Relaxed);
+        let t = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path =
+            std::env::temp_dir().join(format!("amp-swarm-test-{}-{t}-{n}", std::process::id()));
+        fs::create_dir(&path).unwrap();
+        Self(path)
+    }
+    fn call(&self, verb: &str, input: Value) -> (Output, Value) {
+        let output = Command::new(env!("CARGO_BIN_EXE_amp"))
+            .args(["swarm", verb])
+            .arg(&self.0)
+            .arg(input.to_string())
+            .output()
+            .unwrap();
+        let value = serde_json::from_slice(&output.stdout).unwrap_or_else(|e| {
+            panic!(
+                "{verb}: {e}; stdout={} stderr={}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            )
+        });
+        (output, value)
+    }
+    fn ok(&self, verb: &str, input: Value) -> Value {
+        let (output, value) = self.call(verb, input);
+        assert!(output.status.success(), "{verb}: {value}");
+        assert_eq!(value["status"], "ok");
+        value
+    }
+    fn reject(&self, verb: &str, input: Value, code: &str) {
+        let (output, value) = self.call(verb, input);
+        assert!(!output.status.success(), "{verb}: {value}");
+        assert_eq!(value["code"], code, "{verb}: {value}");
+    }
+    fn write(&self, verb: &str, mut input: Value) -> Value {
+        static REQUEST: AtomicU64 = AtomicU64::new(0);
+        input["request_id"] = json!(format!(
+            "request-{}",
+            REQUEST.fetch_add(1, Ordering::Relaxed)
+        ));
+        self.ok(verb, input)
+    }
+    fn init(&self) {
+        self.write(
+            "init",
+            json!({"project":"checkout","orchestrator":"orch",
+            "grant":{"actions":["*"],"models":["luna-medium"],"max_agents":8,"budget":100}}),
+        );
+    }
+}
+impl Drop for Project {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn agent(p: &Project, id: &str, team: &str) {
+    p.write(
+        "agent",
+        json!({"actor":"orch","id":id,"role":id,"team":team,
+        "host":"codex","thread":format!("thread-{id}"),"model":"luna-medium"}),
+    );
+}
+fn setup(p: &Project) {
+    p.init();
+    p.write(
+        "team",
+        json!({"actor":"orch","id":"engineering","lead":"eng-lead"}),
+    );
+    p.write(
+        "team",
+        json!({"actor":"orch","id":"quality","lead":"qa-lead"}),
+    );
+    for (id, team) in [
+        ("eng-lead", "engineering"),
+        ("fixer", "engineering"),
+        ("fixer2", "engineering"),
+        ("qa-lead", "quality"),
+        ("reviewer", "quality"),
+    ] {
+        agent(p, id, team);
+    }
+}
+fn task(p: &Project, id: &str, team: &str, budget: u64, deps: &[&str]) {
+    p.write(
+        "task",
+        json!({"actor":"orch","id":id,"team":team,"goal":"Prevent duplicate charges",
+        "scope":"checkout","checks":["retry charges once","ordinary purchase succeeds"],
+        "deps":deps,"budget":budget}),
+    );
+}
+
+#[test]
+fn checkout_handoff_restart_and_stale_review() {
+    let p = Project::new();
+    setup(&p);
+    task(&p, "checkout", "engineering", 20, &[]);
+    p.write(
+        "assign",
+        json!({"actor":"eng-lead","task":"checkout","owner":"fixer","revision":1}),
+    );
+    p.write("submit", json!({"actor":"fixer","task":"checkout","revision":1,"evidence":["patch-v1","retry-test-v1"]}));
+    p.reject(
+        "verify",
+        json!({"request_id":"unassigned-review","actor":"reviewer","task":"checkout","revision":1,
+            "passed":true,"evidence":["unassigned-review"]}),
+        "verifier outside assignment",
+    );
+    // Every call starts a fresh process and replays the journal.
+    let resumed = p.ok("context", json!({"actor":"reviewer","task":"checkout"}));
+    assert_eq!(resumed["result"]["task"]["revision"], 1);
+    p.write(
+        "assign",
+        json!({"actor":"eng-lead","task":"checkout","owner":"fixer2","revision":2,"reviewer":"reviewer"}),
+    );
+    p.reject(
+        "verify",
+        json!({"request_id":"stale-review","actor":"reviewer","task":"checkout","revision":1,
+        "passed":true,"evidence":["old-review"]}),
+        "stale assignment revision",
+    );
+    p.reject(
+        "submit",
+        json!({"request_id":"stale-submit","actor":"fixer","task":"checkout","revision":1,
+        "evidence":["old-patch"]}),
+        "stale assignment revision",
+    );
+    p.write("submit", json!({"actor":"fixer2","task":"checkout","revision":2,"evidence":["patch-v2","retry-test-v2"]}));
+    p.reject(
+        "verify",
+        json!({"request_id":"self-review","actor":"fixer2","task":"checkout","revision":2,
+        "passed":true,"evidence":["self-check"]}),
+        "independent verification required",
+    );
+    p.write(
+        "verify",
+        json!({"actor":"reviewer","task":"checkout","revision":2,"passed":true,
+        "evidence":["retry independently checked","ordinary purchase checked"]}),
+    );
+    let report = p.ok("report", json!({}));
+    assert_eq!(report["result"]["summary"]["complete"], true);
+    assert_eq!(
+        report["result"]["summary"]["verified"]["checkout"]["revision"],
+        2
+    );
+    let quiet = p.ok("report", json!({"since":report["result"]["fingerprint"]}));
+    assert_eq!(quiet["result"]["changed"], false);
+    assert!(quiet["result"]["summary"].is_null());
+    let status = p.ok("status", json!({}));
+    assert_eq!(status["result"]["active_tasks"], 0);
+}
+
+#[test]
+fn project_isolation_and_idempotent_writes() {
+    let a = Project::new();
+    let b = Project::new();
+    setup(&a);
+    b.init();
+    assert_eq!(
+        b.ok("agents", json!({}))["result"]
+            .as_object()
+            .unwrap()
+            .len(),
+        1
+    );
+    let payload =
+        json!({"request_id":"shared","actor":"orch","id":"engineering","lead":"eng-lead"});
+    let first = b.ok("team", payload.clone());
+    let duplicate = b.ok("team", payload.clone());
+    assert_eq!(first["sequence"], duplicate["sequence"]);
+    assert_eq!(duplicate["result"]["duplicate"], true);
+    let mut conflicting = payload;
+    conflicting["lead"] = json!("another");
+    b.reject("team", conflicting, "request_id_conflict");
+    assert_eq!(
+        a.ok("teams", json!({}))["result"]
+            .as_object()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert_eq!(
+        b.ok("teams", json!({}))["result"]
+            .as_object()
+            .unwrap()
+            .len(),
+        1
+    );
+}
+
+#[test]
+fn heartbeat_is_quiet_and_stale_sequence_is_rejected() {
+    let p = Project::new();
+    setup(&p);
+    task(&p, "checkout", "engineering", 20, &[]);
+    let state = p.ok("status", json!({}));
+    let seq = state["sequence"].as_u64().unwrap();
+    let beat = p.ok("heartbeat", json!({}));
+    assert_eq!(beat["result"]["interval_seconds"], 900);
+    let report = p.ok("report", json!({}));
+    assert_eq!(report["result"]["changed"], false);
+    p.write(
+        "assign",
+        json!({"actor":"eng-lead","task":"checkout","owner":"fixer","revision":1}),
+    );
+    p.reject(
+        "assign",
+        json!({"request_id":"stale-sequence","if_sequence":seq,"actor":"eng-lead",
+        "task":"checkout","owner":"fixer2","revision":2}),
+        "stale_sequence",
+    );
+}
+
+#[test]
+fn outage_handoff_reconciles_without_duplicate_delivery() {
+    let p = Project::new();
+    setup(&p);
+    task(&p, "checkout", "engineering", 20, &[]);
+    p.write(
+        "assign",
+        json!({"actor":"eng-lead","task":"checkout","owner":"fixer","revision":1}),
+    );
+    p.write("outage", json!({"actor":"orch"}));
+    p.write(
+        "submit",
+        json!({"actor":"fixer","task":"checkout","revision":1,"evidence":["patch"]}),
+    );
+    p.write(
+        "message",
+        json!({"actor":"fixer","id":"handoff","to":"reviewer","body":"Review patch"}),
+    );
+    p.reject(
+        "delivery",
+        json!({"request_id":"offline-send","actor":"fixer","id":"handoff","status":"sent"}),
+        "delivery unavailable during outage",
+    );
+    p.reject(
+        "assign",
+        json!({"request_id":"offline-assign","actor":"eng-lead","task":"checkout",
+        "owner":"fixer2","revision":2}),
+        "assignment requires online manager",
+    );
+    p.write("reconcile", json!({"actor":"orch"}));
+    p.write(
+        "delivery",
+        json!({"actor":"fixer","id":"handoff","status":"uncertain"}),
+    );
+    // A confirmed non-delivery permits a new send. Recording "sent" alone
+    // could also mean the original delivery was confirmed.
+    p.write(
+        "delivery",
+        json!({"actor":"fixer","id":"handoff","status":"failed"}),
+    );
+    p.write(
+        "delivery",
+        json!({"actor":"fixer","id":"handoff","status":"sent"}),
+    );
+    p.reject(
+        "delivery",
+        json!({"request_id":"duplicate-send","actor":"fixer","id":"handoff","status":"sent"}),
+        "invalid delivery transition",
+    );
+    let inbox = p.ok("inbox", json!({"actor":"reviewer"}));
+    assert_eq!(inbox["result"]["handoff"]["status"], "sent");
+    p.write("ack", json!({"actor":"reviewer","id":"handoff"}));
+    assert!(
+        p.ok("inbox", json!({"actor":"reviewer"}))["result"]
+            .as_object()
+            .unwrap()
+            .is_empty()
+    );
+    p.reject(
+        "ack",
+        json!({"request_id":"double-ack","actor":"reviewer","id":"handoff"}),
+        "message cannot be acknowledged",
+    );
+}
+
+#[test]
+fn user_stop_budget_and_management_lease() {
+    let p = Project::new();
+    setup(&p);
+    task(&p, "checkout", "engineering", 20, &[]);
+    p.write(
+        "assign",
+        json!({"actor":"eng-lead","task":"checkout","owner":"fixer","revision":1}),
+    );
+    p.write(
+        "spend",
+        json!({"actor":"fixer","task":"checkout","revision":1,"amount":20}),
+    );
+    p.reject(
+        "spend",
+        json!({"request_id":"over-budget","actor":"fixer","task":"checkout","revision":1,"amount":1}),
+        "task budget exceeded",
+    );
+    p.write("begin", json!({"actor":"orch","run":"run-1"}));
+    p.reject(
+        "begin",
+        json!({"request_id":"overlap","actor":"orch","run":"run-2"}),
+        "management run already active or reused",
+    );
+    p.reject(
+        "team",
+        json!({"request_id":"no-token","actor":"orch","id":"other","lead":"other-lead"}),
+        "management run token required",
+    );
+    p.write("end", json!({"actor":"orch","run":"run-1"}));
+    p.write("stop", json!({"actor":"user","task":"checkout"}));
+    p.reject(
+        "submit",
+        json!({"request_id":"stopped-submit","actor":"fixer","task":"checkout",
+        "revision":1,"evidence":["patch"]}),
+        "stale assignment revision",
+    );
+    p.write("resume", json!({"actor":"user","task":"checkout"}));
+    let tasks = p.ok("tasks", json!({}));
+    assert_eq!(tasks["result"]["checkout"]["status"], "open");
+    assert!(tasks["result"]["checkout"]["owner"].is_null());
+    p.reject(
+        "submit",
+        json!({"request_id":"stale-resume","actor":"fixer","task":"checkout",
+        "revision":1,"evidence":["patch"]}),
+        "stale assignment revision",
+    );
+    p.write("revoke", json!({"actor":"user"}));
+    p.reject(
+        "tick",
+        json!({"request_id":"revoked","actor":"fixer"}),
+        "grant unavailable",
+    );
+    let heartbeat = p.ok("heartbeat", json!({}));
+    assert_eq!(heartbeat["result"]["authorized"], false);
+    assert_eq!(heartbeat["result"]["due"], false);
+}

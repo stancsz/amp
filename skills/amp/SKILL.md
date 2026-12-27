@@ -5,6 +5,12 @@ description: "amp — Use $amp to keep multi-step work tied to the user's goal a
 
 # amp
 
+## AMP Swarm
+
+For `$amp swarm`, read [AMP Swarm](references/swarm.md). Use the project journal to validate ownership, grants and capacity before coordinating agents. The Orchestrator owns project outcomes and reconciles uncertain delivery. Keep Watch heartbeats within their existing thread-only boundary. Simple requests can stay with one agent. Only the user or an authorized host can grant additional authority.
+
+For a live, bounded Codex review, use the `docs/swarm-runtime.md` guide from the repository checkout. It provisions three read-only conversations and supervises worker turns. Cross-host coordination remains described in the Swarm playbook.
+
 ## Watch selected threads
 
 For `$amp watch` or recurring thread supervision, use [AMP Watch](references/watch.md) at setup. Run setup separately from scheduled checks. A Watch heartbeat uses only its embedded instructions and thread messages. Skip skill loading, files, notes, tools outside the two thread operations and delegation during the check. If mandatory host rules conflict, hold the check and report the conflict.

@@ -18,6 +18,7 @@ mod review;
 #[cfg(test)]
 mod schemas;
 mod settings;
+mod swarm;
 mod task;
 mod verification;
 use config::{Flags, Profile, Result};
@@ -433,6 +434,9 @@ fn run(args: Vec<String>) -> u8 {
         } else {
             9
         };
+    }
+    if cmd == "swarm" {
+        return swarm::run(&args[1..]);
     }
     if cmd == "task" {
         return task::run(&args[1..]);
