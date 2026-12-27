@@ -418,7 +418,7 @@ def evaluate(observation, state, root=None, folder=None):
     replacements[base_candidate] = candidate
 
     group = {"definition": key, "criterion_id": observation["criterion"], "artifact": artifact, "triggers": sorted(active),
-             "phase": phase, "required": observation["required"]}
+             "phase": phase, "required": observation["required"], "question_material_sha256": material}
     if previous and previous.get("disposition"):
         return None
     if len(groups) >= MAX_TRIGGERS and candidate not in groups:
@@ -452,7 +452,7 @@ def evaluate(observation, state, root=None, folder=None):
         except (ValueError,OSError,KeyError,TypeError):
             pass
         return {"reason": ["previous-review-restored" if valid else "previous-review-needs-reconciliation"], "candidate": candidate,
-                "artifact": artifact, "definition": key, "ready": True,
+                "artifact": artifact, "definition": key, "question_material_sha256": material, "ready": True,
                 "plan_only": phase == "plan-ready", "required": observation["required"],
                 "restored": True}
     if group.get("replacement_of"):
@@ -468,7 +468,7 @@ def evaluate(observation, state, root=None, folder=None):
         if phase not in entry["notified"]:
             entry["notified"].append(phase)
     return {"reason": _reasons(group,decisions), "candidate": candidate,
-            "artifact": artifact, "definition": key, "ready": phase != "pending",
+            "artifact": artifact, "definition": key, "question_material_sha256": material, "ready": phase != "pending",
             "plan_only": phase == "plan-ready", "required": observation["required"]}
 
 
@@ -979,6 +979,10 @@ def dispose(value, scratch, root):
         record = {"disposition": disposition, "action": _text(value.get("action")),
                   "criterion": _text(value.get("criterion")), "falsifier": _text(value.get("falsifier")),
                   "observation": _text(value.get("observation")), "acceptance": "unverified"}
+        if disposition == "local-resolved":
+            material = _question_material(current, _observation_phase(current))
+            if value.get("question_material_sha256") != material:
+                raise ValueError("candidate question material changed or identity missing")
         if disposition == "reviewed":
             if group["phase"] not in ("plan-ready", "product-ready"):
                 raise ValueError("no ready decision")
@@ -1055,6 +1059,7 @@ def eligibility(folder, root, state, available, existing):
         hold = group.get("dispatch_hold")
         if ((hold and hold != prior_hold) or (eligible and not prior)) and cid not in by_id:
             by_id[cid] = {"candidate":cid, "artifact":group["artifact"], "definition":group["definition"],
+                          "question_material_sha256":group.get("question_material_sha256"),
                           "reason":_reasons(group,decisions), "ready":True,
                           "plan_only":group["phase"] == "plan-ready", "required":group["required"]}
         if cid in by_id:
@@ -1080,7 +1085,7 @@ def reminder(candidate, *, can_consider=False, stall=None):
         prefix += "A required criterion stays unverified until the exact-version evidence establishes acceptance. "
     if not candidate["ready"]:
         return prefix + ("Check the current artifact, direct product evidence and materially different options locally. "
-                         "Do not infer quality from technical tests or missing media. If the choice is settled, record a local-resolved disposition and move on. Continue independent work. "
+                         "Do not infer quality from technical tests or missing media. If the choice is settled, copy the candidate question_material_sha256 into a local-resolved disposition and move on. Continue independent work. "
                          "No model dispatch, no new blocker.")
     if candidate.get("restored"):
         return prefix + ("A previous consultation is bound to this question. Reconcile its original receipt and "

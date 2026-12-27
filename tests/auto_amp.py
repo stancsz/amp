@@ -349,7 +349,7 @@ class Automatic(unittest.TestCase):
         state = json.loads(statefile.read_text())
         cid, group = next((k,g) for k,g in state["pqg_candidates"].items() if g["phase"]=="product-ready")
         feedback = dict(candidate=cid,artifact_sha256=group["artifact"],
-                        criterion_definition=group["definition"],disposition="local-resolved",
+                        criterion_definition=group["definition"],question_material_sha256=group["question_material_sha256"],disposition="local-resolved",
                         action="Compare control",criterion="Inspect raw image",falsifier="Wrong road shape",
                         observation="No paid review requested")
         args[2]="dispose"
@@ -455,7 +455,7 @@ class Automatic(unittest.TestCase):
         aid,group=next(iter(json.loads(statefile.read_text())["pqg_candidates"].items()))
         pqg=hook.product_quality
         disposition=dict(candidate=aid,artifact_sha256=group["artifact"],criterion_definition=group["definition"],
-                         disposition="local-resolved",action="inspect local mesh",criterion="visual geometry",
+                         question_material_sha256=group["question_material_sha256"],disposition="local-resolved",action="inspect local mesh",criterion="visual geometry",
                          falsifier="gap remains",observation="direct sample")
         pqg.dispose(disposition,scratch,self.root)
         value=json.loads(manifest.read_text())

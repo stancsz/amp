@@ -188,6 +188,7 @@ class ProductQuality(unittest.TestCase):
     def feedback(self, candidate, disposition="local-resolved"):
         return dict(candidate=candidate["candidate"], artifact_sha256=candidate["artifact"],
                     criterion_definition=candidate["definition"], disposition=disposition,
+                    question_material_sha256=candidate.get("question_material_sha256"),
                     action="Inspect matched view", criterion="No roadway discontinuity",
                     falsifier="Visible discontinuity in control", observation="No approval implied")
 
@@ -317,7 +318,9 @@ class ProductQuality(unittest.TestCase):
             active=[(cid,g) for cid,g in self.state["pqg_candidates"].items()
                     if g["phase"]=="product-ready" and not g.get("disposition")]
             for cid,g in active:
-                candidate={"candidate":cid,"artifact":g["artifact"],"definition":g["definition"]}
+                current=pqg.inspect(self.manifest,self.root,self.folder)
+                candidate={"candidate":cid,"artifact":g["artifact"],"definition":g["definition"],
+                           "question_material_sha256":pqg._question_material(current,pqg._observation_phase(current))}
                 pqg.dispose(self.feedback(candidate),scratch,self.root)
                 self.state=json.loads(statefile.read_text())
         with patch.object(pqg,"MAX_INBOX",1):
@@ -688,6 +691,22 @@ class ProductQuality(unittest.TestCase):
         self.assertNotEqual(a["candidate"],b["candidate"])
         self.assertTrue(pqg.eligibility(self.folder,self.root,self.state,True,[b])[0]["eligible"])
         self.assertIsNone(self.observe())
+
+    def test_stale_local_resolution_before_and_after_material_refresh(self):
+        scratch,a=self.ready_task()
+        original=self.feedback(a)
+        self.value["options"]=["new route","other approach"]
+        self.manifest.write_text(json.dumps(self.value))
+        with self.assertRaisesRegex(ValueError,"material"):
+            pqg.dispose(original,scratch,self.root)
+        self.observe()
+        current=pqg.inspect(self.manifest,self.root,self.folder)
+        b=dict(a,question_material_sha256=pqg._question_material(current,pqg._observation_phase(current)))
+        self.save_state()
+        with self.assertRaisesRegex(ValueError,"material"):
+            pqg.dispose(original,scratch,self.root)
+        self.assertTrue(pqg.eligibility(self.folder,self.root,self.state,True,[])[0]["eligible"])
+        self.assertEqual(pqg.dispose(self.feedback(b),scratch,self.root)["disposition"],"local-resolved")
 
     def test_local_resolution_overlap_hook_stage_agree_paid_and_unpaid(self):
         """One fresh trigger cannot advertise paid admission for a closed question."""
