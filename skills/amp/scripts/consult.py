@@ -66,6 +66,7 @@ def consult(packet, marker, attachments, journal, run=invoke, tier="routine", pq
     staged = None
     if pqg is not None:
         import product_quality
+        product_quality.validate_question(pqg["candidate"],pqg["scratch"],pqg["root"],packet)
         staged = product_quality.stage_consultation(pqg["candidate"], pqg["scratch"], pqg["root"],
                                                     pqg["slot"], attachments, tier)
         attachments = staged["attachments"]

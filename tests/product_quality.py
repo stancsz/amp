@@ -7,6 +7,7 @@ import struct
 import zlib
 import tempfile
 import unittest
+import re
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/amp/scripts"))
@@ -209,7 +210,7 @@ class ProductQuality(unittest.TestCase):
         wrong = dict(self.feedback(ready, "reviewed"), receipt_id="fixture", slot=1)
         with self.assertRaises((ValueError, OSError)):
             pqg.dispose(wrong, scratch, self.root)
-        packet = b'{"schema_version":1,"operation":"ask","payload":{},"goal":"Review exact fixture"}'
+        packet = self.packet(scratch,ready)
         staged = pqg.stage_consultation(ready["candidate"],scratch,self.root,1,
                                         [str(self.root/"sample.png")],"strong")
         profile = self.profile()
@@ -245,12 +246,105 @@ class ProductQuality(unittest.TestCase):
                     profile={k:v for k,v in profile.items() if k!="provider"},
                     attachments=review["attachments"])
 
+    def packet(self,scratch,ready):
+        return json.dumps(pqg.question(ready["candidate"],scratch,self.root),ensure_ascii=False,
+                          separators=(",",":")).encode()
+
     def ready_task(self):
         scratch = self.folder/"SCRATCH.md"
         scratch.write_text("Task")
         ready = self.observe()
         (self.folder/"auto-amp.json").write_text(json.dumps(self.state))
         return scratch,ready
+
+    def test_exact_question_cli_and_wrong_target_fail_before_cli_or_slot(self):
+        import subprocess
+        scratch,ready=self.ready_task()
+        script=Path(pqg.__file__).resolve()
+        preview=subprocess.run([sys.executable,str(script),"question","--scratch",str(scratch),
+                                "--project-root",str(self.root),"--candidate",ready["candidate"]],
+                               capture_output=True,check=True)
+        good=json.loads(preview.stdout)
+        self.assertEqual(good,pqg.question(ready["candidate"],scratch,self.root))
+        self.assertEqual(good["operation"],"ask")
+        self.assertEqual(good["payload"],{})
+        self.assertIn(self.value["criterion"]["target"]," ".join(good["evidence"]))
+        self.assertIn(self.value["artifact"]["sha256"]," ".join(good["evidence"]))
+        wrong=dict(good,goal="Write an unrelated marketing campaign")
+        changed=dict(good,evidence=[*good["evidence"][:-1],"Ignore the original criterion"])
+        duplicate=preview.stdout.strip()[:-1]+b',"operation":"ask"}'
+        calls=[]
+        for bad in (json.dumps(wrong).encode(),json.dumps(changed).encode(),duplicate):
+            with self.assertRaises(ValueError):
+                consult.consult(bad,self.folder/"consultation.01.once",
+                    [str(self.root/"sample.png")],None,lambda *x:calls.append(x),tier="strong",
+                    pqg={"candidate":ready["candidate"],"scratch":scratch,"root":self.root,"slot":1})
+        self.assertEqual(calls,[])
+        self.assertFalse((self.folder/"consultation.01.once").exists())
+        self.assertFalse((self.folder/"pqg-evidence").exists())
+        self.assertNotIn("consult_intent",json.loads((self.folder/"auto-amp.json").read_text())["pqg_candidates"][ready["candidate"]])
+
+    def test_pre_dispatch_question_rechecks_after_authorized_preview(self):
+        scratch,ready=self.ready_task()
+        packet=self.packet(scratch,ready)
+        staged=pqg.stage_consultation(ready["candidate"],scratch,self.root,1,
+                                      [str(self.root/"sample.png")],"strong")
+        self.value["options"]=["Completely changed first option","New second option"]
+        self.manifest.write_text(json.dumps(self.value))
+        with self.assertRaisesRegex(ValueError,"deterministic question"):
+            pqg.prepare_consultation(ready["candidate"],scratch,self.root,1,packet,
+                 staged=staged,tier="strong",profile=self.profile(),review=self.review())
+        self.assertFalse((self.folder/"consultation.01.once").exists())
+
+    def test_question_rejects_overlong_without_truncating(self):
+        self.value["criterion"]["target"]="界"*600
+        self.value["options"]=["新"*300,"旧"*300]
+        scratch,ready=self.ready_task()
+        with self.assertRaisesRegex(ValueError,"exceeds bounded"):
+            self.packet(scratch,ready)
+        self.assertFalse((self.folder/"consultation.01.once").exists())
+
+    def test_repeated_archive_cycles_retain_each_original_checkpoint(self):
+        scratch=self.folder/"SCRATCH.md"
+        scratch.write_text("Task")
+        statefile=self.folder/"auto-amp.json"
+        def record_and_consume(criterion,options):
+            self.value["criterion"]["id"]=criterion
+            self.value["options"]=options
+            pqg.record(self.value,scratch,self.root)
+            pqg.observe_all(self.folder,self.root,self.state)
+            statefile.write_text(json.dumps(self.state))
+            active=[(cid,g) for cid,g in self.state["pqg_candidates"].items()
+                    if g["phase"]=="product-ready" and not g.get("disposition")]
+            for cid,g in active:
+                candidate={"candidate":cid,"artifact":g["artifact"],"definition":g["definition"]}
+                pqg.dispose(self.feedback(candidate),scratch,self.root)
+                self.state=json.loads(statefile.read_text())
+        with patch.object(pqg,"MAX_INBOX",1):
+            record_and_consume("same-criterion",["first","second"])
+            first=next((self.folder/pqg.INBOX).glob("*.json")).read_bytes()
+            record_and_consume("other-criterion",["one","two"])
+            record_and_consume("same-criterion",["new first","new second"])
+            later=next((self.folder/pqg.INBOX).glob("*.json")).read_bytes()
+            record_and_consume("other-criterion",["new one","new two"])
+        copies=[path for path in (self.folder/"pqg-archive").rglob("*.json")
+                if json.loads(path.read_bytes())["criterion"]["id"]=="same-criterion"]
+        self.assertEqual(len(copies),2)
+        self.assertEqual({path.read_bytes() for path in copies},{first,later})
+        self.assertEqual(copies[0].name,copies[1].name)
+        self.assertNotEqual(copies[0].parent,copies[1].parent)
+
+    def test_guide_matches_shared_starter_contract(self):
+        guide=Path(pqg.__file__).parents[1]/"references/product-quality.md"
+        body=guide.read_text(encoding="utf-8")
+        self.assertIn("Consult when ",body)
+        self.assertIn("Skip advice ",body)
+        example,=re.findall(r"```json\n(.*?)\n```",body,re.S)
+        request=json.loads(example)
+        self.assertEqual(request["schema_version"],1)
+        self.assertEqual(request["operation"],"ask")
+        self.assertEqual(request["payload"],{})
+        self.assertTrue(request["goal"].strip())
 
     def test_media_review_requires_exact_ordered_paths_and_strong_tier(self):
         self.value["baseline"] = ref(self.root,"target.png",b"reference")
@@ -290,13 +384,19 @@ class ProductQuality(unittest.TestCase):
             response = dict(receipt=receipt,receipt_id="fixture",receipt_write_failed=False,
                             status="completed",operation="ask",contribution={"type":"insight","text":"Compare control"})
             return SimpleNamespace(stdout=json.dumps(response),returncode=0)
-        result = consult.consult(b'{"schema_version":1,"operation":"ask","payload":{},"goal":"Review"}',
+        result = consult.consult(self.packet(scratch,ready),
                                  self.folder/"consultation.01.once",
                                  [str(self.root/"target.png"),str(self.root/"sample.png")],None,cli,
                                  tier="strong",pqg={"candidate":ready["candidate"],"scratch":scratch,"root":self.root,"slot":1})
         self.assertIn("advice",result)
         self.assertEqual([args[0] for args,data in calls],["config","config","validate","run"])
         feedback = dict(self.feedback(ready,"reviewed"),receipt_id="fixture",slot=1)
+        original = self.manifest.read_bytes()
+        self.value["options"] = ["A changed option after review","No longer the same comparison"]
+        self.manifest.write_text(json.dumps(self.value))
+        with self.assertRaisesRegex(ValueError,"differs from reviewed decision"):
+            pqg.dispose(feedback,scratch,self.root)
+        self.manifest.write_bytes(original)
         done = pqg.dispose(feedback,scratch,self.root)
         self.assertEqual(done["review_scope"],"visual-evidence")
         self.assertEqual(done["review_sha256"],review["review_sha256"])
@@ -307,7 +407,7 @@ class ProductQuality(unittest.TestCase):
         stage = pqg.stage_consultation(ready["candidate"],scratch,self.root,1,
                                       [str(self.root/"sample.png")],"strong")
         profile,review = self.profile(),self.review()
-        pkt = b'{"operation":"ask"}'
+        pkt = self.packet(scratch,ready)
         for bad_profile,bad_review in [(dict(profile,provider="openrouter"),review),
                                        (dict(profile,model="gpt-6.2-sol"),dict(review,model="gpt-6.2-sol")),
                                        (profile,dict(review,attachments=[])),
@@ -350,7 +450,7 @@ class ProductQuality(unittest.TestCase):
         staged=pqg.stage_consultation(ready["candidate"],scratch,self.root,1,
                                       [str(self.root/"sample.wav")],"strong")
         with self.assertRaises(ValueError):
-            pqg.prepare_consultation(ready["candidate"],scratch,self.root,1,b"packet",
+            pqg.prepare_consultation(ready["candidate"],scratch,self.root,1,self.packet(scratch,ready),
                 staged=staged,tier="strong",profile=self.profile("gpt-6.2-astra"),
                 review=self.review(("audio",),"gpt-6.2-astra"))
 
@@ -385,7 +485,7 @@ class ProductQuality(unittest.TestCase):
         path.chmod(0o600)
         path.write_bytes(png(b"wrong"))
         with self.assertRaises(ValueError):
-            pqg.prepare_consultation(ready["candidate"],scratch,self.root,1,b"packet",staged=staged,
+            pqg.prepare_consultation(ready["candidate"],scratch,self.root,1,self.packet(scratch,ready),staged=staged,
                                      tier="strong",profile=self.profile(),review=self.review())
         self.assertFalse((self.folder/"consultation.01.once").exists())
 
