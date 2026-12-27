@@ -385,6 +385,45 @@ class Automatic(unittest.TestCase):
         self.assertIn("consulted",self.call(3,t=61))
         self.assertEqual(len(self.sent),1)
 
+    def test_pqg_hook_material_question_change_reopens_once_after_bound_receipt(self):
+        scratch=self.bind()
+        manifest=self.pqg_manifest(scratch)
+        self.assertIn("same consultation ledger/slot",self.call())
+        statefile=scratch.parent/"auto-amp.json"
+        old_id,old=next(iter(json.loads(statefile.read_text())["pqg_candidates"].items()))
+        pqg=hook.product_quality
+        packet=json.dumps(pqg.question(old_id,scratch,self.root)).encode()
+        stage=pqg.stage_consultation(old_id,scratch,self.root,1,[str(self.root/"product.png")],"strong")
+        profile=dict(provider="codex",schema_version=1,name="default-v1",revision=1,
+                     model="gpt-6.3-astra",effort="medium",context=4096,answer=600,
+                     edit_words=128,prompt_tokens=2000,timeout_ms=120000)
+        review=dict(valid=True,operation="ask",model=profile["model"],review_sha256="1"*64,
+                    attachments=[dict(kind="image",width=1,height=1)])
+        pqg.prepare_consultation(old_id,scratch,self.root,1,packet,staged=stage,tier="strong",
+                                 profile=profile,review=review)
+        (scratch.parent/"consultation.01.once").write_text("old-receipt")
+        (scratch.parent/"consultation.01-test.jsonl").write_text(json.dumps(dict(
+            receipt_id="old-receipt",operation="ask",outcome="completed",synthetic=False,dispatch_count=1,
+            provider="codex",served_model=profile["model"],profile={k:v for k,v in profile.items() if k!="provider"},
+            attachments=review["attachments"])))
+        pqg.bind_consultation(old_id,scratch,1,dict(state="advice-pending-verification",tier="strong",
+                    provider="codex",model=profile["model"],effort="medium",review_sha256="1"*64))
+        self.assertIsNone(self.call(2))
+        value=json.loads(manifest.read_text())
+        value["options"]=["fresh local geometry check","alternate render procedure"]
+        manifest.write_text(json.dumps(value))
+        result=self.call(3)
+        self.assertIn("review-question-changed",result)
+        self.assertIn("same consultation ledger/slot",result)
+        state=json.loads(statefile.read_text())
+        new_id=state["pqg_candidates"][old_id]["superseded_by"]
+        self.assertNotEqual(old_id,new_id)
+        self.assertTrue(state["pqg_candidates"][new_id]["eligible"])
+        self.assertEqual(hook.next_slot(scratch.parent,20),2)
+        self.assertIsNone(self.call(4))
+        self.assertEqual(len(list(scratch.parent.glob("consultation*.once"))),1)
+        self.assertFalse(self.sent)
+
     def test_pqg_hook_unknown_or_spent_budget_only_local_review(self):
         scratch = self.bind()
         manifest = self.pqg_manifest(scratch)

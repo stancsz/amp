@@ -346,6 +346,160 @@ class ProductQuality(unittest.TestCase):
         self.assertEqual(request["payload"],{})
         self.assertTrue(request["goal"].strip())
 
+    def complete_fixture(self,scratch,candidate,slot=1,receipt_id="first-receipt",*,bind=True):
+        profile,review=self.profile(),self.review()
+        staged=pqg.stage_consultation(candidate["candidate"],scratch,self.root,slot,
+                                      [str(self.root/"sample.png")],"strong")
+        pqg.prepare_consultation(candidate["candidate"],scratch,self.root,slot,self.packet(scratch,candidate),
+                                 staged=staged,tier="strong",profile=profile,review=review)
+        (self.folder/f"consultation.{slot:02}.once").write_text(receipt_id)
+        (self.folder/f"consultation.{slot:02}-test.jsonl").write_text(json.dumps(
+            dict(self.receipt(profile,review),receipt_id=receipt_id)))
+        report=dict(state="advice-pending-verification",tier="strong",provider="codex",
+                    model=profile["model"],effort=profile["effort"],review_sha256="1"*64)
+        if bind:
+            pqg.bind_consultation(candidate["candidate"],scratch,slot,report)
+        self.state=json.loads((self.folder/"auto-amp.json").read_text())
+        return report
+
+    def save_state(self):
+        (self.folder/"auto-amp.json").write_text(json.dumps(self.state))
+
+    def test_material_new_question_supersedes_completed_review_with_fresh_slot(self):
+        scratch,old=self.ready_task()
+        self.complete_fixture(scratch,old)
+        old_id=old["candidate"]
+        original=self.state["pqg_candidates"][old_id]
+        intent=json.loads(json.dumps(original["consult_intent"]))
+        receipt=json.loads(json.dumps(original["consultation"]))
+        marker=(self.folder/"consultation.01.once").read_bytes()
+        receipt_file=(self.folder/"consultation.01-test.jsonl").read_bytes()
+        self.assertIsNone(self.observe())
+        self.value["options"]=["fix local bridge","investigate alternate road approach"]
+        new=self.observe()
+        self.assertIsNotNone(new)
+        self.assertIn("review-question-changed",new["reason"])
+        self.assertNotEqual(old_id,new["candidate"])
+        self.assertEqual(old["artifact"],new["artifact"])
+        group=self.state["pqg_candidates"][old_id]
+        self.assertEqual(group["phase"],"superseded")
+        self.assertEqual(group["superseded_by"],new["candidate"])
+        self.assertEqual(group["consult_intent"],intent)
+        self.assertEqual(group["consultation"],receipt)
+        self.assertNotIn("consultation",self.state["pqg_candidates"][new["candidate"]])
+        self.save_state()
+        for candidate,slot in ((old,2),(new,1)):
+            with self.assertRaises(ValueError):
+                pqg.stage_consultation(candidate["candidate"],scratch,self.root,slot,
+                                       [str(self.root/"sample.png")],"strong")
+        for candidate in (old,new):
+            with self.assertRaises(ValueError):
+                pqg.dispose(dict(self.feedback(candidate,"reviewed"),receipt_id="first-receipt",slot=1),scratch,self.root)
+        # Additional edits before a new review absorb into the same pending
+        # replacement; no extra candidate or repeated notification.
+        self.value["options"]=["fix exact mesh","use alternate scene procedure"]
+        self.assertIsNone(self.observe())
+        self.assertEqual(len(self.state["pqg_candidates"]),2)
+        self.save_state()
+        self.complete_fixture(scratch,new,2,"second-receipt")
+        done=pqg.dispose(dict(self.feedback(new,"reviewed"),receipt_id="second-receipt",slot=2),scratch,self.root)
+        self.assertEqual(done["receipt_id"],"second-receipt")
+        self.assertEqual(done["acceptance"],"unverified")
+        self.assertEqual((self.folder/"consultation.01.once").read_bytes(),marker)
+        self.assertEqual((self.folder/"consultation.01-test.jsonl").read_bytes(),receipt_file)
+        self.state=json.loads((self.folder/"auto-amp.json").read_text())
+        self.value["options"]=["another change","other alternative"]
+        self.assertIsNone(self.observe())  # deliberately disposed decision stays closed
+
+    def test_unchanged_question_format_does_not_reopen_completed_review(self):
+        scratch,old=self.ready_task()
+        self.complete_fixture(scratch,old)
+        self.value["options"]=["  change camera angle  ","correct geometry"]
+        self.assertIsNone(self.observe())
+        self.save_state()
+        done=pqg.dispose(dict(self.feedback(old,"reviewed"),receipt_id="first-receipt",slot=1),scratch,self.root)
+        self.assertEqual(done["acceptance"],"unverified")
+        self.assertEqual(len(self.state["pqg_candidates"]),1)
+
+    def test_legacy_bound_question_order_remains_disposable_when_unchanged(self):
+        scratch,old=self.ready_task()
+        self.complete_fixture(scratch,old)
+        group=self.state["pqg_candidates"][old["candidate"]]
+        # Re-create exact historical 3e7b1d5 question ordering. An upgrade must
+        # not interpret unchanged inputs as a new paid review opportunity.
+        intent=group["consult_intent"]
+        intent.pop("question_material_sha256")
+        current=pqg.inspect(self.manifest,self.root,self.folder)
+        intent["question_sha256"]=hashlib.sha256(
+            pqg._question_bytes(pqg._question(old["candidate"],group,current,self.root,self.folder))).hexdigest()
+        self.save_state()
+        self.assertIsNone(self.observe())
+        self.save_state()
+        result=pqg.dispose(dict(self.feedback(old,"reviewed"),receipt_id="first-receipt",slot=1),scratch,self.root)
+        self.assertEqual(result["acceptance"],"unverified")
+
+    def test_changed_question_pending_until_alternatives_arrive(self):
+        scratch,old=self.ready_task()
+        self.complete_fixture(scratch,old)
+        self.value["options"]=[]
+        pending=self.observe()
+        self.assertIsNotNone(pending)
+        self.assertFalse(pending["ready"])
+        self.assertIn("review-question-changed",pending["reason"])
+        self.assertIsNone(self.observe())
+        self.value["options"]=["new local proof","different integration direction"]
+        ready=self.observe()
+        self.assertTrue(ready["ready"])
+        self.assertEqual(ready["candidate"],pending["candidate"])
+        self.assertIsNone(self.observe())
+
+    def test_changed_question_during_dispatch_rechecks_cached_manifest_once(self):
+        scratch,old=self.ready_task()
+        report=self.complete_fixture(scratch,old,bind=False)
+        self.value["options"]=["new option","different alternative"]
+        self.assertIsNone(self.observe())  # uncertain dispatch is not superseded
+        self.save_state()
+        pqg.bind_consultation(old["candidate"],scratch,1,report)
+        self.state=json.loads((self.folder/"auto-amp.json").read_text())
+        current=self.observe()  # manifest bytes are already cached
+        self.assertIn("review-question-changed",current["reason"])
+        self.assertIsNone(self.observe())
+
+    def test_changed_question_with_exhausted_budget_is_local_only(self):
+        from auto_amp import next_slot
+        scratch,old=self.ready_task()
+        self.complete_fixture(scratch,old)
+        profile,review=self.profile(),self.review()
+        for slot in range(2,21):
+            rid=f"spent-{slot}"
+            (self.folder/f"consultation.{slot:02}.once").write_text(rid)
+            (self.folder/f"consultation.{slot:02}-test.jsonl").write_text(json.dumps(
+                dict(self.receipt(profile,review),receipt_id=rid)))
+        self.assertIsNone(next_slot(self.folder,20))
+        self.value["options"]=["local scene correction","alternative test"]
+        new=self.observe()
+        self.assertTrue(new["ready"])
+        candidates=pqg.eligibility(self.folder,self.root,self.state,False,[new])
+        self.assertFalse(candidates[0]["eligible"])
+        self.assertIn("No automatic dispatch",pqg.reminder(candidates[0],can_consider=False))
+        self.save_state()
+        disposition=pqg.dispose(self.feedback(new),scratch,self.root)
+        self.assertEqual(disposition["disposition"],"local-resolved")
+        self.assertEqual(disposition["acceptance"],"unverified")
+        self.assertEqual(len(list(self.folder.glob("consultation*.once"))),20)
+
+    def test_superseded_receipt_cannot_bind_to_new_candidate_even_if_marker_replayed(self):
+        scratch,old=self.ready_task()
+        self.complete_fixture(scratch,old)
+        self.value["options"]=["fresh approach","alternative check"]
+        new=self.observe()
+        self.save_state()
+        with self.assertRaisesRegex(ValueError,"receipt already associated"):
+            self.complete_fixture(scratch,new,2,"first-receipt")
+        state=json.loads((self.folder/"auto-amp.json").read_text())
+        self.assertNotIn("consultation",state["pqg_candidates"][new["candidate"]])
+        self.assertEqual(state["pqg_candidates"][old["candidate"]]["consultation"]["receipt_id"],"first-receipt")
+
     def test_media_review_requires_exact_ordered_paths_and_strong_tier(self):
         self.value["baseline"] = ref(self.root,"target.png",b"reference")
         scratch,ready = self.ready_task()

@@ -223,7 +223,29 @@ def inspect_value(value, root, folder):
             "plan_ref": value["planned"]["evidence"] if plan else None}
 
 
-def evaluate(observation, state):
+def _question_options(observation):
+    # Candidate directions are a set. Cosmetic surrounding whitespace or
+    # reordering must not force a second paid judgment of the same question.
+    # Preserve all internal text and case (which may itself be meaningful).
+    return sorted({option.strip() for option in observation["options"]})
+
+
+def _question_material(observation, phase):
+    detail = (observation["direct"] if phase == "product-ready" else
+              observation["plan"] if phase == "plan-ready" else
+              [observation["direct"], observation["plan"]])
+    return _digest([observation["definition"], observation["artifact"], phase,
+                    observation["baseline"], detail, _question_options(observation)])
+
+
+def _reasons(group, decisions):
+    reasons = {decisions[did]["reason"] for did in group["triggers"]}
+    if group.get("replacement_of"):
+        reasons.add("review-question-changed")
+    return sorted(reasons)
+
+
+def evaluate(observation, state, root=None, folder=None):
     """Retain unresolved decisions; notification is not review or acceptance."""
     criteria = state.setdefault("pqg_criteria", {})
     decisions = state.setdefault("pqg_decisions", {})
@@ -284,8 +306,45 @@ def evaluate(observation, state):
             item["phase"] = "superseded"
     if not active:
         return None
-    candidate = _digest(sorted(active))
+    base_candidate = _digest(sorted(active))
+    replacements = history.setdefault("replacement_groups", {})
+    candidate = replacements.get(base_candidate, base_candidate)
     previous = groups.get(candidate)
+    replacement = None
+    # A completed but not disposed receipt belongs to one immutable question.
+    # Reopen the same unresolved criterion only if the current material ask
+    # changed. A pending replacement may absorb later edits without churn.
+    if previous and previous.get("consultation") and previous.get("consult_intent") and not previous.get("disposition"):
+        intent = previous["consult_intent"]
+        material = _question_material(observation,phase)
+        prior_material = intent.get("question_material_sha256")
+        if prior_material is not None:
+            changed = material != prior_material
+        elif phase in ("product-ready","plan-ready") and root is not None and folder is not None:
+            # Old draft intents did not persist the independent material hash.
+            # Compare their actual bound ask; fail local if current evidence
+            # cannot form a supported question.
+            try:
+                old_shape = dict(previous,phase=phase)
+                changed = hashlib.sha256(_question_bytes(_question(candidate,old_shape,observation,root,folder))).hexdigest() != intent.get("question_sha256")
+            except (ValueError,OSError,KeyError,TypeError):
+                changed = False
+        else:
+            changed = False
+        if changed:
+            new_candidate = _digest([base_candidate,"pqg-question-replacement",candidate,material])
+            if new_candidate in groups or len(groups) >= MAX_TRIGGERS:
+                raise ValueError("PQG replacement candidate bound or identity conflict")
+            replacement = candidate
+            # Keep the old intent, fingerprint, receipt and any non-review
+            # feedback byte-for-byte. Supersession is not an approval or refund.
+            previous["phase"] = "superseded"
+            previous["superseded_by"] = new_candidate
+            previous["superseded_reason"] = "material-question-changed"
+            previous["eligible"] = False
+            replacements[base_candidate] = new_candidate
+            candidate, previous = new_candidate, None
+
     group = {"definition": key, "criterion_id": observation["criterion"], "artifact": artifact, "triggers": sorted(active),
              "phase": phase, "required": observation["required"]}
     if previous and previous.get("disposition"):
@@ -297,16 +356,27 @@ def evaluate(observation, state):
         if (gid != candidate and item.get("definition") == key and not item.get("disposition")):
             item["phase"] = "superseded"
     if previous:
-        for field in ("feedback", "consultation", "consult_intent", "eligible", "eligibility_stamp"):
+        for field in ("feedback", "consultation", "consult_intent", "eligible", "eligibility_stamp",
+                      "replacement_of", "replacement_notified"):
             if field in previous:
                 group[field] = previous[field]
+    if replacement:
+        group["replacement_of"] = replacement
+        group["replacement_notified"] = []
     groups[candidate] = group
-    if all(phase in entry["notified"] for entry in active.values()):
+    if group.get("replacement_of"):
+        # This group's own readiness notice, independent of the triggering
+        # decision's original notification history.
+        notified = group.setdefault("replacement_notified", [])
+        if phase in notified:
+            return None
+        notified.append(phase)
+    elif all(phase in entry["notified"] for entry in active.values()):
         return None
     for entry in active.values():
         if phase not in entry["notified"]:
             entry["notified"].append(phase)
-    return {"reason": sorted({entry["reason"] for entry in active.values()}), "candidate": candidate,
+    return {"reason": _reasons(group,decisions), "candidate": candidate,
             "artifact": artifact, "definition": key, "ready": phase != "pending",
             "plan_only": phase == "plan-ready", "required": observation["required"]}
 
@@ -353,7 +423,7 @@ def _observe_path(manifest, folder, root, state):
         if cache.get(key) == fingerprint:
             return None
         observation = inspect_value(value, root, folder)
-        result = evaluate(observation, state)
+        result = evaluate(observation, state, root, folder)
         cache[key] = fingerprint
         state.setdefault("pqg_invalid", {}).pop(key, None)
         return result
@@ -407,6 +477,20 @@ def observe_all(folder, root, state):
         return [{"reason": ["invalid-evidence"], "candidate": "invalid", "ready": False, "required": None}]
     for path in paths:
         result = _observe_path(path, folder, root, state)
+        if result is not None:
+            results.append(result)
+    # A consultation may complete after a changed manifest was observed.
+    # Recheck just-bound receipts once, without rehashing every old checkpoint.
+    groups = state.get("pqg_candidates", {})
+    for cid in state.pop("pqg_recheck", []):
+        group = groups.get(cid, {})
+        if group.get("phase") in ("disposed","superseded") or group.get("disposition"):
+            continue
+        try:
+            current = _current(group,folder,root)
+            result = evaluate(current,state,root,folder)
+        except (ValueError,OSError,KeyError,TypeError):
+            continue
         if result is not None:
             results.append(result)
     # Multiple checkpoint producers may run between hook events. Only emit
@@ -538,7 +622,13 @@ def _question(candidate, group, observation, root, folder):
         evidence.append(f"Producer observation (unverified): {direct['result']}; change: {direct['change']}.")
         if direct["comparison"] is not None:
             evidence.append("Producer comparison artifact SHA256: " + direct["comparison"])
-    for index, option in enumerate(observation["options"], 1):
+    intent = group.get("consult_intent")
+    # A previous draft recorded the authored option order rather than the
+    # canonical set. Preserve the exact already-bound ask for unchanged legacy
+    # data; new unspent candidates use the canonical order.
+    options = (observation["options"] if intent and not intent.get("question_material_sha256")
+               else _question_options(observation))
+    for index, option in enumerate(options, 1):
         evidence.append(f"Candidate option {index}: {option}")
     value = {"schema_version":1, "operation":"ask",
              "goal":"Evaluate only the bound PQG product criterion and supplied evidence. Identify the largest material gap, one highest-value reversible next action among the options (or a justified alternative), a concrete acceptance observation, and a falsifier.",
@@ -673,6 +763,7 @@ def prepare_consultation(candidate, scratch, root, slot, packet, *, staged, tier
                                    "artifact":group["artifact"], "definition":group["definition"],
                                    "tier":tier, "model":model, "provider":provider, "profile":profile,
                                    "question_sha256":hashlib.sha256(expected_question).hexdigest(),
+                                   "question_material_sha256":_question_material(observation,group["phase"]),
                                    "sources":sources, "attachment_info":info, "scope":scope,
                                    "review_sha256":fingerprint}
         _atomic_json(statefile, state)
@@ -701,9 +792,16 @@ def bind_consultation(candidate, scratch, slot, report):
                 or report.get("effort") != intent["profile"]["effort"]):
             raise ValueError("consultation response did not match exact validated request/profile")
         digest = _receipt(folder, rid, slot, intent)
+        if any(other.get("consultation", {}).get("receipt_id") == rid
+               or other.get("feedback", {}).get("receipt_id") == rid
+               for other_id,other in state["pqg_candidates"].items() if other_id != candidate):
+            raise ValueError("PQG receipt already associated with another decision")
         group["consultation"] = {"receipt_id": rid, "slot": slot, "receipt_sha256": digest,
                                  "packet_sha256": intent["packet_sha256"],
                                  "review_sha256":intent["review_sha256"], "scope":intent["scope"]}
+        queued = state.setdefault("pqg_recheck", [])
+        if candidate not in queued:
+            queued.append(candidate)
         _atomic_json(statefile, state)
     finally:
         lock.unlink()
@@ -740,7 +838,8 @@ def dispose(value, scratch, root):
                 raise ValueError("no ready decision")
             receipt_id = _text(value.get("receipt_id"), 300)
             if any(other.get("feedback", {}).get("receipt_id") == receipt_id
-                   for other in state["pqg_candidates"].values()):
+                   or other.get("consultation", {}).get("receipt_id") == receipt_id
+                   for other_id,other in state["pqg_candidates"].items() if other_id != cid):
                 raise ValueError("receipt already associated")
             intent = group.get("consult_intent")
             if not intent or group.get("consultation") is None:
@@ -788,7 +887,7 @@ def eligibility(folder, root, state, available, existing):
             if eligible:
                 try:
                     current = _current(group, folder, root)
-                    _expected_attachments(group, current, root, folder)
+                    _question(cid,group,current,root,folder)
                     eligible = current["alternatives"]
                 except (ValueError, OSError, KeyError, TypeError):
                     eligible = False
@@ -797,7 +896,7 @@ def eligibility(folder, root, state, available, existing):
         eligible = bool(group.get("eligible"))
         if eligible and not prior and cid not in by_id:
             by_id[cid] = {"candidate":cid, "artifact":group["artifact"], "definition":group["definition"],
-                          "reason":sorted({decisions[d]["reason"] for d in group["triggers"]}),
+                          "reason":_reasons(group,decisions),
                           "ready":True, "plan_only":group["phase"] == "plan-ready", "required":group["required"]}
         if cid in by_id:
             by_id[cid]["eligible"] = eligible
