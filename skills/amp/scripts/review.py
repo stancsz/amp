@@ -177,6 +177,14 @@ def main():
     tmp.write_text(json.dumps(state), encoding="utf8")
     tmp.replace(dest)
     print(a.action.capitalize() + " submitted · [" + key[-4:] + "](" + receipt_link(path) + ")")
+    if a.action == "sample" and plan["risk"] == "visual":
+        try:
+            import product_quality
+            if product_quality.produce_visual_sample(root, Path.cwd(), files, plan["brief"]):
+                print("PQG visual sample recorded; actual product judgment still unverified.")
+        except (OSError, ValueError, TypeError, KeyError):
+            # Existing sample receipt and independent lead review remain intact.
+            print("PQG local sample unavailable; retain original review and gather authorized evidence. No new blocker.")
 
 
 if __name__ == "__main__":

@@ -12,9 +12,12 @@ import os
 from pathlib import Path
 import re
 import sys
+import struct
 import tempfile
 
 MANIFEST = "product-quality.json"
+INBOX = "pqg-inbox"
+MAX_INBOX = 32
 MAX_MANIFEST_BYTES = 32768
 MAX_PROOF_BYTES = 16 * 1024 * 1024
 MAX_CRITERIA = 32
@@ -60,7 +63,7 @@ def _read_bounded(path, limit):
     return data
 
 
-def _reference(value, root, folder):
+def _reference(value, root, folder, *, modality=None, artifact=None):
     """Only task-local or project-local regular files; don't follow out-of-scope links."""
     value = _object(value)
     if set(value) != {"scope", "path", "sha256"}:
@@ -83,28 +86,54 @@ def _reference(value, root, folder):
         raise ValueError("internal paths are not product evidence")
     if path.stat().st_size > MAX_PROOF_BYTES:
         raise ValueError("evidence exceeds bound")
-    digest = hashlib.sha256(_read_bounded(path, MAX_PROOF_BYTES)).hexdigest()
+    raw = _read_bounded(path, MAX_PROOF_BYTES)
+    digest = hashlib.sha256(raw).hexdigest()
+    if modality is not None:
+        _media(raw, modality, artifact)
     if digest != _hash(value["sha256"]):
         raise ValueError("evidence identity mismatch")
     return digest
 
 
-def _proof(value, root, folder, artifact):
+def _media(raw, modality, artifact):
+    """Container/header validation, not perception, complete decode or provenance."""
+    if modality == "visual":
+        png = (len(raw) >= 45 and raw[:8] == b"\x89PNG\r\n\x1a\n"
+               and raw[8:16] == b"\x00\x00\x00\rIHDR"
+               and all(0 < d <= 32768 for d in struct.unpack(">II", raw[16:24]))
+               and raw.endswith(b"IEND\xaeB`\x82"))
+        jpeg = len(raw) > 16 and raw[:3] == b"\xff\xd8\xff" and raw.endswith(b"\xff\xd9")
+        webp = len(raw) > 20 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"
+        video = len(raw) > 24 and raw[4:8] == b"ftyp" and b"mdat" in raw
+        if not (png or jpeg or webp or video):
+            raise ValueError("visual proof needs actual image/video container")
+    elif modality == "audio":
+        if not (len(raw) > 44 and raw[:4] == b"RIFF" and raw[8:12] == b"WAVE"
+                and b"fmt " in raw and b"data" in raw):
+            raise ValueError("audio proof needs actual WAV container")
+    else:
+        proof = _object(json.loads(raw))
+        if (proof.get("modality") != modality or proof.get("artifact_sha256") != artifact
+                or not _text(proof.get("source"), 300) or not _text(proof.get("observation"))):
+            raise ValueError("structured direct observation required")
+
+
+def _proof(value, root, folder, artifact, *, modality=None):
     if value is None:
         return None
     value = _object(value)
     if _hash(value.get("artifact_sha256")) != artifact:
         raise ValueError("proof does not match artifact")
-    return _reference(value.get("evidence"), root, folder)
+    return _reference(value.get("evidence"), root, folder, modality=modality, artifact=artifact)
 
 
 def _direct(value, root, folder, artifact):
     if value is None:
         return None
-    digest = _proof(value, root, folder, artifact)
     modality = value.get("modality")
     if modality not in {"visual", "audio", "interaction", "user", "performance"}:
         raise ValueError("unsupported direct evidence modality")
+    digest = _proof(value, root, folder, artifact, modality=modality)
     if value.get("result") not in {"pass", "below_target", "unknown"}:
         raise ValueError("direct observation result required")
     change = value.get("change", "unknown")
@@ -185,24 +214,23 @@ def inspect_value(value, root, folder):
 
 
 def evaluate(observation, state):
-    """Return one local event record for new, materially distinct checkpoints."""
+    """Retain unresolved decisions; notification is not review or acceptance."""
     criteria = state.setdefault("pqg_criteria", {})
-    handled = state.setdefault("pqg_emitted", [])
-    if not isinstance(criteria, dict) or not isinstance(handled, list):
+    decisions = state.setdefault("pqg_decisions", {})
+    groups = state.setdefault("pqg_candidates", {})
+    if not all(isinstance(x, dict) for x in (criteria, decisions, groups)):
         raise ValueError("invalid PQG state")
     key = observation["definition"]
     if key not in criteria and len(criteria) >= MAX_CRITERIA:
         raise ValueError("PQG criterion bound reached")
     history = criteria.setdefault(key, {})
-    artifact = observation["artifact"]
-    direct = observation["direct"]
-    technical = observation["technical"]
-    plan = observation["plan"]
+    artifact, direct = observation["artifact"], observation["direct"]
+    technical, plan = observation["technical"], observation["plan"]
     reasons = {}
     if direct is not None and not history.get("first_sample"):
         history["first_sample"] = artifact
         reasons["first-product-sample"] = artifact
-    if direct is not None and artifact != history.get("last_direct"):
+    if direct is not None and direct["result"] != "unknown" and artifact != history.get("last_direct"):
         if (direct["result"] == "below_target" and direct["change"] in {"unchanged", "worse"}
                 and direct["comparison"] == history.get("last_direct")):
             history["stagnant"] = int(history.get("stagnant", 0)) + 1
@@ -215,49 +243,323 @@ def evaluate(observation, state):
     if technical and technical["passed"] and (direct is None or direct["result"] == "unknown"):
         reasons["technical-pass-without-product-evidence"] = artifact
     if plan and plan["high_cost"]:
-        # Same artifact/operation is one decision regardless of trivial estimate churn.
         reasons["high-cost-checkpoint"] = _digest([artifact, plan["operation"]])
-    new = {reason: _digest([key, reason, identity]) for reason, identity in reasons.items()
-           if _digest([key, reason, identity]) not in handled}
-    if not new:
-        return None
-    if len(handled) + len(new) > MAX_TRIGGERS:
-        raise ValueError("PQG trigger bound reached")
-    handled.extend(new.values())
-    # Unknown evidence or alternatives cannot justify a model call. Local proof
-    # gathering remains useful; neither path is a release acceptance.
+    for reason, identity in reasons.items():
+        did = _digest([key, reason, identity])
+        if did not in decisions:
+            if len(decisions) >= MAX_TRIGGERS:
+                raise ValueError("PQG trigger bound reached")
+            decisions[did] = {"definition": key, "artifact": artifact, "reason": reason,
+                              "phase": "pending", "notified": []}
+
     direct_ready = direct is not None and direct["result"] != "unknown"
     plan_only = bool(not direct_ready and plan and plan["high_cost"] and observation["baseline"])
-    ready = bool((direct_ready or plan_only) and observation["alternatives"])
-    return {"reason": sorted(new), "candidate": _digest(sorted(new.values())),
-            "ready": ready, "plan_only": plan_only, "required": observation["required"]}
-
-
-def observe(folder, root, state):
-    manifest = Path(folder) / MANIFEST
-    if not manifest.exists() and not manifest.is_symlink():
+    phase = ("product-ready" if direct_ready else "plan-ready") if (
+        (direct_ready or plan_only) and observation["alternatives"]) else "pending"
+    active = {}
+    for did, entry in decisions.items():
+        if entry["definition"] != key:
+            continue
+        if entry["phase"] in ("disposed", "superseded"):
+            continue
+        if entry["artifact"] != artifact:
+            # A notification is never approval for a changed product version.
+            entry["phase"] = "superseded"
+            continue
+        entry["phase"] = phase
+        active[did] = entry
+    for item in groups.values():
+        if (item.get("definition") == key and item.get("artifact") != artifact
+                and not item.get("disposition")):
+            item["phase"] = "superseded"
+    if not active:
         return None
+    candidate = _digest(sorted(active))
+    previous = groups.get(candidate)
+    group = {"definition": key, "criterion_id": observation["criterion"], "artifact": artifact, "triggers": sorted(active),
+             "phase": phase, "required": observation["required"]}
+    if previous and previous.get("disposition"):
+        return None
+    if len(groups) >= MAX_TRIGGERS and candidate not in groups:
+        raise ValueError("PQG candidate bound reached")
+    # Mark prior overlapping groups as superseded without calling them reviewed.
+    for gid, item in groups.items():
+        if (gid != candidate and item.get("definition") == key and not item.get("disposition")):
+            item["phase"] = "superseded"
+    if previous:
+        for field in ("feedback", "consultation", "consult_intent"):
+            if field in previous:
+                group[field] = previous[field]
+    groups[candidate] = group
+    if all(phase in entry["notified"] for entry in active.values()):
+        return None
+    for entry in active.values():
+        if phase not in entry["notified"]:
+            entry["notified"].append(phase)
+    return {"reason": sorted({entry["reason"] for entry in active.values()}), "candidate": candidate,
+            "artifact": artifact, "definition": key, "ready": phase != "pending",
+            "plan_only": phase == "plan-ready", "required": observation["required"]}
+
+
+def _stat_key(path):
+    st = path.stat()
+    return (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+
+
+def _snapshot(value, raw, root, folder):
+    """Cheap notification cache only; real feedback always rehashes original bytes."""
+    refs = [value.get("artifact"), value.get("baseline")]
+    for name in ("direct", "technical", "planned"):
+        sub = value.get(name)
+        if sub is not None:
+            refs.append(_object(sub).get("evidence"))
+    stamps = []
+    for ref in refs:
+        if ref is None:
+            continue
+        base = {"project": root, "task": folder}.get(ref.get("scope"))
+        if base is None:
+            raise ValueError("unknown scope")
+        base = Path(base).resolve()
+        rel = Path(_text(ref.get("path"), 1000))
+        if rel.is_absolute() or rel.drive or ".." in rel.parts:
+            raise ValueError("invalid scope")
+        path = (base / rel).resolve(strict=True)
+        if not path.is_relative_to(base):
+            raise ValueError("invalid scope")
+        stamps.append(_stat_key(path))
+    return _digest([hashlib.sha256(raw).hexdigest(), stamps])
+
+
+def _observe_path(manifest, folder, root, state):
+    cache = state.setdefault("pqg_cache", {})
+    key = manifest.relative_to(folder).as_posix()
     try:
-        observation = inspect(manifest, root, folder)
-        state.pop("pqg_invalid", None)
-        return evaluate(observation, state)
-    except (KeyError, TypeError, ValueError, OSError, RuntimeError, OverflowError):
-        # Invalid evidence is not a reason to spend or stop otherwise useful work.
-        # Deduplicate malformed-input reminders by bounded manifest identity.
+        if manifest.is_symlink() or not manifest.is_file():
+            raise ValueError("manifest is not regular")
+        raw = _read_bounded(manifest, MAX_MANIFEST_BYTES)
+        value = _object(json.loads(raw))
+        fingerprint = _snapshot(value, raw, root, folder)
+        if cache.get(key) == fingerprint:
+            return None
+        observation = inspect_value(value, root, folder)
+        result = evaluate(observation, state)
+        cache[key] = fingerprint
+        state.setdefault("pqg_invalid", {}).pop(key, None)
+        return result
+    except (KeyError, TypeError, ValueError, OSError, RuntimeError, OverflowError, AttributeError):
+        cache.pop(key, None)
         try:
             digest = hashlib.sha256(_read_bounded(manifest, MAX_MANIFEST_BYTES)).hexdigest() if not manifest.is_symlink() else "invalid"
         except (OSError, ValueError):
             digest = "invalid"
-        if state.get("pqg_invalid") == digest:
+        invalid = state.setdefault("pqg_invalid", {})
+        if not isinstance(invalid, dict):
+            invalid = state["pqg_invalid"] = {}
+        if invalid.get(key) == digest:
             return None
-        state["pqg_invalid"] = digest
+        invalid[key] = digest
         return {"reason": ["invalid-evidence"], "candidate": "invalid", "ready": False,
                 "required": None}
+
+
+def manifests(folder):
+    folder = Path(folder)
+    inbox = folder / INBOX
+    queued = []
+    if inbox.is_dir() and not inbox.is_symlink():
+        queued = sorted(inbox.glob("[0-9]*.json"), key=lambda p: (p.stat().st_mtime_ns, p.name))
+        if len(queued) > MAX_INBOX:
+            raise ValueError("PQG checkpoint inbox bound reached")
+    manifest = folder / MANIFEST
+    # Producer keeps the current manifest for compatibility; identical queue
+    # copy must not generate another observation.
+    if manifest.exists() or manifest.is_symlink():
+        # The compatibility mailbox is identical to the latest queued version
+        # unless a caller explicitly updates it. Never evaluate both copies.
+        same = False
+        if queued and not manifest.is_symlink():
+            try:
+                same = _read_bounded(manifest, MAX_MANIFEST_BYTES) == _read_bounded(queued[-1], MAX_MANIFEST_BYTES)
+            except (OSError, ValueError):
+                pass
+        if not same:
+            queued.append(manifest)
+    return queued
+
+
+def observe_all(folder, root, state):
+    folder = Path(folder)
+    results = []
+    try:
+        paths = manifests(folder)
+    except (OSError, ValueError):
+        return [{"reason": ["invalid-evidence"], "candidate": "invalid", "ready": False, "required": None}]
+    for path in paths:
+        result = _observe_path(path, folder, root, state)
+        if result is not None:
+            results.append(result)
+    # Multiple checkpoint producers may run between hook events. Only emit
+    # candidates still on the active version; retain their superseded history.
+    groups = state.get("pqg_candidates", {})
+    return [r for r in results if r["candidate"] == "invalid" or
+            groups.get(r["candidate"], {}).get("phase") not in ("superseded", "disposed")]
+
+
+def observe(folder, root, state):
+    values = observe_all(folder, root, state)
+    return values[0] if values else None
+
+
+def _receipt(folder, receipt_id, slot):
+    if type(slot) is not int or not 1 <= slot <= 20:
+        raise ValueError("existing ordinary slot required")
+    marker = folder / f"consultation.{slot:02}.once"
+    logs = list(folder.glob(marker.stem + "-*.jsonl"))
+    if marker.is_symlink() or len(logs) != 1 or logs[0].is_symlink():
+        raise ValueError("exact shared receipt required")
+    if _read_bounded(marker, 512).decode().strip() != receipt_id:
+        raise ValueError("receipt marker mismatch")
+    raw = _read_bounded(logs[0], MAX_MANIFEST_BYTES)
+    actual = _object(json.loads(raw))
+    if (actual.get("receipt_id") != receipt_id or actual.get("operation") != "ask"
+            or actual.get("outcome") != "completed" or actual.get("synthetic") is not False
+            or type(actual.get("dispatch_count")) is not int or actual["dispatch_count"] != 1
+            or actual.get("provider") not in ("codex", "openrouter", "openai-compatible")
+            or not actual.get("served_model")
+            or actual["served_model"] != (actual.get("profile") or {}).get("model")):
+        raise ValueError("receipt does not establish completed consultation")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _current(group, folder, root):
+    # Do not allow an older queued candidate to use a stale artifact while a
+    # newer checkpoint for the same product criterion is awaiting its hook.
+    for path in reversed(manifests(folder)):
+        raw = _object(json.loads(_read_bounded(path, MAX_MANIFEST_BYTES)))
+        if _object(raw.get("criterion")).get("id") != group.get("criterion_id"):
+            continue
+        observation = inspect(path, root, folder)
+        if observation["artifact"] != group["artifact"] or observation["definition"] != group["definition"]:
+            raise ValueError("candidate superseded by newer checkpoint")
+        return observation
+    raise ValueError("current bound artifact unavailable")
+
+
+def prepare_consultation(candidate, scratch, root, slot, packet):
+    """Link dispatch intent to exact candidate and existing ordinary slot."""
+    folder = Path(scratch).resolve(strict=True).parent
+    lock = folder / "auto-amp.lock"
+    lock.touch(exist_ok=False)
+    try:
+        statefile = folder / "auto-amp.json"
+        state = _object(json.loads(_read_bounded(statefile, 1024 * 1024)))
+        group = state["pqg_candidates"][_hash(candidate)]
+        observation = _current(group, folder, root)
+        if (group["phase"] not in ("plan-ready", "product-ready") or group.get("disposition")
+                or not observation["alternatives"] or group.get("consult_intent")
+                or group.get("consultation") or (folder / f"consultation.{slot:02}.once").exists()):
+            raise ValueError("candidate not eligible or previous dispatch unresolved")
+        from auto_amp import next_slot
+        if next_slot(folder, 20) != slot:
+            raise ValueError("shared consultation allowance or receipt unresolved")
+        if group["phase"] == "plan-ready" and not (observation["plan"] and
+                observation["plan"]["high_cost"] and observation["baseline"]):
+            raise ValueError("planning evidence no longer supports the decision")
+        if group["phase"] == "product-ready" and (
+                not observation["direct"] or observation["direct"]["result"] == "unknown"):
+            raise ValueError("direct evidence no longer conclusive")
+        # The caller must use the normal authorized consultation entrypoint.
+        # The binding does not establish permission or that a model perceived a file.
+        group["consult_intent"] = {"slot": slot, "packet_sha256": hashlib.sha256(packet).hexdigest(),
+                                   "artifact": group["artifact"], "definition": group["definition"]}
+        _atomic_json(statefile, state)
+    finally:
+        lock.unlink()
+
+
+def bind_consultation(candidate, scratch, slot, report):
+    if report.get("state") != "advice-pending-verification":
+        return
+    folder = Path(scratch).resolve(strict=True).parent
+    lock = folder / "auto-amp.lock"
+    lock.touch(exist_ok=False)
+    try:
+        statefile = folder / "auto-amp.json"
+        state = _object(json.loads(_read_bounded(statefile, 1024 * 1024)))
+        group = state["pqg_candidates"][_hash(candidate)]
+        intent = group["consult_intent"]
+        if intent["slot"] != slot or group.get("consultation"):
+            raise ValueError("candidate/slot mismatch")
+        marker = folder / f"consultation.{slot:02}.once"
+        rid = _read_bounded(marker, 512).decode().strip()
+        digest = _receipt(folder, rid, slot)
+        group["consultation"] = {"receipt_id": rid, "slot": slot, "receipt_sha256": digest,
+                                 "packet_sha256": intent["packet_sha256"]}
+        _atomic_json(statefile, state)
+    finally:
+        lock.unlink()
+
+
+def dispose(value, scratch, root):
+    """Record a judgment disposition, not an acceptance or semantic proof."""
+    scratch = Path(scratch).resolve(strict=True)
+    folder = scratch.parent
+    if scratch.name != "SCRATCH.md" or not scratch.is_file():
+        raise ValueError("current task scratch required")
+    statefile = folder / "auto-amp.json"
+    lock = folder / "auto-amp.lock"
+    lock.touch(exist_ok=False)
+    try:
+        state = _object(json.loads(_read_bounded(statefile, 1024 * 1024)))
+        cid = _hash(value.get("candidate"))
+        group = state["pqg_candidates"][cid]
+        if group["phase"] in ("disposed", "superseded") or group.get("disposition"):
+            raise ValueError("candidate not active")
+        if (group["artifact"] != _hash(value.get("artifact_sha256"))
+                or group["definition"] != _hash(value.get("criterion_definition"))):
+            raise ValueError("candidate identity mismatch")
+        # Rehash actual references; metadata cache is never a proof.
+        current = _current(group, folder, root)
+        disposition = value.get("disposition")
+        if disposition not in ("reviewed", "local-resolved", "review-unavailable", "deferred"):
+            raise ValueError("explicit decision disposition required")
+        record = {"disposition": disposition, "action": _text(value.get("action")),
+                  "criterion": _text(value.get("criterion")), "falsifier": _text(value.get("falsifier")),
+                  "observation": _text(value.get("observation")), "acceptance": "unverified"}
+        if disposition == "reviewed":
+            if group["phase"] not in ("plan-ready", "product-ready"):
+                raise ValueError("no ready decision")
+            receipt_id = _text(value.get("receipt_id"), 300)
+            if any(other.get("feedback", {}).get("receipt_id") == receipt_id
+                   for other in state["pqg_candidates"].values()):
+                raise ValueError("receipt already associated")
+            digest = _receipt(folder, receipt_id, value.get("slot"))
+            bound = group.get("consultation") or {}
+            if (bound.get("receipt_id"), bound.get("slot"), bound.get("receipt_sha256")) != (
+                    receipt_id, value.get("slot"), digest):
+                raise ValueError("shared receipt not linked to this exact PQG dispatch")
+            record.update(receipt_id=receipt_id, slot=value.get("slot"), receipt_sha256=digest)
+        elif "receipt_id" in value or "slot" in value:
+            raise ValueError("nonreview disposition cannot claim model receipt")
+        group["feedback"] = record
+        if disposition not in ("deferred", "review-unavailable"):
+            group["disposition"] = disposition
+            group["phase"] = "disposed"
+            for did in group["triggers"]:
+                state["pqg_decisions"][did]["phase"] = "disposed"
+        _atomic_json(statefile, state)
+        return record
+    finally:
+        lock.unlink()
 
 
 def reminder(candidate, *, can_consider=False, stall=None):
     reasons = ", ".join(candidate["reason"])
     prefix = "AMP Product Quality Gate: " + reasons + ". "
+    if candidate["candidate"] != "invalid":
+        prefix += ("Decision " + candidate["candidate"] + " · artifact " + candidate["artifact"]
+                   + " · criterion " + candidate["definition"] + ". ")
     if stall:
         prefix += ("Coalesce the existing " + stall + " signal into this same decision; do not consult twice. "
                    "Run the smallest discriminating recovery check as well. ")
@@ -265,7 +567,7 @@ def reminder(candidate, *, can_consider=False, stall=None):
         prefix += "A required criterion stays unverified until the exact-version evidence establishes acceptance. "
     if not candidate["ready"]:
         return prefix + ("Check the current artifact, direct product evidence and materially different options locally. "
-                         "Do not infer quality from technical tests or missing media. If the choice is settled, record why and move on. Continue independent work. "
+                         "Do not infer quality from technical tests or missing media. If the choice is settled, record a local-resolved disposition and move on. Continue independent work. "
                          "No model dispatch, no new blocker.")
     if not can_consider:
         return prefix + ("No automatic dispatch; local review and independent work remain available. "
@@ -277,25 +579,13 @@ def reminder(candidate, *, can_consider=False, stall=None):
                      "If a material question survives local checks, select the existing authorized strong-tier ask "
                      "and same consultation ledger/slot. Attach only authorized actual evidence; text-only reviewers "
                      "cannot claim to see/hear/play. Ask for the biggest gap, highest-value reversible next action, "
-                     "acceptance criterion and a falsifier. Write the decision, receipt and outcome in SCRATCH.md; "
+                     "acceptance criterion and a falsifier. Use the PQG disposition interface to record the action, receipt, criterion, falsifier and observed outcome; "
                      "verify against the exact artifact and carry unresolved required criteria forward. No automatic dispatch.")
 
 
-def record(value, scratch, root):
-    """Validate an explicit producer checkpoint and atomically publish locally."""
-    scratch = Path(scratch).resolve(strict=True)
-    root = Path(root).resolve(strict=True)
-    if scratch.name != "SCRATCH.md" or not scratch.is_file() or not root.is_dir():
-        raise ValueError("existing task scratch and project root required")
-    folder = scratch.parent
-    manifest = folder / MANIFEST
-    if manifest.is_symlink():
-        raise ValueError("manifest must not be a symlink")
+def _atomic_json(dest, value):
     output = json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
-    if len(output) > MAX_MANIFEST_BYTES:
-        raise ValueError("manifest exceeds bound")
-    inspect_value(value, root, folder)
-    with tempfile.NamedTemporaryFile(dir=folder, prefix=".pqg-", delete=False) as stream:
+    with tempfile.NamedTemporaryFile(dir=dest.parent, prefix=".pqg-", delete=False) as stream:
         temporary = Path(stream.name)
         try:
             stream.write(output)
@@ -306,15 +596,98 @@ def record(value, scratch, root):
             temporary.unlink(missing_ok=True)
             raise
     try:
-        temporary.replace(manifest)
+        temporary.replace(dest)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def record(value, scratch, root):
+    """Validate an explicit producer checkpoint and atomically publish locally."""
+    scratch = Path(scratch).resolve(strict=True)
+    root = Path(root).resolve(strict=True)
+    if scratch.name != "SCRATCH.md" or not scratch.is_file() or not root.is_dir():
+        raise ValueError("existing task scratch and project root required")
+    folder = scratch.parent
+    manifest = folder / MANIFEST
+    inbox = folder / INBOX
+    if manifest.is_symlink() or inbox.is_symlink():
+        raise ValueError("manifest/inbox must not be symlinks")
+    output = json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
+    if len(output) > MAX_MANIFEST_BYTES:
+        raise ValueError("manifest exceeds bound")
+    observation = inspect_value(value, root, folder)
+    inbox.mkdir(exist_ok=True)
+    # One file per criterion/version; keep distinct observations until consumed.
+    # Leading digit makes the bounded glob deterministic.
+    pending = inbox / ("0" + _digest([observation["definition"], observation["artifact"]]) + ".json")
+    if not pending.exists() and len(list(inbox.glob("[0-9]*.json"))) >= MAX_INBOX:
+        statefile = folder / "auto-amp.json"
+        state = _object(json.loads(_read_bounded(statefile, 1024 * 1024))) if statefile.is_file() else {}
+        archive = folder / "pqg-archive"
+        if archive.is_symlink():
+            raise ValueError("invalid checkpoint archive")
+        for prior in sorted(inbox.glob("[0-9]*.json")):
+            key = prior.relative_to(folder).as_posix()
+            if key not in state.get("pqg_cache", {}) or prior.is_symlink():
+                continue
+            old = inspect(prior, root, folder)
+            active = [group for group in state.get("pqg_candidates", {}).values()
+                      if group["definition"] == old["definition"] and group["artifact"] == old["artifact"]
+                      and group["phase"] not in ("disposed", "superseded")]
+            if not active:
+                archive.mkdir(exist_ok=True)
+                prior.replace(archive / prior.name)
+                break
+        if len(list(inbox.glob("[0-9]*.json"))) >= MAX_INBOX:
+            raise ValueError("PQG inbox full; retain and reconcile past checkpoints")
+    _atomic_json(pending, value)
+    _atomic_json(manifest, value)
     return manifest
+
+
+def produce_visual_sample(folder, project, files, brief):
+    """Existing review.py sample producer; no authority or visual verdict inferred."""
+    folder = Path(folder).resolve(strict=True)
+    project = Path(project).resolve(strict=True)
+    from workspace import paths
+    if (len(folder.parents) < 3 or folder.parent.name != "tasks"
+            or paths(project, folder.name, folder.parents[2])[1].parent != folder
+            or not (folder / "SCRATCH.md").is_file()):
+        return False
+    sample = Path(files[0]).resolve(strict=True)
+    raw = _read_bounded(sample, MAX_PROOF_BYTES)
+    _media(raw, "visual", None)
+    digest = hashlib.sha256(raw).hexdigest()
+    if sample.is_relative_to(project):
+        ref = {"scope": "project", "path": sample.relative_to(project).as_posix(), "sha256": digest}
+    else:
+        evidence = folder / "pqg-evidence"
+        if evidence.is_symlink():
+            raise ValueError("invalid local evidence directory")
+        evidence.mkdir(exist_ok=True)
+        saved = evidence / (digest + sample.suffix.lower())
+        if not saved.exists():
+            with saved.open("xb") as stream:
+                stream.write(raw)
+        ref = {"scope": "task", "path": saved.relative_to(folder).as_posix(), "sha256": digest}
+    # Leave an explicit, already-existing producer observation untouched.
+    current = folder / MANIFEST
+    if current.is_file() and not current.is_symlink():
+        old = _object(json.loads(_read_bounded(current, MAX_MANIFEST_BYTES)))
+        if old.get("producer") != "review.sample":
+            return False
+    value = {"version": 1, "producer": "review.sample", "criterion": {
+        "id": "visual-sample", "target": _text(brief), "modality": "visual", "required": True},
+        "artifact": ref, "direct": {"artifact_sha256": digest, "evidence": ref,
+                                    "modality": "visual", "result": "unknown"},
+        "options": []}
+    record(value, folder / "SCRATCH.md", project)
+    return True
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("record",))
+    parser.add_argument("operation", choices=("record", "dispose"))
     parser.add_argument("--scratch", required=True, type=Path)
     parser.add_argument("--project-root", required=True, type=Path)
     args = parser.parse_args()
@@ -322,7 +695,10 @@ def main():
         raw = sys.stdin.buffer.read(MAX_MANIFEST_BYTES+1)
         if len(raw) > MAX_MANIFEST_BYTES:
             raise ValueError("manifest exceeds bound")
-        record(json.loads(raw), args.scratch, args.project_root)
+        if args.operation == "record":
+            record(json.loads(raw), args.scratch, args.project_root)
+        else:
+            dispose(json.loads(raw), args.scratch, args.project_root)
     except (OSError, TypeError, ValueError, KeyError, RuntimeError, OverflowError):
         print(json.dumps({"recorded": False, "reason": "invalid-or-unavailable-evidence", "dispatch": False}))
         return 2

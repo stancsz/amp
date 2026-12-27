@@ -113,11 +113,15 @@ def main():
     parser.add_argument("--attach", action="append", default=[])
     parser.add_argument("--tier", choices=["routine", "strong"], default="routine")
     parser.add_argument("--journal")
+    parser.add_argument("--pqg-candidate")
+    parser.add_argument("--pqg-project-root", type=Path)
     parser.add_argument("scratch", type=Path)
     args = parser.parse_args()
     reasons = triggers(args.failures, args.minutes, args.symptoms, args.negligible, args.replacement)
     if args.scratch.name != "SCRATCH.md" or not args.scratch.is_file():
         parser.error("supply the current task SCRATCH.md")
+    if bool(args.pqg_candidate) != bool(args.pqg_project_root) or (args.pqg_candidate and not args.authorized_slot):
+        parser.error("PQG candidate requires project root and existing authorized ordinary slot")
     if not args.authorized_slot:
         print(json.dumps({"action": "consult-before-edit" if reasons else "normal-triage",
                           "reasons": reasons}))
@@ -126,7 +130,14 @@ def main():
     if args.authorized_slot > 1 and "up to 20 focused consultations per task" not in skill:
         parser.error("this bundle only permits one ordinary consultation")
     marker = args.scratch.with_name(f"consultation.{args.authorized_slot:02}.once")
-    report = consult(sys.stdin.buffer.read(), marker, args.attach, args.journal, tier=args.tier)
+    packet = sys.stdin.buffer.read()
+    if args.pqg_candidate:
+        import product_quality
+        product_quality.prepare_consultation(args.pqg_candidate, args.scratch, args.pqg_project_root,
+                                             args.authorized_slot, packet)
+    report = consult(packet, marker, args.attach, args.journal, tier=args.tier)
+    if args.pqg_candidate:
+        product_quality.bind_consultation(args.pqg_candidate, args.scratch, args.authorized_slot, report)
     print(json.dumps(dict(report, reasons=reasons)))
     return 0 if "advice" in report else 3
 

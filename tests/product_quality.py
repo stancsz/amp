@@ -3,14 +3,26 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import struct
+import zlib
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/amp/scripts"))
 import product_quality as pqg
 
 
+def png(content):
+    def chunk(kind, payload):
+        return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind+payload))
+    rgb = hashlib.sha256(content).digest()[:3]
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1,1,8,2,0,0,0)) + chunk(b"IDAT",zlib.compress(b"\x00"+rgb)) + chunk(b"IEND", b"")
+
+
 def ref(root, name, content, scope="project"):
+    if name.endswith(".png"):
+        content = png(content)
     p = root / name
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_bytes(content)
@@ -99,11 +111,11 @@ class ProductQuality(unittest.TestCase):
         self.value["planned"] = self.proof(operation="scale", estimated_seconds=10, threshold_seconds=300)
         self.assertEqual(self.observe()["reason"], ["first-product-sample"])
         self.value["planned"]["estimated_seconds"] = 300
-        self.assertEqual(self.observe()["reason"], ["high-cost-checkpoint"])
+        self.assertIn("high-cost-checkpoint", self.observe()["reason"])
         self.value["planned"]["estimated_seconds"] = 450
         self.assertIsNone(self.observe())
         self.value["planned"]["operation"] = "integration"
-        self.assertEqual(self.observe()["reason"], ["high-cost-checkpoint"])
+        self.assertIn("high-cost-checkpoint", self.observe()["reason"])
 
     def test_high_cost_plan_can_request_planning_only_review(self):
         self.value.pop("direct")
@@ -124,6 +136,107 @@ class ProductQuality(unittest.TestCase):
         with self.assertRaises(ValueError):
             pqg.record(self.value, scratch, self.root)
         self.assertEqual(manifest.read_bytes(), original)
+
+    def test_pending_ready_after_options_and_direct_result_arrive(self):
+        self.value["options"] = []
+        self.value["direct"]["result"] = "unknown"
+        first = self.observe()
+        self.assertFalse(first["ready"])
+        self.assertIsNone(self.observe())
+        self.value["options"] = ["one", "other"]
+        self.assertIsNone(self.observe())
+        self.value["direct"]["result"] = "below_target"
+        # Resume from persisted state, same artifact.
+        self.state = json.loads(json.dumps(self.state))
+        second = self.observe()
+        self.assertTrue(second["ready"])
+        self.assertEqual(second["candidate"], first["candidate"])
+        self.assertIsNone(self.observe())
+        self.assertEqual(self.state["pqg_candidates"][second["candidate"]]["phase"], "product-ready")
+        self.assertNotIn("disposition", self.state["pqg_candidates"][second["candidate"]])
+
+    def test_technical_only_candidate_reopens_when_real_product_evidence_arrives(self):
+        direct = self.value.pop("direct")
+        self.value["technical"] = self.proof(passed=True)
+        self.assertFalse(self.observe()["ready"])
+        self.value["direct"] = direct
+        r = self.observe()
+        self.assertTrue(r["ready"])
+        self.assertIn("technical-pass-without-product-evidence", r["reason"])
+
+    def test_noop_notification_cache_rehashes_changed_bytes(self):
+        self.observe()
+        with patch.object(pqg, "_reference", wraps=pqg._reference) as ref:
+            self.assertIsNone(self.observe())
+            self.assertEqual(ref.call_count, 0)
+            (self.root/"sample.png").write_bytes(png(b"changed"))
+            self.assertEqual(self.observe()["reason"], ["invalid-evidence"])
+            self.assertGreater(ref.call_count, 0)
+
+    def test_reject_fake_visual_even_with_matching_hash(self):
+        path = self.root/"sample.png"
+        path.write_bytes(b"not an image")
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        self.value["artifact"]["sha256"] = digest
+        self.value["direct"]["artifact_sha256"] = digest
+        self.value["direct"]["evidence"]["sha256"] = digest
+        self.assertEqual(self.observe()["reason"], ["invalid-evidence"])
+
+    def feedback(self, candidate, disposition="local-resolved"):
+        return dict(candidate=candidate["candidate"], artifact_sha256=candidate["artifact"],
+                    criterion_definition=candidate["definition"], disposition=disposition,
+                    action="Inspect matched view", criterion="No roadway discontinuity",
+                    falsifier="Visible discontinuity in control", observation="No approval implied")
+
+    def test_feedback_deferred_then_ready_and_receipt_link(self):
+        scratch = self.folder/"SCRATCH.md"
+        scratch.write_text("Task")
+        self.value["options"] = []
+        self.observe()
+        candidate = next(iter(self.state["pqg_candidates"]))
+        group = self.state["pqg_candidates"][candidate]
+        candidate = dict(candidate=candidate, artifact=group["artifact"], definition=group["definition"])
+        statefile = self.folder/"auto-amp.json"
+        statefile.write_text(json.dumps(self.state))
+        pqg.dispose(self.feedback(candidate, "deferred"), scratch, self.root)
+        self.state = json.loads(statefile.read_text())
+        self.value["options"] = ["option A", "option B"]
+        ready = self.observe()
+        self.assertEqual(ready["candidate"], candidate["candidate"])
+        statefile.write_text(json.dumps(self.state))
+        wrong = dict(self.feedback(ready, "reviewed"), receipt_id="fixture", slot=1)
+        with self.assertRaises((ValueError, OSError)):
+            pqg.dispose(wrong, scratch, self.root)
+        packet = b'{"schema_version":1,"operation":"ask","payload":{},"goal":"Review exact fixture"}'
+        pqg.prepare_consultation(ready["candidate"], scratch, self.root, 1, packet)
+        (self.folder/"consultation.01.once").write_text("fixture")
+        (self.folder/"consultation.01-test.jsonl").write_text(json.dumps(dict(
+            receipt_id="fixture", operation="ask", outcome="completed", synthetic=False,
+            dispatch_count=1, provider="codex", served_model="astra", profile={"model":"astra"})))
+        pqg.bind_consultation(ready["candidate"], scratch, 1, {"state":"advice-pending-verification"})
+        feedback = pqg.dispose(wrong, scratch, self.root)
+        self.assertEqual(feedback["receipt_id"], "fixture")
+        self.assertEqual(feedback["acceptance"], "unverified")
+        self.assertEqual(json.loads(statefile.read_text())["pqg_candidates"][ready["candidate"]]["phase"], "disposed")
+
+    def test_stale_feedback_cannot_use_metadata_cache(self):
+        scratch = self.folder/"SCRATCH.md"
+        scratch.write_text("Task")
+        ready = self.observe()
+        statefile = self.folder/"auto-amp.json"
+        statefile.write_text(json.dumps(self.state))
+        (self.root/"sample.png").write_bytes(png(b"changed"))
+        with self.assertRaises(ValueError):
+            pqg.dispose(self.feedback(ready), scratch, self.root)
+
+    def test_queue_keeps_two_distinct_criteria_before_hook(self):
+        scratch = self.folder/"SCRATCH.md"
+        scratch.write_text("Task")
+        pqg.record(self.value, scratch, self.root)
+        self.value["criterion"]["id"] = "other-visual"
+        pqg.record(self.value, scratch, self.root)
+        self.assertEqual(len(pqg.observe_all(self.folder,self.root,self.state)),2)
+        self.assertEqual(pqg.observe_all(self.folder,self.root,self.state),[])
 
     def test_unknown_cost_is_not_zero(self):
         self.value["planned"] = self.proof(operation="scale", estimated_seconds=None, threshold_seconds=300)

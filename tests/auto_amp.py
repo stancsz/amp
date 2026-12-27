@@ -243,7 +243,12 @@ class Automatic(unittest.TestCase):
 
     def pqg_manifest(self, scratch, *, required=True, with_direct=True):
         artifact = self.root / "product.png"
-        artifact.write_bytes(b"original-example-private")
+        from struct import pack
+        import zlib
+        def chunk(kind, payload):
+            return pack(">I", len(payload)) + kind + payload + pack(">I", zlib.crc32(kind+payload))
+        artifact.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", pack(">IIBBBBB",1,1,8,2,0,0,0))
+                             + chunk(b"IDAT", zlib.compress(b"\x00abc")) + chunk(b"IEND",b""))
         digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
         evidence = {"scope":"project", "path":"product.png", "sha256":digest}
         value = dict(version=1, criterion=dict(id="visual", target="matched view",
@@ -283,6 +288,71 @@ class Automatic(unittest.TestCase):
         self.assertIn("Coalesce the existing weak signal", result)
         self.assertIsNone(self.call(2))
         self.assertFalse(self.sent)
+
+    def test_pqg_local_only_does_not_consume_real_stall(self):
+        scratch = self.bind()
+        self.pqg_manifest(scratch, with_direct=False)
+        self.say("The measured output changed, but the outcome remains below acceptance.")
+        result = self.call()
+        self.assertIn("No model dispatch", result)
+        self.assertFalse(self.sent)
+        result = self.call(2)
+        self.assertIn("consulted", result)
+        self.assertEqual(len(self.sent), 1)
+
+    def test_pqg_held_ready_signal_allows_stall_after_hold_removed(self):
+        scratch = self.bind()
+        self.pqg_manifest(scratch)
+        original = scratch.read_text()
+        scratch.write_text(original + "\nNO_DISPATCH\n")
+        self.say("The measured output changed, but the outcome remains below acceptance.")
+        result = self.call()
+        self.assertIn("No automatic dispatch", result)
+        self.assertFalse(self.sent)
+        scratch.write_text(original)
+        result = self.call(2)
+        self.assertIn("consulted", result)
+        self.assertEqual(len(self.sent), 1)
+
+    def test_review_sample_producer_to_hook_readiness_and_disposition(self):
+        scratch = self.bind()
+        manifest = self.pqg_manifest(scratch)
+        manifest.unlink()
+        script = Path(hook.__file__).with_name("review.py")
+        result = subprocess.run([sys.executable,str(script),str(scratch.parent),"init",
+                                 "--risk","visual","--brief","Matched bridge shot","--pick","compare",
+                                 "--log",str(self.path)],cwd=self.root,capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+        result = subprocess.run([sys.executable,str(script),str(scratch.parent),"sample",
+                                 "--files",str(self.root/"product.png")],cwd=self.root,capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn("PQG visual sample recorded", result.stdout)
+        result = self.call()
+        self.assertIn("Product Quality Gate",result)
+        self.assertIn("No model dispatch",result)
+        value = json.loads(manifest.read_text())
+        value["options"] = ["local render comparison","integrate"]
+        value["direct"]["result"] = "below_target"
+        script = Path(hook.__file__).with_name("product_quality.py")
+        args = [sys.executable,str(script),"record","--scratch",str(scratch),"--project-root",str(self.root)]
+        result = subprocess.run(args,input=json.dumps(value),capture_output=True,text=True,cwd=self.root)
+        self.assertEqual(result.returncode,0,result.stderr)
+        result = self.call(2)
+        self.assertIn("same consultation ledger/slot",result)
+        self.assertIsNone(self.call(3))
+        statefile = scratch.parent/"auto-amp.json"
+        state = json.loads(statefile.read_text())
+        cid, group = next((k,g) for k,g in state["pqg_candidates"].items() if g["phase"]=="product-ready")
+        feedback = dict(candidate=cid,artifact_sha256=group["artifact"],
+                        criterion_definition=group["definition"],disposition="local-resolved",
+                        action="Compare control",criterion="Inspect raw image",falsifier="Wrong road shape",
+                        observation="No paid review requested")
+        args[2]="dispose"
+        result = subprocess.run(args,input=json.dumps(feedback),capture_output=True,text=True,cwd=self.root)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        self.assertEqual(json.loads(statefile.read_text())["pqg_candidates"][cid]["phase"],"disposed")
+        self.assertFalse(self.sent)
+        self.assertIsNone(self.call(4))
 
     def test_pqg_hook_unknown_or_spent_budget_only_local_review(self):
         scratch = self.bind()
