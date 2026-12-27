@@ -3,6 +3,7 @@
 const OVERVIEW: &str = r#"amp - one bounded contribution per request
 
 Usage:
+  amp swarm <verb> PROJECT_DIR [JSON_OBJECT|-]
   amp task show JOURNAL | amp task append JOURNAL --request <FILE|->
   amp verify <artifact|tests|outcomes> --request <FILE|->
   amp guard --request <FILE|-> [--timeout SECONDS]
@@ -112,7 +113,9 @@ fn is_help(arg: &str) -> bool {
 
 fn topic(arg: &str) -> Option<&str> {
     match arg {
-        "validate" | "run" | "decide" | "config" | "guard" | "verify" | "task" => Some(arg),
+        "validate" | "run" | "decide" | "config" | "guard" | "verify" | "task" | "swarm" => {
+            Some(arg)
+        }
         _ => None,
     }
 }
@@ -128,6 +131,9 @@ pub fn requested(args: &[String]) -> Option<&str> {
 }
 
 pub fn render(topic: &str) -> String {
+    if topic == "swarm" {
+        return "Usage: amp swarm <verb> PROJECT_DIR [JSON_OBJECT|-]\nReads: status, agents, teams, tasks, inbox, heartbeat, report, context, history.\nWrites: init, team, agent, task, assign, submit, verify, approve, message,\ndelivery, ack, outage, reconcile, stop, resume, direction, revoke, grant, spend, block,\ntick, retire, begin, end. Writes require request_id and accept if_sequence.\nJournal: PROJECT_DIR/.amp/swarm. Use - for stdin. No host calls are made.\n".into();
+    }
     if topic == "task" {
         return r#"Usage: amp task append JOURNAL --request <FILE|->
        amp task show JOURNAL

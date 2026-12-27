@@ -36,6 +36,10 @@ That was the problem with a separate 15-second capture. Astra, the reviewer, que
 
 The useful part of that exchange was a better test. You can use the same approach with a diff, a [grid of frames or a short WAV clip](docs/reference/ATTACHMENTS.md). The original video stays local.
 
+## AMP Swarm
+
+Invoke `$amp swarm` to coordinate agents around a project goal. The [Swarm playbook](skills/amp/references/swarm.md) covers ownership, grants, handoffs, independent review and scheduled management. The standalone CLI keeps a local project journal and makes no host calls. Existing [AMP Watch](skills/amp/references/watch.md) heartbeats remain thread-only. Host provisioning and unattended operation require capability checks and explicit authorization.
+
 ## Try it offline
 
 With stable Rust installed, run these commands from the checkout. Dependencies are vendored. No API key is needed.
