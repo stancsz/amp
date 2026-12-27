@@ -12,6 +12,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import consult
+import product_quality
 import workspace
 
 HOME = Path(os.environ.get("CODEX_HOME", Path.home()/".codex")).resolve()
@@ -925,6 +926,63 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, project_
             trace(trial, event, "local-reminder")
             return ("Run the promised test within the existing scope if still needed. Check the control "
                     "and report the result or a concrete blocker. Respect outstanding user approvals.")
+        # PQG shares the task lock, state and allowance. An emitted local
+        # reminder is not a handled consultation or successful review.
+        manifest = folder / product_quality.MANIFEST
+        inbox = folder / product_quality.INBOX
+        if manifest.exists() or manifest.is_symlink() or inbox.is_dir():
+            notes = scratch.read_text(encoding="utf8")
+            stopped = bool(re.search(r"(?im)^\s*(?:PAUSED|COMPLETE)\b", notes))
+            dispatch_held = bool(re.search(r"(?im)^\s*NO_DISPATCH\b|active journal|unknown dispatch", notes)
+                                 or list(folder.glob("*journal*")))
+            if not stopped:
+                before = json.dumps(state, sort_keys=True)
+                candidates = product_quality.observe_all(folder, root, state)
+                overlap = reason if reason not in state.get("handled", []) else None
+                slot = None
+                if live and not dispatch_held and (any(c["ready"] for c in candidates)
+                                                 or state.get("pqg_overlap") or any(
+                                                     g.get("phase") in ("product-ready","plan-ready")
+                                                     and not g.get("disposition")
+                                                     for g in state.get("pqg_candidates", {}).values())):
+                    skill = Path(consult.__file__).resolve().parents[1]/"SKILL.md"
+                    try:
+                        slot = next_slot(folder, 20 if "up to 20 focused consultations per task" in skill.read_text(encoding="utf8") else 1)
+                    except (OSError, KeyError, TypeError, ValueError):
+                        pass
+                candidates = product_quality.eligibility(folder, root, state, bool(slot), candidates)
+                valid = [c for c in candidates if c["candidate"] != "invalid" or not overlap]
+                if valid:
+                    # A ready, currently eligible joint decision gets one
+                    # bounded grace period. Local-only/held candidates never
+                    # consume or permanently suppress a real recovery reason.
+                    ready = next((c for c in valid if c["ready"] and slot and c.get("eligible")), None)
+                    if overlap and ready:
+                        state.setdefault("pqg_overlap", {})[overlap] = {
+                            "candidate": ready["candidate"], "started": t}
+                    if json.dumps(state, sort_keys=True) != before:
+                        statefile.write_text(json.dumps(state))
+                    trace(trial, event, "local-product-quality-gate",
+                          count=len(valid), ready=bool(ready))
+                    return "\n".join(product_quality.reminder(c, can_consider=bool(slot and c.get("eligible")),
+                                      stall=overlap if c is (ready or valid[0]) else None) for c in valid)
+                joint = state.get("pqg_overlap", {}).get(overlap)
+                if joint:
+                    group = state.get("pqg_candidates", {}).get(joint["candidate"], {})
+                    if group.get("disposition") == "reviewed":
+                        state.setdefault("handled", []).append(overlap)
+                        state["pqg_overlap"].pop(overlap, None)
+                    elif (not dispatch_held and live and group.get("phase") in ("product-ready", "plan-ready")
+                          and group.get("feedback", {}).get("disposition") not in ("deferred", "review-unavailable")
+                          and t-joint["started"] < 60
+                          and (group.get("consultation") or slot)):
+                        if json.dumps(state, sort_keys=True) != before:
+                            statefile.write_text(json.dumps(state))
+                        return
+                    else:
+                        state["pqg_overlap"].pop(overlap, None)
+                if json.dumps(state, sort_keys=True) != before:
+                    statefile.write_text(json.dumps(state))
         if not reason or reason in state.get("handled", []):
             return
         if not live:

@@ -241,6 +241,356 @@ class Automatic(unittest.TestCase):
         self.append(type="custom_tool_call", input="python 'scripts/workspace.py' reload")
         return hook.workspace.scaffold(self.root,"reload",self.home/"project-notes")[1]
 
+    def pqg_manifest(self, scratch, *, required=True, with_direct=True):
+        artifact = self.root / "product.png"
+        from struct import pack
+        import zlib
+        def chunk(kind, payload):
+            return pack(">I", len(payload)) + kind + payload + pack(">I", zlib.crc32(kind+payload))
+        artifact.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", pack(">IIBBBBB",1,1,8,2,0,0,0))
+                             + chunk(b"IDAT", zlib.compress(b"\x00abc")) + chunk(b"IEND",b""))
+        digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
+        evidence = {"scope":"project", "path":"product.png", "sha256":digest}
+        value = dict(version=1, criterion=dict(id="visual", target="matched view",
+                     modality="visual", required=required), artifact=evidence,
+                     options=["local material check", "matched render"])
+        if with_direct:
+            value["direct"] = dict(artifact_sha256=digest, evidence=evidence,
+                                   modality="visual", result="below_target")
+        else:
+            proof = self.root/"technical.json"
+            proof.write_bytes(b"test passed")
+            value["technical"] = dict(artifact_sha256=digest,
+                                      evidence={"scope":"project", "path":"technical.json",
+                                                "sha256":hashlib.sha256(proof.read_bytes()).hexdigest()},
+                                      passed=True)
+        manifest = scratch.parent/"product-quality.json"
+        manifest.write_text(json.dumps(value))
+        return manifest
+
+    def test_pqg_hook_routes_review_once_without_dispatch(self):
+        scratch = self.bind()
+        self.pqg_manifest(scratch)
+        result = self.call()
+        self.assertIn("Product Quality Gate", result)
+        self.assertIn("same consultation ledger/slot", result)
+        self.assertNotIn("original-example-private", result)
+        self.assertIsNone(self.call())
+        self.assertIsNone(self.call(2))
+        self.assertFalse(self.sent)
+        self.assertFalse(list(scratch.parent.glob("consultation*.once")))
+
+    def test_pqg_hook_coalesces_stall_and_deduplicates_later_hook(self):
+        scratch = self.bind()
+        self.pqg_manifest(scratch)
+        self.say("The measured output changed, but the outcome remains below acceptance.")
+        result = self.call()
+        self.assertIn("Coalesce the existing weak signal", result)
+        self.assertIsNone(self.call(2))
+        self.assertFalse(self.sent)
+
+    def test_pqg_local_only_does_not_consume_real_stall(self):
+        scratch = self.bind()
+        self.pqg_manifest(scratch, with_direct=False)
+        self.say("The measured output changed, but the outcome remains below acceptance.")
+        result = self.call()
+        self.assertIn("No model dispatch", result)
+        self.assertFalse(self.sent)
+        result = self.call(2)
+        self.assertIn("consulted", result)
+        self.assertEqual(len(self.sent), 1)
+
+    def test_pqg_held_ready_signal_allows_stall_after_hold_removed(self):
+        scratch = self.bind()
+        self.pqg_manifest(scratch)
+        original = scratch.read_text()
+        scratch.write_text(original + "\nNO_DISPATCH\n")
+        self.say("The measured output changed, but the outcome remains below acceptance.")
+        result = self.call()
+        self.assertIn("No automatic dispatch", result)
+        self.assertFalse(self.sent)
+        scratch.write_text(original)
+        result = self.call(2)
+        self.assertIn("Product Quality Gate", result)
+        self.assertIn("same consultation ledger/slot",result)
+        self.assertFalse(self.sent)
+        self.assertIsNone(self.call(3,t=1))
+        result=self.call(4,t=61)
+        self.assertIn("consulted",result)
+        self.assertEqual(len(self.sent),1)
+
+    def test_review_sample_producer_to_hook_readiness_and_disposition(self):
+        scratch = self.bind()
+        manifest = self.pqg_manifest(scratch)
+        manifest.unlink()
+        script = Path(hook.__file__).with_name("review.py")
+        result = subprocess.run([sys.executable,str(script),str(scratch.parent),"init",
+                                 "--risk","visual","--brief","Matched bridge shot","--pick","compare",
+                                 "--log",str(self.path)],cwd=self.root,capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+        result = subprocess.run([sys.executable,str(script),str(scratch.parent),"sample",
+                                 "--files",str(self.root/"product.png")],cwd=self.root,capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn("PQG visual sample recorded", result.stdout)
+        result = self.call()
+        self.assertIn("Product Quality Gate",result)
+        self.assertIn("No model dispatch",result)
+        value = json.loads(manifest.read_text())
+        value["options"] = ["local render comparison","integrate"]
+        value["direct"]["result"] = "below_target"
+        script = Path(hook.__file__).with_name("product_quality.py")
+        args = [sys.executable,str(script),"record","--scratch",str(scratch),"--project-root",str(self.root)]
+        result = subprocess.run(args,input=json.dumps(value),capture_output=True,text=True,cwd=self.root)
+        self.assertEqual(result.returncode,0,result.stderr)
+        result = self.call(2)
+        self.assertIn("same consultation ledger/slot",result)
+        self.assertIsNone(self.call(3))
+        statefile = scratch.parent/"auto-amp.json"
+        state = json.loads(statefile.read_text())
+        cid, group = next((k,g) for k,g in state["pqg_candidates"].items() if g["phase"]=="product-ready")
+        feedback = dict(candidate=cid,artifact_sha256=group["artifact"],
+                        criterion_definition=group["definition"],question_material_sha256=group["question_material_sha256"],disposition="local-resolved",
+                        action="Compare control",criterion="Inspect raw image",falsifier="Wrong road shape",
+                        observation="No paid review requested")
+        args[2]="dispose"
+        result = subprocess.run(args,input=json.dumps(feedback),capture_output=True,text=True,cwd=self.root)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        self.assertEqual(json.loads(statefile.read_text())["pqg_candidates"][cid]["phase"],"disposed")
+        self.assertFalse(self.sent)
+        self.assertIsNone(self.call(4))
+
+    def test_pqg_eligibility_transition_once_without_manifest_churn(self):
+        scratch=self.bind()
+        manifest=self.pqg_manifest(scratch)
+        original=manifest.read_bytes()
+        with patch.object(hook,"next_slot",return_value=None):
+            self.assertIn("No automatic dispatch",self.call())
+            self.assertIsNone(self.call(2))
+        self.assertIn("same consultation ledger/slot",self.call(3))
+        self.assertEqual(original,manifest.read_bytes())
+        self.assertIsNone(self.call(4))
+        self.assertFalse(self.sent)
+
+    def test_pqg_bound_receipt_does_not_suppress_stall_indefinitely(self):
+        scratch=self.bind()
+        self.pqg_manifest(scratch)
+        self.say("The measured output changed, but the outcome remains below acceptance.")
+        self.assertIn("Coalesce",self.call(1,t=0))
+        statefile=scratch.parent/"auto-amp.json"
+        state=json.loads(statefile.read_text())
+        cid=state["pqg_overlap"]["weak"]["candidate"]
+        state["pqg_candidates"][cid]["consultation"]={"receipt_id":"test"}
+        statefile.write_text(json.dumps(state))
+        self.assertIsNone(self.call(2,t=30))
+        self.assertIn("consulted",self.call(3,t=61))
+        self.assertEqual(len(self.sent),1)
+
+    def test_pqg_hook_material_question_change_reopens_once_after_bound_receipt(self):
+        scratch=self.bind()
+        manifest=self.pqg_manifest(scratch)
+        self.assertIn("same consultation ledger/slot",self.call())
+        statefile=scratch.parent/"auto-amp.json"
+        old_id,old=next(iter(json.loads(statefile.read_text())["pqg_candidates"].items()))
+        pqg=hook.product_quality
+        packet=json.dumps(pqg.question(old_id,scratch,self.root)).encode()
+        stage=pqg.stage_consultation(old_id,scratch,self.root,1,[str(self.root/"product.png")],"strong")
+        profile=dict(provider="codex",schema_version=1,name="default-v1",revision=1,
+                     model="gpt-6.3-astra",effort="medium",context=4096,answer=600,
+                     edit_words=128,prompt_tokens=2000,timeout_ms=120000)
+        review=dict(valid=True,operation="ask",model=profile["model"],review_sha256="1"*64,
+                    attachments=[dict(kind="image",width=1,height=1)])
+        pqg.prepare_consultation(old_id,scratch,self.root,1,packet,staged=stage,tier="strong",
+                                 profile=profile,review=review)
+        (scratch.parent/"consultation.01.once").write_text("old-receipt")
+        (scratch.parent/"consultation.01-test.jsonl").write_text(json.dumps(dict(
+            receipt_id="old-receipt",operation="ask",outcome="completed",synthetic=False,dispatch_count=1,
+            provider="codex",served_model=profile["model"],profile={k:v for k,v in profile.items() if k!="provider"},
+            attachments=review["attachments"])))
+        pqg.bind_consultation(old_id,scratch,1,dict(state="advice-pending-verification",tier="strong",
+                    provider="codex",model=profile["model"],effort="medium",review_sha256="1"*64))
+        self.assertIsNone(self.call(2))
+        value=json.loads(manifest.read_text())
+        original_options=list(value["options"])
+        value["options"]=["fresh local geometry check","alternate render procedure"]
+        manifest.write_text(json.dumps(value))
+        result=self.call(3)
+        self.assertIn("review-question-changed",result)
+        self.assertIn("same consultation ledger/slot",result)
+        state=json.loads(statefile.read_text())
+        new_id=state["pqg_candidates"][old_id]["superseded_by"]
+        self.assertNotEqual(old_id,new_id)
+        self.assertTrue(state["pqg_candidates"][new_id]["eligible"])
+        self.assertEqual(hook.next_slot(scratch.parent,20),2)
+        self.assertIsNone(self.call(4))
+        self.assertEqual(len(list(scratch.parent.glob("consultation*.once"))),1)
+        self.assertFalse(self.sent)
+        value["options"]=original_options
+        manifest.write_text(json.dumps(value))
+        restored=self.call(5)
+        self.assertIn("previous-review-restored",restored)
+        self.assertIn("No additional dispatch",restored)
+        self.assertNotIn("same consultation ledger/slot",restored)
+        state=json.loads(statefile.read_text())
+        self.assertEqual(len(state["pqg_candidates"]),2)
+        self.assertEqual(state["pqg_candidates"][old_id]["phase"],"product-ready")
+        self.assertFalse(state["pqg_candidates"][old_id]["eligible"])
+        self.assertEqual(hook.next_slot(scratch.parent,20),2)
+        self.assertIsNone(self.call(6))
+        value["options"]=["fresh local geometry check","alternate render procedure"]
+        manifest.write_text(json.dumps(value))
+        self.call(7)
+        value["options"]=original_options
+        manifest.write_text(json.dumps(value))
+        restored_again=self.call(8)
+        self.assertIn("previous-review-restored",restored_again)
+        self.assertIn("No additional dispatch",restored_again)
+        self.assertIsNone(self.call(9))
+        self.assertFalse(self.sent)
+
+    def test_pqg_pending_changed_material_notice_can_resolve(self):
+        import re
+        scratch=self.bind()
+        manifest=self.pqg_manifest(scratch,with_direct=False)
+        pqg=hook.product_quality
+        def identity(notice):
+            match=re.search(r"Decision ([0-9a-f]{64}) \u00b7 artifact ([0-9a-f]{64}) \u00b7 criterion ([0-9a-f]{64}) \u00b7 question_material_sha256 ([0-9a-f]{64})",notice)
+            self.assertIsNotNone(match,notice)
+            cid,artifact,definition,material=match.groups()
+            return dict(candidate=cid,artifact_sha256=artifact,criterion_definition=definition,
+                        question_material_sha256=material,disposition="local-resolved",
+                        action="inspect matched view",criterion="aligned",falsifier="gap",observation="local check")
+        a=identity(self.call())
+        self.assertIsNone(self.call(2))
+        value=json.loads(manifest.read_text(encoding="utf8"))
+        value["options"]=["new local route","alternative route"]
+        manifest.write_text(json.dumps(value),encoding="utf8")
+        with self.assertRaisesRegex(ValueError,"material"):
+            pqg.dispose(a,scratch,self.root)
+        b=identity(self.call(3))
+        self.assertNotEqual(a["question_material_sha256"],b["question_material_sha256"])
+        self.assertIsNone(self.call(4))
+        with self.assertRaisesRegex(ValueError,"material"):
+            pqg.dispose(a,scratch,self.root)
+        self.assertEqual(pqg.dispose(b,scratch,self.root)["disposition"],"local-resolved")
+        self.assertFalse(self.sent)
+
+    def test_pqg_changed_material_notice_can_resolve_without_slot(self):
+        import re
+        scratch=self.bind()
+        manifest=self.pqg_manifest(scratch)
+        pqg=hook.product_quality
+        def identity(notice):
+            match=re.search(r"Decision ([0-9a-f]{64}) · artifact ([0-9a-f]{64}) · criterion ([0-9a-f]{64}) · question_material_sha256 ([0-9a-f]{64})",notice)
+            self.assertIsNotNone(match,notice)
+            cid,artifact,definition,material=match.groups()
+            return dict(candidate=cid,artifact_sha256=artifact,criterion_definition=definition,
+                        question_material_sha256=material,disposition="local-resolved",
+                        action="inspect matched view",criterion="aligned",falsifier="gap",observation="local check")
+        with patch.object(hook,"next_slot",return_value=None):
+            a=identity(self.call())
+            self.assertIsNone(self.call(2))
+            value=json.loads(manifest.read_text())
+            value["options"]=["new local route","alternative route"]
+            manifest.write_text(json.dumps(value))
+            with self.assertRaisesRegex(ValueError,"material"):
+                pqg.dispose(a,scratch,self.root)
+            b=identity(self.call(3))
+            self.assertNotEqual(a["question_material_sha256"],b["question_material_sha256"])
+            self.assertIsNone(self.call(4))
+            with self.assertRaisesRegex(ValueError,"material"):
+                pqg.dispose(a,scratch,self.root)
+            self.assertEqual(pqg.dispose(b,scratch,self.root)["disposition"],"local-resolved")
+        self.assertFalse(self.sent)
+
+    def test_pqg_local_closure_overlap_does_not_advertise_dispatch(self):
+        scratch=self.bind()
+        manifest=self.pqg_manifest(scratch)
+        self.assertIn("same consultation ledger/slot",self.call())
+        statefile=scratch.parent/"auto-amp.json"
+        aid,group=next(iter(json.loads(statefile.read_text())["pqg_candidates"].items()))
+        pqg=hook.product_quality
+        disposition=dict(candidate=aid,artifact_sha256=group["artifact"],criterion_definition=group["definition"],
+                         question_material_sha256=group["question_material_sha256"],disposition="local-resolved",action="inspect local mesh",criterion="visual geometry",
+                         falsifier="gap remains",observation="direct sample")
+        pqg.dispose(disposition,scratch,self.root)
+        value=json.loads(manifest.read_text())
+        ref=self.root/"plan.json"; ref.write_text("{}")
+        import hashlib
+        value["planned"]=dict(artifact_sha256=group["artifact"],operation="integration",estimated_seconds=100,
+                              threshold_seconds=50,evidence=dict(scope="project",path=ref.name,sha256=hashlib.sha256(ref.read_bytes()).hexdigest()))
+        manifest.write_text(json.dumps(value))
+        notice=self.call(2)
+        self.assertIn("prior-local-resolution",notice)
+        self.assertNotIn("same consultation ledger/slot",notice)
+        self.assertIn("no additional dispatch",notice)
+        state=json.loads(statefile.read_text())
+        bid,b=next((cid,g) for cid,g in state["pqg_candidates"].items() if cid!=aid)
+        self.assertFalse(b["eligible"])
+        with self.assertRaisesRegex(ValueError,"prior PQG local resolution"):
+            pqg.stage_consultation(bid,scratch,self.root,1,[str(self.root/"product.png")],"strong")
+        self.assertIsNone(self.call(3))
+        value["options"]=["new local improvement","alternate prototype"]
+        manifest.write_text(json.dumps(value))
+        notice=self.call(4)
+        self.assertIn("same consultation ledger/slot",notice)
+        state=json.loads(statefile.read_text())
+        self.assertTrue(state["pqg_candidates"][bid]["eligible"])
+        self.assertTrue(pqg.stage_consultation(bid,scratch,self.root,1,[str(self.root/"product.png")],"strong"))
+        self.assertFalse(self.sent)
+        self.assertFalse((scratch.parent/"consultation.01.once").exists())
+
+    def test_pqg_hook_unknown_or_spent_budget_only_local_review(self):
+        scratch = self.bind()
+        manifest = self.pqg_manifest(scratch)
+        (scratch.parent/"consultation.01.once").write_text("unknown")
+        result = self.call()
+        self.assertIn("No automatic dispatch", result)
+        self.assertNotIn("select the existing authorized strong-tier", result)
+        self.assertFalse(self.sent)
+        # A later distinct criterion, exhausted allowance even with valid
+        # observations; mock the shared helper only, not the decision path.
+        value = json.loads(manifest.read_text())
+        value["criterion"]["id"] = "new-criterion"
+        manifest.write_text(json.dumps(value))
+        with patch.object(hook, "next_slot", return_value=None):
+            result = self.call(2)
+        self.assertIn("No automatic dispatch", result)
+        self.assertFalse(self.sent)
+
+    def test_pqg_hook_technical_pass_only_local_and_required_gate_preserved(self):
+        scratch = self.bind()
+        self.pqg_manifest(scratch, with_direct=False)
+        result = self.call()
+        self.assertIn("technical-pass-without-product-evidence", result)
+        self.assertIn("Do not infer quality", result)
+        self.assertFalse(self.sent)
+
+    def test_pqg_hook_respects_paused_and_outside_scope(self):
+        scratch = self.bind()
+        self.pqg_manifest(scratch)
+        scratch.write_text("PAUSED")
+        self.assertIsNone(self.call())
+        scratch.write_text("Proceed locally")
+        event = dict(self.event, cwd=str(self.root/"nested"), tool_use_id="other")
+        self.assertIsNone(hook.handle(event, self.root, self.home, self.ask))
+        self.assertFalse(self.sent)
+
+    def test_pqg_cli_detect_mode_uses_existing_post_tool_use_entrypoint(self):
+        scratch = self.bind()
+        self.pqg_manifest(scratch)
+        event = dict(self.event, tool_use_id="pqg-cli")
+        env = dict(os.environ, CODEX_HOME=str(self.home), HOME=str(self.root/"no-amp-home"),
+                   USERPROFILE=str(self.root/"no-amp-home"))
+        result = subprocess.run([sys.executable, str(Path(hook.__file__).resolve()),
+                                 "--project-root", str(self.root)],
+                                input=json.dumps(event), text=True, capture_output=True,
+                                cwd=self.root, env=env, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        output = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("Product Quality Gate", output)
+        self.assertIn("No automatic dispatch", output)
+        self.assertFalse(list(scratch.parent.glob("consultation*.once")))
+
     def prefinish_scope(self, *, task="reload", expires_at=600, enabled=True,
                         allow_one_diagnostic=True, session_id=None, cwd=None):
         scope = dict(enabled=enabled, session_id=session_id or self.event["session_id"],

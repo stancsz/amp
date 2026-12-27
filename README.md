@@ -107,6 +107,10 @@ The last line should read `Retrospective self plus syntax correction [2] 38`. Th
 
 The [local Rust commands](docs/reference/EXECUTION.md) verify file identity and captured test results and run a prerequisite before broad QA. They work offline without Python or provider credentials. The [amp workflow](skills/README.md) uses these checks to verify delivery.
 
+## Product Quality Gate
+
+A passing technical check is not necessarily a good final product. The existing local hook can surface evidence-triggered review candidates when an actual product sample first appears, matched iterations stagnate, the direct experience is still unknown after tests, or a planned operation crosses an explicit time boundary. Use the [PQG producer interface](skills/amp/references/product-quality.md) to record a checkpoint. No model calls are automatic from PQG; unresolved judgments use the existing authorized consultation path and shared budget.
+
 ## Local CI
 
 Run `python tests/local_ci.py` from the repository root on Windows or Linux.
