@@ -447,6 +447,34 @@ class Automatic(unittest.TestCase):
         self.assertIsNone(self.call(9))
         self.assertFalse(self.sent)
 
+    def test_pqg_changed_material_notice_can_resolve_without_slot(self):
+        import re
+        scratch=self.bind()
+        manifest=self.pqg_manifest(scratch)
+        pqg=hook.product_quality
+        def identity(notice):
+            match=re.search(r"Decision ([0-9a-f]{64}) · artifact ([0-9a-f]{64}) · criterion ([0-9a-f]{64}) · question_material_sha256 ([0-9a-f]{64})",notice)
+            self.assertIsNotNone(match,notice)
+            cid,artifact,definition,material=match.groups()
+            return dict(candidate=cid,artifact_sha256=artifact,criterion_definition=definition,
+                        question_material_sha256=material,disposition="local-resolved",
+                        action="inspect matched view",criterion="aligned",falsifier="gap",observation="local check")
+        with patch.object(hook,"next_slot",return_value=None):
+            a=identity(self.call())
+            self.assertIsNone(self.call(2))
+            value=json.loads(manifest.read_text())
+            value["options"]=["new local route","alternative route"]
+            manifest.write_text(json.dumps(value))
+            with self.assertRaisesRegex(ValueError,"material"):
+                pqg.dispose(a,scratch,self.root)
+            b=identity(self.call(3))
+            self.assertNotEqual(a["question_material_sha256"],b["question_material_sha256"])
+            self.assertIsNone(self.call(4))
+            with self.assertRaisesRegex(ValueError,"material"):
+                pqg.dispose(a,scratch,self.root)
+            self.assertEqual(pqg.dispose(b,scratch,self.root)["disposition"],"local-resolved")
+        self.assertFalse(self.sent)
+
     def test_pqg_local_closure_overlap_does_not_advertise_dispatch(self):
         scratch=self.bind()
         manifest=self.pqg_manifest(scratch)

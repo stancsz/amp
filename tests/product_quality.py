@@ -72,6 +72,7 @@ class ProductQuality(unittest.TestCase):
         self.assertEqual(self.observe()["reason"], ["first-product-sample"])
         self.assertIsNone(self.observe())
         self.value["options"] = ["cosmetic name editing", "still no new observation"]
+        self.assertTrue(self.observe()["ready"])
         self.assertIsNone(self.observe())
         self.candidate(b"v2", result="pass")
         self.assertIsNone(self.observe())
@@ -398,9 +399,10 @@ class ProductQuality(unittest.TestCase):
         for candidate in (old,new):
             with self.assertRaises(ValueError):
                 pqg.dispose(dict(self.feedback(candidate,"reviewed"),receipt_id="first-receipt",slot=1),scratch,self.root)
-        # Additional edits before a new review absorb into the same pending
-        # replacement; no extra candidate or repeated notification.
+        # Additional edits before a new review reuse the replacement and
+        # notify its new material identity once.
         self.value["options"]=["fix exact mesh","use alternate scene procedure"]
+        self.assertEqual(self.observe()["candidate"],new["candidate"])
         self.assertIsNone(self.observe())
         self.assertEqual(len(self.state["pqg_candidates"]),2)
         self.save_state()
@@ -700,12 +702,13 @@ class ProductQuality(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"material"):
             pqg.dispose(original,scratch,self.root)
         self.observe()
-        current=pqg.inspect(self.manifest,self.root,self.folder)
-        b=dict(a,question_material_sha256=pqg._question_material(current,pqg._observation_phase(current)))
         self.save_state()
         with self.assertRaisesRegex(ValueError,"material"):
             pqg.dispose(original,scratch,self.root)
-        self.assertTrue(pqg.eligibility(self.folder,self.root,self.state,True,[])[0]["eligible"])
+        b=pqg.eligibility(self.folder,self.root,self.state,True,[])[0]
+        self.assertTrue(b["eligible"])
+        self.assertNotEqual(a["question_material_sha256"],b["question_material_sha256"])
+        self.save_state()
         self.assertEqual(pqg.dispose(self.feedback(b),scratch,self.root)["disposition"],"local-resolved")
 
     def test_local_resolution_overlap_hook_stage_agree_paid_and_unpaid(self):
@@ -735,6 +738,8 @@ class ProductQuality(unittest.TestCase):
                 # Changed alternatives/evidence create a new material question,
                 # not a new spend on the disposed question.
                 self.value["options"]=["new geometry approach","other bridge rendering"]
+                refreshed=self.observe()
+                self.assertEqual(refreshed["candidate"],b["candidate"])
                 self.assertIsNone(self.observe())
                 fresh=pqg.eligibility(self.folder,self.root,self.state,True,[])
                 self.assertEqual(len(fresh),1)

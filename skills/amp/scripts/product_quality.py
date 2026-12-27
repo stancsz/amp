@@ -433,6 +433,16 @@ def evaluate(observation, state, root=None, folder=None):
                       "superseded_by", "superseded_reason"):
             if field in previous:
                 group[field] = previous[field]
+    material_changed_unspent = bool(previous and phase in ("plan-ready", "product-ready")
+                                    and previous.get("phase") == phase
+                                    and not previous.get("consult_intent")
+                                    and not previous.get("consultation")
+                                    and previous.get("question_material_sha256") != material)
+    if material_changed_unspent:
+        # A prior invitation was for a different question. Re-emit eligibility
+        # with the new identity even when the candidate ID is reused.
+        group["eligible"] = False
+        group.pop("eligibility_stamp", None)
     if replacement:
         group["replacement_of"] = replacement
         group["replacement_notified"] = []
@@ -459,10 +469,11 @@ def evaluate(observation, state, root=None, folder=None):
         # This group's own readiness notice, independent of the triggering
         # decision's original notification history.
         notified = group.setdefault("replacement_notified", [])
-        if phase in notified:
+        if phase in notified and not material_changed_unspent:
             return None
-        notified.append(phase)
-    elif all(phase in entry["notified"] for entry in active.values()):
+        if phase not in notified:
+            notified.append(phase)
+    elif not material_changed_unspent and all(phase in entry["notified"] for entry in active.values()):
         return None
     for entry in active.values():
         if phase not in entry["notified"]:
@@ -1077,7 +1088,9 @@ def reminder(candidate, *, can_consider=False, stall=None):
     prefix = "AMP Product Quality Gate: " + reasons + ". "
     if candidate["candidate"] != "invalid":
         prefix += ("Decision " + candidate["candidate"] + " · artifact " + candidate["artifact"]
-                   + " · criterion " + candidate["definition"] + ". ")
+                   + " · criterion " + candidate["definition"]
+                   + (" · question_material_sha256 " + candidate["question_material_sha256"]
+                      if candidate.get("question_material_sha256") else "") + ". ")
     if stall:
         prefix += ("Coalesce the existing " + stall + " signal into this same decision; do not consult twice. "
                    "Run the smallest discriminating recovery check as well. ")
