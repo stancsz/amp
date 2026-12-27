@@ -41,7 +41,7 @@ A newer observation of the same property replaces its previous value.
 | job | outcome, handle. Record one active owner per outcome. Reconcile actual job status before reuse. |
 | finish | handle. Releases the job without granting proof. |
 | pause / resume | No additional fields. Honor user instructions. A pause suppresses next actions. |
-| reserve | Hold the single consultation for mandatory final review. Append once at kickoff. |
+| reserve | Reserve a separate final review once, only on explicit user request. |
 | consult_intent | receipt, final_review. Recorded automatically before sending with `--journal`. |
 | consult_result | receipt, status, synthetic. Recorded automatically after dispatch. |
 | reviewed | receipt. Confirm the completed non-synthetic reserved review after checking it independently. |
@@ -69,8 +69,7 @@ The CLI appends numbered intent and result events. Read the new sequence before
 recording usage, advice or verification. When `next.verify_review` appears,
 check the answer and append a `reviewed` event with that receipt ID.
 
-Check `consultation.allowance` on resume. A prior usage record consumes the
-allowance. An unmatched intent or uncertain result means unknown. Treat both
+Check `consultation.allowance` on resume. Use a fresh one-use marker per decision. Each distinct ordinary receipt, including usage-only records, counts once toward 20. Check `consultation.remaining` even when reserved. A requested final review has its own slot. An unmatched intent or uncertain result means unknown. Treat both
 spent and unknown as unavailable. A marker blocks a second attempt even if
 the journal write was interrupted. Check handoff evidence before trusting
 available on older journals. A failed or synthetic answer cannot satisfy a

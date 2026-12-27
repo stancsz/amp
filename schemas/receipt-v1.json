@@ -119,11 +119,19 @@
           "$ref": "#/$defs/Effort"
         },
         "model": {
-          "enum": [
-            "gpt-6.3-astra",
-            "gpt-6.2-astra",
-            "gpt-6-luna",
-            "fake"
+          "anyOf": [
+            {
+              "enum": [
+                "gpt-6.2-sol",
+                "gpt-6.3-astra",
+                "gpt-6.2-astra",
+                "gpt-6-luna",
+                "fake"
+              ]
+            },
+            {
+              "pattern": "^[a-zA-Z0-9._:/-]{1,192}$"
+            }
           ],
           "type": "string"
         },

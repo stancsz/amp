@@ -1,5 +1,15 @@
 # Find a test that can disprove the fix
 
+Choose verification by the uncertainty it resolves. Start with the smallest faithful reproducer, contract test, fixture, incremental compile or component preview. If the claim depends on a real service or renderer, use a bounded real probe. A mock or headless physics pass cannot establish live behavior or visual quality.
+
+After local evidence passes, test changed integration boundaries. Batch related changes and reuse artifacts only when source, configuration and dependency identities match. Run full builds, renders, packages and end-to-end checks when the user requires them, when integration is ready, or when the claim needs that scope. Preserve required final checks even if local checks pass. Simple tasks need no extra reports or consultations.
+
+For an optional offline decision replay, run `python -B tests/verification_loop.py`. The [policy helper](../scripts/verification_loop.py) accepts JSON on stdin with `choose` or `summarize`. It recommends a boundary from supplied evidence and does not run checks or establish acceptance. Verify the actual final artifact independently.
+
+For `choose`, set `evidence_fresh` only after observing the current target. Otherwise provide complete matching `cache_identity` and `current_identity` objects with source, config and dependencies. Missing identities require a local check. For example, `{"local_evidence_current":true,"evidence_fresh":true,"full_required":true}` still selects full verification.
+
+Start with the cheapest check that can expose the defect. Use fixed inputs, a controlled clock or a sanitized, labeled replay where appropriate. Turn recurring corrections into tests or lint rules. Fix failures before expanding the run. Then inspect changed visuals and exercise the affected workflow end to end on the same build. Run the project's required checks before delivery. A replay proves only the recorded case.
+
 Consult when a consequential choice between methods or causes survives local checks. Trace one input from producer to consumer first. Skip advice when the contract and a local reproducer settle the repair.
 
 Luna writes one focused test for the requested change. Separately check the behavior at risk. For example, two iterators can yield identical values while consuming the first input at different times. Use a counting source and compare reads at construction and after the first yield. If the requirement is to preserve timing, match the old behavior locally. A tie on output alone is no reason to consult.

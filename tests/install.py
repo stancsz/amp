@@ -18,6 +18,11 @@ with tempfile.TemporaryDirectory() as temp:
     installed = home / ".cargo/bin" / exe
     assert installed.read_bytes() == binary.read_bytes()
     assert list((home / ".agents").rglob("SKILL.md")) == [skill / "SKILL.md"]
+    guide = skill / "references/watch.md"
+    assert guide.read_bytes() == (root / "skills/amp/references/watch.md").read_bytes()
+    assert (skill / "SKILL.md").read_text(encoding="utf8").splitlines().count("## Watch selected threads") == 1
+    assert all((skill/"scripts"/name).is_file() for name in ("auto_amp.py", "install_hook.py", "consult.py"))
+    assert not (home/".codex/hooks.json").exists()
     workspace = [sys.executable, str(skill / "scripts/workspace.py")]
     env = dict(os.environ, HOME=str(home), USERPROFILE=str(home))
 
@@ -30,6 +35,26 @@ with tempfile.TemporaryDirectory() as temp:
 
     memory, scratch = notes(home, "first")
     assert memory.name == "MEMORY.md" and "Objective" in scratch.read_text()
+    def remaining(code, expected):
+        result = subprocess.run(workspace + ["first", "--remaining"], cwd=home,
+                                env=env, text=True, capture_output=True)
+        assert result.returncode == code and expected in result.stdout, result
+
+    remaining(2, "No outcomes")
+    plan = scratch.read_text().replace("## Outcomes", """## Outcomes
+- [x] CSV opens | reopened v1
+- [ ] PDF opens
+""") + "\n- [ ] unrelated suggestion\n"
+    scratch.write_text(plan)
+    notes(home, "first")
+    remaining(1, "PDF opens")
+    assert scratch.read_text() == plan
+    scratch.write_text(plan.replace("[ ] PDF opens", "[x] PDF opens"))
+    remaining(2, "Missing evidence")
+    scratch.write_text(plan.replace("[ ] PDF opens", "[x] PDF opens | reopened v2"))
+    remaining(0, "Check evidence")
+    scratch.write_text(plan.replace("[x] CSV opens | reopened v1", "[ ] CSV opens"))
+    remaining(1, "CSV opens")
     memory.write_text("verified lesson")
     scratch.write_text("next check")
     assert notes(home, "first") == (memory, scratch)
@@ -46,6 +71,9 @@ with tempfile.TemporaryDirectory() as temp:
     subprocess.run(fresh + ["--upgrade"], check=True)
     backup, = set((home / ".amp-backups").iterdir()) - previous
     assert not (skill / "local-marker").exists()
+    assert guide.read_bytes() == (root / "skills/amp/references/watch.md").read_bytes()
+    assert list((home / ".agents").rglob("SKILL.md")) == [skill / "SKILL.md"]
+    assert (skill / "SKILL.md").read_text(encoding="utf8").splitlines().count("## Watch selected threads") == 1
     subprocess.run(cmd + ["--restore", str(backup)], check=True)
     assert (skill / "local-marker").read_text() == "old"
     assert installed.read_bytes() == binary.read_bytes()
@@ -61,4 +89,15 @@ with tempfile.TemporaryDirectory() as temp:
             assert state["advice"]["check"]["status"] == ("pending" if seq == 5 else "verified")
             assert state["next"] == (dict(outcome="export", check="file.opens=yes", version=2)
                                      if seq == 5 else dict(final_review=True))
+    # Explicit registration survives upgrade and restore without enabling features or trust.
+    other = home/"another home"
+    setup = [sys.executable, str(root/"tools/install.py"), "--home", str(other),
+             "--binary", str(binary), "--hook-mode", "detect"]
+    subprocess.run(setup, check=True)
+    hooks = other/".codex/hooks.json"
+    first = hooks.read_bytes()
+    handler, = json.loads(first)["hooks"]["PostToolUse"]
+    assert "--mode detect" in handler["hooks"][0]["command"]
+    subprocess.run(setup + ["--upgrade"], check=True)
+    assert hooks.read_bytes() == first and not (other/".codex/config.toml").exists()
     print("Isolated installation, overwrite refusal, upgrade and restore passed.")

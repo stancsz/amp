@@ -16,8 +16,15 @@ pub enum Transport {
     Abstained,
     Interrupted,
     Timeout,
-    #[cfg(any(feature = "codex", feature = "ollama"))]
+    #[cfg(any(
+        feature = "codex",
+        feature = "ollama",
+        feature = "openai-api",
+        feature = "openrouter"
+    ))]
     NetworkUnknown,
+    #[cfg(any(feature = "openai-api", feature = "openrouter"))]
+    AuthenticationFailed,
     Failed,
 }
 pub trait Provider: Sized {
@@ -119,7 +126,12 @@ pub fn execute(
         Transport::Interrupted => Outcome::Incomplete {
             code: "interrupted",
         },
-        #[cfg(any(feature = "codex", feature = "ollama"))]
+        #[cfg(any(
+            feature = "codex",
+            feature = "ollama",
+            feature = "openai-api",
+            feature = "openrouter"
+        ))]
         Transport::NetworkUnknown => Outcome::Uncertain {
             code: "transport_uncertain",
         },
@@ -129,5 +141,56 @@ pub fn execute(
         Transport::Failed => Outcome::Failed {
             code: "provider_failure",
         },
+        #[cfg(any(feature = "openai-api", feature = "openrouter"))]
+        Transport::AuthenticationFailed => Outcome::Failed {
+            code: "provider_authentication_failed",
+        },
     })
+}
+
+#[cfg(all(test, feature = "openai-api"))]
+mod api_error_tests {
+    use super::*;
+
+    struct AuthenticationFailure;
+
+    impl Provider for AuthenticationFailure {
+        fn check(&self, _: &Profile) -> Result<(), &'static str> {
+            Ok(())
+        }
+
+        fn send(self, _: &Validated, _: &Profile, _: &[Attachment], _: &mut Stats) -> Transport {
+            Transport::AuthenticationFailed
+        }
+    }
+
+    #[test]
+    fn api_authentication_failure_has_a_sanitized_receipt_code() {
+        let request = crate::parse(
+            br#"{"schema_version":1,"operation":"ask","goal":"Read this","payload":{}}"#,
+        )
+        .unwrap()
+        .validate()
+        .unwrap();
+        let profile = crate::config::resolve(
+            &std::collections::BTreeMap::from([("model".into(), "gpt-6-luna".into())]),
+            crate::contract::Operation::Ask,
+        )
+        .unwrap();
+        let outcome = execute(
+            AuthenticationFailure,
+            request,
+            &profile,
+            &[],
+            &mut Stats::default(),
+            || Ok(()),
+        )
+        .unwrap();
+        assert!(matches!(
+            outcome,
+            Outcome::Failed {
+                code: "provider_authentication_failed"
+            }
+        ));
+    }
 }

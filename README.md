@@ -13,7 +13,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/stancsz/amp/actions/workflows/ci.yml"><img src="https://github.com/stancsz/amp/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-387457" alt="MIT"></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/research-preview%201-6456a6" alt="Research Preview 1"></a>
 </p>
@@ -51,9 +50,34 @@ Luna went back to the master. At **60 fps**, that meant checking **900 frames**.
 
 These are example reviews. The GIFs above are silent.
 
-### One question at most
+## How amp works
 
-Luna starts with a local test. If a decision still matters, the [amp skill](skills/amp/SKILL.md) helps Luna select the evidence and frame one question. The Rust CLI validates the request offline. With permission, it sends the reviewed inputs once and records a receipt. The original video stays local. Luna makes the edit and tests the result.
+The Amp skill can use [project recovery lessons](skills/amp/references/lessons.md) with a local Evo build that supports `evo lesson`. The Rust CLI remains standalone. At the first failure the skill can ask for a diagnostic under matching conditions. Only the project’s own verified observations count. Normal recovery stays available without Evo.
+
+For a local comparison, build Evo in its checkout, then run `python -B tests/recovery_learning.py ../evo/target/debug/evo` from this checkout (append `.exe` on Windows). The suite uses temporary project homes, no providers and a scripted decision replay. It prints per-case results with and without lookup. Run `python -B tests/recovery_benchmark.py` for the baseline alone.
+
+Luna starts with a local test. If the result leaves a question open, the [amp skill](skills/amp/SKILL.md) helps her choose what to show Astra. For a video review, she can share a grid of timestamped frames and keep the original clip on her machine.
+
+With permission, Luna runs `amp` with the selected evidence. The CLI checks the request locally and makes **at most one provider call**.
+
+```mermaid
+sequenceDiagram
+    participant L as Luna
+    participant A as amp CLI
+    participant P as Provider
+    L->>A: Run one request with selected evidence
+    A->>A: Check inputs, profile and provider capabilities
+    alt A check fails
+        A-->>L: Rejection and receipt (0 calls)
+    else All checks pass
+        A->>P: Send one request
+        P-->>A: Answer or status
+        A->>A: Validate the answer or classify the outcome
+        A-->>L: Result and receipt (1 call)
+    end
+```
+
+Luna checks Astra’s advice against the original footage, makes the edit and tests it. [Read the architecture guide](docs/reference/ARCHITECTURE.md) for details on validation, provider limits and failure handling.
 
 ## When does Astra help?
 
@@ -69,11 +93,33 @@ Compare within each row. These experiments used different workflows and attempt 
 
 ## Try it offline
 
-After [installation](skills/README.md), invoke `$amp` in Codex or `/amp` in Claude Code. To try the CLI without sending anything, run the commands below from the repository root.
+The [installation guide](skills/README.md) includes an optional cost-efficient setup for Astra compaction, Luna monitoring and daily catalog refresh. After installation, invoke `$amp` in Codex or `/amp` in Claude Code. To try the CLI without sending anything, run the commands below from the repository root.
 
 **Research Preview 1** includes real archived experiments and an offline Rust CLI. The [published preview](https://github.com/stancsz/amp/releases/tag/v0.1.0-preview.1) uses synthetic answers only. Replays and the default build need no account.
 
-Local validation is offline. Live answers require a separately enabled Codex build, explicit provider selection and an authorized subscription.
+### Choose an advisor
+
+Use **routine** for everyday questions (Codex Sol 6.2 medium) and **strong** for consequential decisions (Codex Astra 6.3 medium). Build both Codex and external support with `cargo build --release --locked --offline --features codex,openrouter`. Inspect either tier offline.
+
+```sh
+amp config resolve --tier routine
+amp config resolve --tier strong
+```
+
+Set variables in your process or home `~/.env`. See the [two-tier template](profiles/tiers.env.example). Empty values use defaults. Process values override file entries. Amp ignores project dotenv files. To route routine text questions to MiniMax M4 through OpenRouter, set these entries and supply `OPENROUTER_API_KEY` in the process.
+
+```dotenv
+AMP_ROUTINE_PROVIDER=openrouter
+AMP_ROUTINE_MODEL=minimax/minimax-m4
+AMP_ROUTINE_EFFORT=medium
+AMP_ROUTINE_API_KEY=${OPENROUTER_API_KEY}
+```
+
+For another OpenAI-compatible service, set the provider to `openai-compatible`, specify `AMP_ROUTINE_BASE_URL` ending in the API version (for example `https://api.example.com/v1`), and use a dedicated key and exact model ID. Replace `ROUTINE` with `STRONG` to configure the other tier independently. The generic adapter appends `/chat/completions`, sends `reasoning_effort`, and requires HTTPS except on localhost or 127.0.0.1. The OpenRouter adapter uses its fixed URL and nested reasoning settings. Only the OpenRouter adapter expands the literal key reference above. Keep keys out of source control.
+
+Use `--provider advisor --tier routine` for the selected route. Pass the same tier and resolved model to validation and dispatch. The consultation helper defaults to routine and accepts `--tier strong`. External requests are text only and billed by the selected service. Missing required settings stop dispatch. There is no automatic retry or escalation. Astra-specific release checks still require Astra.
+
+Local validation is offline. Live answers require an explicitly selected provider. The `codex` feature uses an authorized ChatGPT subscription; the separate `openai-api` feature uses `OPENAI_API_KEY` and is billed through the API account. The API route does not read Codex credentials or accept custom endpoints. Neither live provider runs in CI.
 
 With current stable Rust and the vendored dependencies, try both profiles offline.
 
@@ -98,6 +144,16 @@ The last line should read `Retrospective self plus syntax correction [2] 38`. Th
 ## v0.2 — Reliable Execution (in development)
 
 The [local Rust commands](docs/reference/EXECUTION.md) verify file identity and captured test results and run a prerequisite before broad QA. They work offline without Python or provider credentials. The [amp workflow](skills/README.md) uses these checks to verify delivery.
+
+## Local CI
+
+Run `python tests/local_ci.py --fast` for quick deterministic feedback while editing. This subset does not replace the full run below.
+
+Run `python tests/local_ci.py` from the repository root on Windows or Linux.
+It runs the offline checks in order and stops at the first failure.
+On Linux, also run `python tests/local_ci.py --schemas` for the schema consumer.
+This job installs jsonschema 4.25.1 in a temporary virtual environment using pip.
+Neither command publishes or deploys anything.
 
 ## Bring one failure
 
