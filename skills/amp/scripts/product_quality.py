@@ -433,8 +433,7 @@ def evaluate(observation, state, root=None, folder=None):
                       "superseded_by", "superseded_reason"):
             if field in previous:
                 group[field] = previous[field]
-    material_changed_unspent = bool(previous and phase in ("plan-ready", "product-ready")
-                                    and previous.get("phase") == phase
+    material_changed_unspent = bool(previous and previous.get("phase") == phase
                                     and not previous.get("consult_intent")
                                     and not previous.get("consultation")
                                     and previous.get("question_material_sha256") != material)

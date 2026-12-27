@@ -148,6 +148,7 @@ class ProductQuality(unittest.TestCase):
         self.assertFalse(first["ready"])
         self.assertIsNone(self.observe())
         self.value["options"] = ["one", "other"]
+        self.assertFalse(self.observe()["ready"])
         self.assertIsNone(self.observe())
         self.value["direct"]["result"] = "below_target"
         # Resume from persisted state, same artifact.
