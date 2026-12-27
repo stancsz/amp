@@ -11,6 +11,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/amp/scripts"))
 import product_quality as pqg
+import consult
+from types import SimpleNamespace
 
 
 def png(content):
@@ -208,16 +210,184 @@ class ProductQuality(unittest.TestCase):
         with self.assertRaises((ValueError, OSError)):
             pqg.dispose(wrong, scratch, self.root)
         packet = b'{"schema_version":1,"operation":"ask","payload":{},"goal":"Review exact fixture"}'
-        pqg.prepare_consultation(ready["candidate"], scratch, self.root, 1, packet)
+        staged = pqg.stage_consultation(ready["candidate"],scratch,self.root,1,
+                                        [str(self.root/"sample.png")],"strong")
+        profile = self.profile()
+        review = self.review()
+        pqg.prepare_consultation(ready["candidate"], scratch, self.root, 1, packet,
+                                 staged=staged,tier="strong",profile=profile,review=review)
         (self.folder/"consultation.01.once").write_text("fixture")
-        (self.folder/"consultation.01-test.jsonl").write_text(json.dumps(dict(
-            receipt_id="fixture", operation="ask", outcome="completed", synthetic=False,
-            dispatch_count=1, provider="codex", served_model="astra", profile={"model":"astra"})))
-        pqg.bind_consultation(ready["candidate"], scratch, 1, {"state":"advice-pending-verification"})
+        receipt = self.receipt(profile, review)
+        (self.folder/"consultation.01-test.jsonl").write_text(json.dumps(receipt))
+        pqg.bind_consultation(ready["candidate"], scratch, 1,
+                             dict(state="advice-pending-verification",tier="strong",provider="codex",
+                                  model=profile["model"],effort=profile["effort"],review_sha256="1"*64))
         feedback = pqg.dispose(wrong, scratch, self.root)
         self.assertEqual(feedback["receipt_id"], "fixture")
         self.assertEqual(feedback["acceptance"], "unverified")
         self.assertEqual(json.loads(statefile.read_text())["pqg_candidates"][ready["candidate"]]["phase"], "disposed")
+
+    def profile(self, model="gpt-6.3-astra"):
+        return dict(provider="codex", schema_version=1,name="default-v1",revision=1,
+                    model=model,effort="medium",context=4096,answer=600,edit_words=128,
+                    prompt_tokens=2000,timeout_ms=120000)
+
+    def review(self, kinds=("image",), model="gpt-6.3-astra"):
+        info = {"image":dict(kind="image",width=1,height=1),
+                "audio":dict(kind="audio",sample_rate=8000,channels=1,frames=10),
+                "text":dict(kind="text",bytes=42)}
+        return dict(valid=True,operation="ask",model=model,review_sha256="1"*64,
+                    attachments=[info[kind] for kind in kinds])
+
+    def receipt(self, profile, review):
+        return dict(receipt_id="fixture",operation="ask",outcome="completed",synthetic=False,
+                    dispatch_count=1,provider=profile["provider"],served_model=profile["model"],
+                    profile={k:v for k,v in profile.items() if k!="provider"},
+                    attachments=review["attachments"])
+
+    def ready_task(self):
+        scratch = self.folder/"SCRATCH.md"
+        scratch.write_text("Task")
+        ready = self.observe()
+        (self.folder/"auto-amp.json").write_text(json.dumps(self.state))
+        return scratch,ready
+
+    def test_media_review_requires_exact_ordered_paths_and_strong_tier(self):
+        self.value["baseline"] = ref(self.root,"target.png",b"reference")
+        scratch,ready = self.ready_task()
+        expected = [str(self.root/"target.png"),str(self.root/"sample.png")]
+        for paths, tier in [(expected,"routine"),([],"strong"),(expected[::-1],"strong"),
+                            ([expected[0],expected[0]],"strong"),(expected[:1],"strong")]:
+            with self.assertRaises(ValueError):
+                pqg.stage_consultation(ready["candidate"],scratch,self.root,1,paths,tier)
+        staged = pqg.stage_consultation(ready["candidate"],scratch,self.root,1,expected,"strong")
+        self.assertEqual([r["sha256"] for r in staged["sources"]],
+                         [self.value["baseline"]["sha256"],self.value["artifact"]["sha256"]])
+        self.assertTrue(all("pqg-evidence" in path for path in staged["attachments"]))
+        self.assertFalse((self.folder/"consultation.01.once").exists())
+
+    def test_actual_consult_entrypoint_binds_scope_profile_fingerprint_and_order(self):
+        self.value["baseline"] = ref(self.root,"target.png",b"reference")
+        scratch,ready = self.ready_task()
+        profile = self.profile()
+        review = self.review(("image","image"))
+        receipt = self.receipt(profile,review)
+        calls = []
+        def cli(args,data=None):
+            calls.append((args,data))
+            if args[0] == "config":
+                return SimpleNamespace(stdout=json.dumps(profile),returncode=0)
+            if args[0] == "validate":
+                paths = [args[i+1] for i,a in enumerate(args) if a=="--attach"]
+                self.assertEqual([hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in paths],
+                                 [self.value["baseline"]["sha256"],self.value["artifact"]["sha256"]])
+                return SimpleNamespace(stdout=json.dumps(review),returncode=0)
+            self.assertEqual(args[args.index("--review-sha256")+1],"1"*64)
+            self.assertEqual([args[i+1] for i,a in enumerate(args) if a=="--attach"],
+                             [calls[-2][0][i+1] for i,a in enumerate(calls[-2][0]) if a=="--attach"])
+            Path(args[args.index("--once")+1]).write_text("fixture")
+            Path(args[args.index("--receipt-file")+1]).write_text(json.dumps(receipt))
+            response = dict(receipt=receipt,receipt_id="fixture",receipt_write_failed=False,
+                            status="completed",operation="ask",contribution={"type":"insight","text":"Compare control"})
+            return SimpleNamespace(stdout=json.dumps(response),returncode=0)
+        result = consult.consult(b'{"schema_version":1,"operation":"ask","payload":{},"goal":"Review"}',
+                                 self.folder/"consultation.01.once",
+                                 [str(self.root/"target.png"),str(self.root/"sample.png")],None,cli,
+                                 tier="strong",pqg={"candidate":ready["candidate"],"scratch":scratch,"root":self.root,"slot":1})
+        self.assertIn("advice",result)
+        self.assertEqual([args[0] for args,data in calls],["config","config","validate","run"])
+        feedback = dict(self.feedback(ready,"reviewed"),receipt_id="fixture",slot=1)
+        done = pqg.dispose(feedback,scratch,self.root)
+        self.assertEqual(done["review_scope"],"visual-evidence")
+        self.assertEqual(done["review_sha256"],review["review_sha256"])
+        self.assertEqual(done["acceptance"],"unverified")
+
+    def test_wrong_profile_missing_media_or_changed_fingerprint_fail_binding(self):
+        scratch,ready = self.ready_task()
+        stage = pqg.stage_consultation(ready["candidate"],scratch,self.root,1,
+                                      [str(self.root/"sample.png")],"strong")
+        profile,review = self.profile(),self.review()
+        pkt = b'{"operation":"ask"}'
+        for bad_profile,bad_review in [(dict(profile,provider="openrouter"),review),
+                                       (dict(profile,model="gpt-6.2-sol"),dict(review,model="gpt-6.2-sol")),
+                                       (profile,dict(review,attachments=[])),
+                                       (profile,dict(review,attachments=[{"kind":"text","bytes":12}]))]:
+            with self.assertRaises(ValueError):
+                pqg.prepare_consultation(ready["candidate"],scratch,self.root,1,pkt,
+                                         staged=stage,tier="strong",profile=bad_profile,review=bad_review)
+        pqg.prepare_consultation(ready["candidate"],scratch,self.root,1,pkt,
+                                 staged=stage,tier="strong",profile=profile,review=review)
+        marker=self.folder/"consultation.01.once"
+        marker.write_text("fixture")
+        path=self.folder/"consultation.01-test.jsonl"
+        receipt=self.receipt(profile,review)
+        report=dict(state="advice-pending-verification",tier="strong",provider="codex",
+                    model=profile["model"],effort=profile["effort"],review_sha256="1"*64)
+        for wrong in [dict(receipt,attachments=[]),
+                      dict(receipt,profile=dict(receipt["profile"],context=999)),
+                      dict(receipt,served_model="gpt-6.2-astra")]:
+            path.write_text(json.dumps(wrong))
+            with self.assertRaises(ValueError):
+                pqg.bind_consultation(ready["candidate"],scratch,1,report)
+        path.write_text(json.dumps(receipt))
+        with self.assertRaises(ValueError):
+            pqg.bind_consultation(ready["candidate"],scratch,1,dict(report,review_sha256="2"*64))
+        with self.assertRaises(ValueError):
+            pqg.dispose(dict(self.feedback(ready,"reviewed"),receipt_id="fixture",slot=1),scratch,self.root)
+
+    def test_audio_review_requires_supported_codex_model(self):
+        import io,wave
+        out=io.BytesIO()
+        with wave.open(out,"wb") as audio:
+            audio.setnchannels(1); audio.setsampwidth(2); audio.setframerate(8000)
+            audio.writeframes(b"\x00\x00"*10)
+        artifact=ref(self.root,"sample.wav",out.getvalue())
+        self.value["criterion"]["modality"]="audio"
+        self.value["artifact"]=artifact
+        self.value["direct"]={"artifact_sha256":artifact["sha256"],"evidence":artifact,
+                              "modality":"audio","result":"below_target"}
+        scratch,ready=self.ready_task()
+        staged=pqg.stage_consultation(ready["candidate"],scratch,self.root,1,
+                                      [str(self.root/"sample.wav")],"strong")
+        with self.assertRaises(ValueError):
+            pqg.prepare_consultation(ready["candidate"],scratch,self.root,1,b"packet",
+                staged=staged,tier="strong",profile=self.profile("gpt-6.2-astra"),
+                review=self.review(("audio",),"gpt-6.2-astra"))
+
+    def test_plan_only_and_nonmedia_bind_actual_source_without_sensory_claim(self):
+        self.value.pop("direct")
+        self.value["baseline"]=ref(self.root,"target.md",b"approved design")
+        self.value["planned"]=self.proof(operation="integration", estimated_seconds=600, threshold_seconds=300)
+        scratch,ready=self.ready_task()
+        stage=pqg.stage_consultation(ready["candidate"],scratch,self.root,1,
+                                    [str(self.root/"target.md"),str(self.root/"test.json")],"strong")
+        self.assertEqual(stage["scope"],"planning-only")
+        self.assertEqual([x["kind"] for x in stage["sources"]],["text","text"])
+        self.value["criterion"]["id"]="user-experience"
+        self.value["criterion"]["modality"]="interaction"
+        self.value.pop("planned")
+        self.value.pop("baseline")
+        aid=self.value["artifact"]["sha256"]
+        direct=ref(self.root,"interaction.json",json.dumps(dict(artifact_sha256=aid,modality="interaction",
+                  source="local playtest",observation="Gate timing")).encode())
+        self.value["direct"]={"artifact_sha256":aid,"evidence":direct,"modality":"interaction","result":"below_target"}
+        r=self.observe()
+        (self.folder/"auto-amp.json").write_text(json.dumps(self.state))
+        stage=pqg.stage_consultation(r["candidate"],scratch,self.root,1,
+                                    [str(self.root/"interaction.json")],"strong")
+        self.assertEqual(stage["scope"],"structured-observation-only")
+        self.assertEqual(stage["sources"],[{"kind":"text","sha256":direct["sha256"]}])
+
+    def test_changed_staged_bytes_never_get_review_fingerprint_bound(self):
+        scratch,ready=self.ready_task()
+        staged=pqg.stage_consultation(ready["candidate"],scratch,self.root,1,[str(self.root/"sample.png")],"strong")
+        path=Path(staged["attachments"][0])
+        path.chmod(0o600)
+        path.write_bytes(png(b"wrong"))
+        with self.assertRaises(ValueError):
+            pqg.prepare_consultation(ready["candidate"],scratch,self.root,1,b"packet",staged=staged,
+                                     tier="strong",profile=self.profile(),review=self.review())
+        self.assertFalse((self.folder/"consultation.01.once").exists())
 
     def test_stale_feedback_cannot_use_metadata_cache(self):
         scratch = self.folder/"SCRATCH.md"

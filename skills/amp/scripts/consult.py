@@ -56,13 +56,19 @@ def check_receipt(result, receipt, marker, code, model=MODEL, provider="codex", 
     return "spent" if count == 1 and marker.is_file() else "unknown"
 
 
-def consult(packet, marker, attachments, journal, run=invoke, tier="routine"):
+def consult(packet, marker, attachments, journal, run=invoke, tier="routine", pqg=None):
     if marker.with_name("consultation.once").exists() and marker.name == "consultation.01.once":
         raise ValueError("legacy intent occupies first slot")
     if marker.exists() or not marker.with_name("SCRATCH.md").is_file():
         raise ValueError("check scratch and existing intent before dispatch")
     if json.loads(packet)["operation"] != "ask":
         raise ValueError("diagnostic ask required")
+    staged = None
+    if pqg is not None:
+        import product_quality
+        staged = product_quality.stage_consultation(pqg["candidate"], pqg["scratch"], pqg["root"],
+                                                    pqg["slot"], attachments, tier)
+        attachments = staged["attachments"]
     config = run(["config", "resolve", "--operation", "ask", "--tier", tier])
     if config.returncode:
         raise ValueError("tier configuration rejected")
@@ -74,6 +80,15 @@ def consult(packet, marker, attachments, journal, run=invoke, tier="routine"):
         raise ValueError("external tiers are text only")
     profile = ["--request", "-", "--tier", tier, "--model", model, "--effort", effort,
                "--timeout-ms", "120000", "--context", "4096", "--prompt-tokens", "2000", "--answer", "600"]
+    exact_profile = None
+    if pqg is not None:
+        exact = run(["config","resolve","--operation","ask",*profile[2:]])
+        if exact.returncode:
+            raise ValueError("cannot resolve exact PQG profile")
+        exact_profile = json.loads(exact.stdout)
+        if (exact_profile.get("provider"), exact_profile.get("model"), exact_profile.get("effort")) != (provider, model, effort):
+            raise ValueError("PQG route changed during validation")
+        product_quality.verify_staged(staged)
     for path in attachments:
         profile.extend(["--attach", path])
     validated = run(["validate", "--review", *profile], packet)
@@ -83,6 +98,10 @@ def consult(packet, marker, attachments, journal, run=invoke, tier="routine"):
             or review.get("model") != model or review.get("operation") != "ask"
             or not re.fullmatch("[0-9a-f]{64}", digest)):
         raise ValueError("invalid local review; no run attempted")
+    if pqg is not None:
+        product_quality.prepare_consultation(pqg["candidate"], pqg["scratch"], pqg["root"], pqg["slot"],
+                                             packet, staged=staged,tier=tier,profile=exact_profile,review=review)
+        product_quality.verify_staged(staged)
     # Unique evidence per attempt, same one-use marker across corrections.
     base = marker.parent / (marker.stem + "-" + str(time.time_ns()))
     log = Path(str(base) + ".jsonl")
@@ -96,6 +115,9 @@ def consult(packet, marker, attachments, journal, run=invoke, tier="routine"):
     receipt = json.loads(log.read_bytes())
     state = check_receipt(result, receipt, marker, proc.returncode, model, provider, effort)
     report = dict(state=state, tier=tier, model=model, provider=provider, effort=effort, receipt_file=log.name, seconds=round(time.monotonic()-start, 2))
+    if pqg is not None:
+        report["review_sha256"] = digest
+        product_quality.bind_consultation(pqg["candidate"],pqg["scratch"],pqg["slot"],report)
     if state == "advice-pending-verification":
         report["advice"] = result["contribution"]["text"]
     else:
@@ -131,13 +153,9 @@ def main():
         parser.error("this bundle only permits one ordinary consultation")
     marker = args.scratch.with_name(f"consultation.{args.authorized_slot:02}.once")
     packet = sys.stdin.buffer.read()
-    if args.pqg_candidate:
-        import product_quality
-        product_quality.prepare_consultation(args.pqg_candidate, args.scratch, args.pqg_project_root,
-                                             args.authorized_slot, packet)
-    report = consult(packet, marker, args.attach, args.journal, tier=args.tier)
-    if args.pqg_candidate:
-        product_quality.bind_consultation(args.pqg_candidate, args.scratch, args.authorized_slot, report)
+    pqg = ({"candidate":args.pqg_candidate,"scratch":args.scratch,"root":args.pqg_project_root,
+            "slot":args.authorized_slot} if args.pqg_candidate else None)
+    report = consult(packet, marker, args.attach, args.journal, tier=args.tier, pqg=pqg)
     print(json.dumps(dict(report, reasons=reasons)))
     return 0 if "advice" in report else 3
 

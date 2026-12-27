@@ -311,8 +311,13 @@ class Automatic(unittest.TestCase):
         self.assertFalse(self.sent)
         scratch.write_text(original)
         result = self.call(2)
-        self.assertIn("consulted", result)
-        self.assertEqual(len(self.sent), 1)
+        self.assertIn("Product Quality Gate", result)
+        self.assertIn("same consultation ledger/slot",result)
+        self.assertFalse(self.sent)
+        self.assertIsNone(self.call(3,t=1))
+        result=self.call(4,t=61)
+        self.assertIn("consulted",result)
+        self.assertEqual(len(self.sent),1)
 
     def test_review_sample_producer_to_hook_readiness_and_disposition(self):
         scratch = self.bind()
@@ -353,6 +358,32 @@ class Automatic(unittest.TestCase):
         self.assertEqual(json.loads(statefile.read_text())["pqg_candidates"][cid]["phase"],"disposed")
         self.assertFalse(self.sent)
         self.assertIsNone(self.call(4))
+
+    def test_pqg_eligibility_transition_once_without_manifest_churn(self):
+        scratch=self.bind()
+        manifest=self.pqg_manifest(scratch)
+        original=manifest.read_bytes()
+        with patch.object(hook,"next_slot",return_value=None):
+            self.assertIn("No automatic dispatch",self.call())
+            self.assertIsNone(self.call(2))
+        self.assertIn("same consultation ledger/slot",self.call(3))
+        self.assertEqual(original,manifest.read_bytes())
+        self.assertIsNone(self.call(4))
+        self.assertFalse(self.sent)
+
+    def test_pqg_bound_receipt_does_not_suppress_stall_indefinitely(self):
+        scratch=self.bind()
+        self.pqg_manifest(scratch)
+        self.say("The measured output changed, but the outcome remains below acceptance.")
+        self.assertIn("Coalesce",self.call(1,t=0))
+        statefile=scratch.parent/"auto-amp.json"
+        state=json.loads(statefile.read_text())
+        cid=state["pqg_overlap"]["weak"]["candidate"]
+        state["pqg_candidates"][cid]["consultation"]={"receipt_id":"test"}
+        statefile.write_text(json.dumps(state))
+        self.assertIsNone(self.call(2,t=30))
+        self.assertIn("consulted",self.call(3,t=61))
+        self.assertEqual(len(self.sent),1)
 
     def test_pqg_hook_unknown_or_spent_budget_only_local_review(self):
         scratch = self.bind()

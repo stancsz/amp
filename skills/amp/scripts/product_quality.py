@@ -63,7 +63,7 @@ def _read_bounded(path, limit):
     return data
 
 
-def _reference(value, root, folder, *, modality=None, artifact=None):
+def _reference_path(value, root, folder):
     """Only task-local or project-local regular files; don't follow out-of-scope links."""
     value = _object(value)
     if set(value) != {"scope", "path", "sha256"}:
@@ -84,6 +84,11 @@ def _reference(value, root, folder, *, modality=None, artifact=None):
         raise ValueError("task evidence must be under pqg-evidence")
     if scope == "project" and any(part.startswith(".") for part in path.relative_to(base).parts):
         raise ValueError("internal paths are not product evidence")
+    return path
+
+
+def _reference(value, root, folder, *, modality=None, artifact=None):
+    path = _reference_path(value, root, folder)
     if path.stat().st_size > MAX_PROOF_BYTES:
         raise ValueError("evidence exceeds bound")
     raw = _read_bounded(path, MAX_PROOF_BYTES)
@@ -210,7 +215,10 @@ def inspect_value(value, root, folder):
     definition = _digest([cid, target, required, criterion["modality"], baseline_digest])
     return {"criterion": cid, "definition": definition, "required": required,
             "artifact": artifact, "direct": direct, "technical": technical, "plan": plan,
-            "alternatives": meaningful_options, "baseline": baseline_digest}
+            "alternatives": meaningful_options, "baseline": baseline_digest,
+            "artifact_ref": value["artifact"], "baseline_ref": baseline,
+            "direct_ref": value["direct"]["evidence"] if direct else None,
+            "plan_ref": value["planned"]["evidence"] if plan else None}
 
 
 def evaluate(observation, state):
@@ -287,7 +295,7 @@ def evaluate(observation, state):
         if (gid != candidate and item.get("definition") == key and not item.get("disposition")):
             item["phase"] = "superseded"
     if previous:
-        for field in ("feedback", "consultation", "consult_intent"):
+        for field in ("feedback", "consultation", "consult_intent", "eligible", "eligibility_stamp"):
             if field in previous:
                 group[field] = previous[field]
     groups[candidate] = group
@@ -411,7 +419,7 @@ def observe(folder, root, state):
     return values[0] if values else None
 
 
-def _receipt(folder, receipt_id, slot):
+def _receipt(folder, receipt_id, slot, expected=None):
     if type(slot) is not int or not 1 <= slot <= 20:
         raise ValueError("existing ordinary slot required")
     marker = folder / f"consultation.{slot:02}.once"
@@ -429,6 +437,11 @@ def _receipt(folder, receipt_id, slot):
             or not actual.get("served_model")
             or actual["served_model"] != (actual.get("profile") or {}).get("model")):
         raise ValueError("receipt does not establish completed consultation")
+    if expected is not None and (actual.get("provider") != expected["provider"]
+            or actual.get("served_model") != expected["model"]
+            or actual.get("profile") != expected["profile"]
+            or actual.get("attachments", []) != expected["attachment_info"]):
+        raise ValueError("receipt does not match validated provider/profile/attachment order")
     return hashlib.sha256(raw).hexdigest()
 
 
@@ -446,33 +459,145 @@ def _current(group, folder, root):
     raise ValueError("current bound artifact unavailable")
 
 
-def prepare_consultation(candidate, scratch, root, slot, packet):
-    """Link dispatch intent to exact candidate and existing ordinary slot."""
+def _expected_attachments(group, observation, root, folder):
+    """Resolve exactly the approved baseline then actual evidence, with format scope."""
+    refs = []
+    if observation["baseline_ref"] is not None:
+        refs.append(observation["baseline_ref"])
+    if group["phase"] == "plan-ready":
+        if not (observation["plan"] and observation["plan"]["high_cost"] and observation["baseline"]):
+            raise ValueError("planning evidence no longer supports decision")
+        refs.append(observation["plan_ref"])
+        scope = "planning-only"
+        required_kind = "text"
+    else:
+        direct = observation["direct"]
+        if not direct or direct["result"] == "unknown":
+            raise ValueError("direct evidence no longer conclusive")
+        refs.append(observation["direct_ref"])
+        scope = {"visual": "visual-evidence", "audio": "audio-evidence"}.get(
+            direct["modality"], "structured-observation-only")
+        required_kind = {"visual":"image", "audio":"audio"}.get(direct["modality"], "text")
+    expected = []
+    for ref in refs:
+        path = _reference_path(ref, root, folder)
+        digest = _reference(ref, root, folder)
+        ext = path.suffix.lower()
+        if ext in (".png", ".jpg", ".jpeg"):
+            kind = "image"
+        elif ext == ".wav":
+            kind = "audio"
+        elif ext in (".txt", ".md", ".json", ".csv", ".toml", ".yaml", ".yml"):
+            kind = "text"
+        else:
+            raise ValueError("unsupported PQG attachment; use approved bounded supported capture")
+        expected.append({"path":str(path), "sha256":digest, "kind":kind, "suffix":ext})
+    if expected[-1]["kind"] != required_kind:
+        raise ValueError("direct/plan evidence attachment has wrong modality")
+    # Same path+digest used for control and observation only if both references
+    # actually identify it. No extra paths or dedup reordering allowed.
+    return expected, scope
+
+
+def _ready_group(state, candidate, folder, root, slot):
+    group = state["pqg_candidates"][_hash(candidate)]
+    observation = _current(group, folder, root)
+    if (group["phase"] not in ("plan-ready", "product-ready") or group.get("disposition")
+            or not observation["alternatives"] or group.get("consult_intent")
+            or group.get("consultation") or (folder / f"consultation.{slot:02}.once").exists()):
+        raise ValueError("candidate not eligible or prior dispatch unresolved")
+    from auto_amp import next_slot
+    if next_slot(folder, 20) != slot:
+        raise ValueError("shared consultation allowance or receipt unresolved")
+    return group, observation
+
+
+def stage_consultation(candidate, scratch, root, slot, attachments, tier):
+    """Only explicitly supplied matching source paths; stable private copies for validate/run."""
+    if tier != "strong":
+        raise ValueError("PQG requires existing strong tier")
+    folder = Path(scratch).resolve(strict=True).parent
+    state = _object(json.loads(_read_bounded(folder/"auto-amp.json", 1024*1024)))
+    group, observation = _ready_group(state, candidate, folder, root, slot)
+    expected, scope = _expected_attachments(group, observation, root, folder)
+    if len(attachments) != len(expected):
+        raise ValueError("PQG requires exact approved ordered baseline and evidence attachments")
+    for actual, reference in zip(attachments, expected):
+        path = Path(actual)
+        if path.is_symlink() or path.resolve(strict=True) != Path(reference["path"]):
+            raise ValueError("PQG attachment path/order differs from approved evidence")
+        if hashlib.sha256(_read_bounded(path, 8*1024*1024)).hexdigest() != reference["sha256"]:
+            raise ValueError("PQG attachment bytes changed")
+    evidence = folder/"pqg-evidence"
+    if evidence.is_symlink():
+        raise ValueError("invalid local evidence folder")
+    evidence.mkdir(exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix="dispatch-", dir=evidence))
+    copies = []
+    for index, ref in enumerate(expected):
+        raw = _read_bounded(Path(ref["path"]), 8*1024*1024)
+        if hashlib.sha256(raw).hexdigest() != ref["sha256"]:
+            raise ValueError("PQG source changed while staging")
+        target = staging / (f"{index:02}-" + ref["sha256"] + ref["suffix"])
+        with target.open("xb") as out:
+            out.write(raw)
+        target.chmod(0o400)
+        copies.append(str(target))
+    return {"attachments":copies, "sources":[{k:ref[k] for k in ("sha256","kind")} for ref in expected],
+            "scope":scope}
+
+
+def verify_staged(staged):
+    if len(staged["attachments"]) != len(staged["sources"]):
+        raise ValueError("prepared PQG attachment count changed")
+    for path, ref in zip(staged["attachments"], staged["sources"]):
+        path = Path(path)
+        if path.is_symlink() or hashlib.sha256(_read_bounded(path, 8*1024*1024)).hexdigest() != ref["sha256"]:
+            raise ValueError("prepared PQG attachment changed")
+
+
+def prepare_consultation(candidate, scratch, root, slot, packet, *, staged, tier, profile, review):
+    """Link exact reviewed request, ordered source identity and profile to existing slot."""
+    if tier != "strong" or profile.get("provider") != "codex":
+        raise ValueError("PQG review requires authorized strong Codex tier")
+    model = profile.get("model")
+    if model not in ("gpt-6.3-astra", "gpt-6.2-astra"):
+        raise ValueError("PQG requires supported Astra model")
+    if any(ref["kind"] == "audio" for ref in staged["sources"]) and model != "gpt-6.3-astra":
+        raise ValueError("this Codex model cannot receive audio")
     folder = Path(scratch).resolve(strict=True).parent
     lock = folder / "auto-amp.lock"
     lock.touch(exist_ok=False)
     try:
         statefile = folder / "auto-amp.json"
         state = _object(json.loads(_read_bounded(statefile, 1024 * 1024)))
-        group = state["pqg_candidates"][_hash(candidate)]
-        observation = _current(group, folder, root)
-        if (group["phase"] not in ("plan-ready", "product-ready") or group.get("disposition")
-                or not observation["alternatives"] or group.get("consult_intent")
-                or group.get("consultation") or (folder / f"consultation.{slot:02}.once").exists()):
-            raise ValueError("candidate not eligible or previous dispatch unresolved")
-        from auto_amp import next_slot
-        if next_slot(folder, 20) != slot:
-            raise ValueError("shared consultation allowance or receipt unresolved")
-        if group["phase"] == "plan-ready" and not (observation["plan"] and
-                observation["plan"]["high_cost"] and observation["baseline"]):
-            raise ValueError("planning evidence no longer supports the decision")
-        if group["phase"] == "product-ready" and (
-                not observation["direct"] or observation["direct"]["result"] == "unknown"):
-            raise ValueError("direct evidence no longer conclusive")
-        # The caller must use the normal authorized consultation entrypoint.
-        # The binding does not establish permission or that a model perceived a file.
-        group["consult_intent"] = {"slot": slot, "packet_sha256": hashlib.sha256(packet).hexdigest(),
-                                   "artifact": group["artifact"], "definition": group["definition"]}
+        group, observation = _ready_group(state, candidate, folder, root, slot)
+        expected, scope = _expected_attachments(group, observation, root, folder)
+        sources = [{k:ref[k] for k in ("sha256","kind")} for ref in expected]
+        if sources != staged["sources"] or staged["scope"] != scope:
+            raise ValueError("PQG evidence changed before dispatch")
+        verify_staged(staged)
+        info = review.get("attachments", [])
+        if (not isinstance(info, list) or len(info) != len(sources)
+                or any(item.get("kind") != ref["kind"] for item, ref in zip(info, sources))
+                or review.get("model") != model or review.get("valid") is not True
+                or review.get("operation") != "ask"):
+            raise ValueError("CLI validation did not confirm actual media/order")
+        fingerprint = _hash(review.get("review_sha256"))
+        # The existing Rust fingerprint includes prepared bytes, each source
+        # SHA, request and full resolved profile; run enforces the fingerprint.
+        # A local binding does not authenticate a caller or prove perception.
+        profile = dict(profile)
+        provider = profile.pop("provider")
+        necessary = {"schema_version","name","revision","model","effort","context","answer",
+                     "edit_words","prompt_tokens","timeout_ms"}
+        if set(profile) != necessary or profile["schema_version"] != 1:
+            raise ValueError("exact resolved review profile unavailable")
+        group["consult_intent"] = {"slot":slot, "packet_sha256":hashlib.sha256(packet).hexdigest(),
+                                   "artifact":group["artifact"], "definition":group["definition"],
+                                   "tier":tier, "model":model, "provider":provider, "profile":profile,
+                                   "sources":sources, "attachment_info":info, "scope":scope,
+                                   "review_sha256":fingerprint}
         _atomic_json(statefile, state)
     finally:
         lock.unlink()
@@ -493,9 +618,15 @@ def bind_consultation(candidate, scratch, slot, report):
             raise ValueError("candidate/slot mismatch")
         marker = folder / f"consultation.{slot:02}.once"
         rid = _read_bounded(marker, 512).decode().strip()
-        digest = _receipt(folder, rid, slot)
+        if (report.get("review_sha256") != intent["review_sha256"]
+                or report.get("tier") != intent["tier"] or report.get("provider") != intent["provider"]
+                or report.get("model") != intent["model"]
+                or report.get("effort") != intent["profile"]["effort"]):
+            raise ValueError("consultation response did not match exact validated request/profile")
+        digest = _receipt(folder, rid, slot, intent)
         group["consultation"] = {"receipt_id": rid, "slot": slot, "receipt_sha256": digest,
-                                 "packet_sha256": intent["packet_sha256"]}
+                                 "packet_sha256": intent["packet_sha256"],
+                                 "review_sha256":intent["review_sha256"], "scope":intent["scope"]}
         _atomic_json(statefile, state)
     finally:
         lock.unlink()
@@ -534,12 +665,19 @@ def dispose(value, scratch, root):
             if any(other.get("feedback", {}).get("receipt_id") == receipt_id
                    for other in state["pqg_candidates"].values()):
                 raise ValueError("receipt already associated")
-            digest = _receipt(folder, receipt_id, value.get("slot"))
+            intent = group.get("consult_intent")
+            if not intent or group.get("consultation") is None:
+                raise ValueError("no exact linked validated consultation")
+            current_sources, scope = _expected_attachments(group, current, root, folder)
+            if [{k:ref[k] for k in ("sha256","kind")} for ref in current_sources] != intent["sources"] or scope != intent["scope"]:
+                raise ValueError("current product evidence differs from reviewed inputs")
+            digest = _receipt(folder, receipt_id, value.get("slot"), intent)
             bound = group.get("consultation") or {}
             if (bound.get("receipt_id"), bound.get("slot"), bound.get("receipt_sha256")) != (
                     receipt_id, value.get("slot"), digest):
                 raise ValueError("shared receipt not linked to this exact PQG dispatch")
-            record.update(receipt_id=receipt_id, slot=value.get("slot"), receipt_sha256=digest)
+            record.update(receipt_id=receipt_id, slot=value.get("slot"), receipt_sha256=digest,
+                          review_scope=scope, review_sha256=intent["review_sha256"])
         elif "receipt_id" in value or "slot" in value:
             raise ValueError("nonreview disposition cannot claim model receipt")
         group["feedback"] = record
@@ -552,6 +690,38 @@ def dispose(value, scratch, root):
         return record
     finally:
         lock.unlink()
+
+
+def eligibility(folder, root, state, available, existing):
+    """One candidate on a new eligibility transition, independent of readiness."""
+    by_id = {c["candidate"]: c for c in existing}
+    decisions = state.get("pqg_decisions", {})
+    stamp = _digest(state.get("pqg_cache", {}))
+    for cid, group in state.get("pqg_candidates", {}).items():
+        if group["phase"] not in ("plan-ready", "product-ready") or group.get("disposition"):
+            continue
+        possible = bool(available and not group.get("consult_intent") and not group.get("consultation"))
+        prior = group.get("eligible", False)
+        marker = [possible, stamp]
+        if group.get("eligibility_stamp") != marker:
+            eligible = possible
+            if eligible:
+                try:
+                    current = _current(group, folder, root)
+                    _expected_attachments(group, current, root, folder)
+                    eligible = current["alternatives"]
+                except (ValueError, OSError, KeyError, TypeError):
+                    eligible = False
+            group["eligible"] = bool(eligible)
+            group["eligibility_stamp"] = marker
+        eligible = bool(group.get("eligible"))
+        if eligible and not prior and cid not in by_id:
+            by_id[cid] = {"candidate":cid, "artifact":group["artifact"], "definition":group["definition"],
+                          "reason":sorted({decisions[d]["reason"] for d in group["triggers"]}),
+                          "ready":True, "plan_only":group["phase"] == "plan-ready", "required":group["required"]}
+        if cid in by_id:
+            by_id[cid]["eligible"] = eligible
+    return list(by_id.values())
 
 
 def reminder(candidate, *, can_consider=False, stall=None):
@@ -571,7 +741,7 @@ def reminder(candidate, *, can_consider=False, stall=None):
                          "No model dispatch, no new blocker.")
     if not can_consider:
         return prefix + ("No automatic dispatch; local review and independent work remain available. "
-                         "Respect existing authorization and reconcile shared consultation allowance/receipts. "
+                         "Respect existing authorization and reconcile shared consultation allowance/receipts and supported evidence format. "
                          "Do not accept an unverified required criterion.")
     if candidate.get("plan_only"):
         prefix += "Review the proposed route only; direct product experience is unknown and cannot be certified. "
