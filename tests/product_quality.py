@@ -411,6 +411,161 @@ class ProductQuality(unittest.TestCase):
         self.value["options"]=["another change","other alternative"]
         self.assertIsNone(self.observe())  # deliberately disposed decision stays closed
 
+    def test_question_cycles_recover_original_receipts_without_new_slots(self):
+        from auto_amp import next_slot
+        scratch,a=self.ready_task()
+        options_a=list(self.value["options"])
+        options_b=["new geometry check","alternate bridge"]
+        options_c=["different material","alternate texture"]
+        self.complete_fixture(scratch,a)
+        self.value["options"]=options_b
+        b=self.observe()
+        self.save_state()
+        self.value["options"]=options_a
+        # Even before the hook runs, the stale B dispatch must reject A.
+        self.manifest.write_text(json.dumps(self.value))
+        with self.assertRaisesRegex(ValueError,"prior PQG question"):
+            pqg.stage_consultation(b["candidate"],scratch,self.root,2,[str(self.root/"sample.png")],"strong")
+        back=self.observe()
+        self.assertEqual(back["candidate"],a["candidate"])
+        self.assertIn("previous-review-restored",back["reason"])
+        self.assertFalse(pqg.eligibility(self.folder,self.root,self.state,True,[back])[0]["eligible"])
+        self.assertIsNone(self.observe())
+        self.value["options"]=options_b
+        self.observe()
+        self.assertEqual(len(self.state["pqg_candidates"]),2)
+        self.assertEqual(self.state["pqg_candidates"][b["candidate"]]["phase"],"product-ready")
+        self.save_state()
+        self.complete_fixture(scratch,b,2,"second-receipt")
+        self.value["options"]=options_c
+        c=self.observe()
+        self.assertNotIn(c["candidate"],[a["candidate"],b["candidate"]])
+        self.value["options"]=options_a
+        self.assertIsNone(self.observe())  # already gave one restoration notice
+        self.assertEqual(self.state["pqg_candidates"][a["candidate"]]["phase"],"product-ready")
+        self.value["options"]=options_b
+        back=self.observe()
+        self.assertEqual(back["candidate"],b["candidate"])
+        self.assertIn("previous-review-restored",back["reason"])
+        self.assertEqual(len(self.state["pqg_candidates"]),3)
+        self.assertEqual(next_slot(self.folder,20),3)
+        self.save_state()
+        with self.assertRaises(ValueError):
+            pqg.dispose(dict(self.feedback(b,"reviewed"),receipt_id="first-receipt",slot=1),scratch,self.root)
+        done=pqg.dispose(dict(self.feedback(b,"reviewed"),receipt_id="second-receipt",slot=2),scratch,self.root)
+        self.assertEqual(done["receipt_id"],"second-receipt")
+        self.assertEqual(done["acceptance"],"unverified")
+        self.assertFalse((self.folder/"consultation.03.once").exists())
+        self.state=json.loads((self.folder/"auto-amp.json").read_text())
+        self.value["options"]=options_a
+        self.assertIsNone(self.observe())  # disposed decision does not reopen
+
+    def test_return_while_replacement_dispatch_inflight_reconciles_after_bind(self):
+        scratch,a=self.ready_task()
+        options_a=list(self.value["options"])
+        self.complete_fixture(scratch,a)
+        self.value["options"]=["new test","other design"]
+        b=self.observe()
+        self.save_state()
+        report=self.complete_fixture(scratch,b,2,"second-receipt",bind=False)
+        self.value["options"]=options_a
+        self.assertIsNone(self.observe())
+        self.assertEqual(self.state["pqg_candidates"][b["candidate"]]["phase"],"product-ready")
+        self.save_state()
+        pqg.bind_consultation(b["candidate"],scratch,2,report)
+        self.state=json.loads((self.folder/"auto-amp.json").read_text())
+        restored=self.observe()
+        self.assertEqual(restored["candidate"],a["candidate"])
+        self.assertEqual(len(self.state["pqg_candidates"]),2)
+        self.assertIsNone(self.observe())
+
+    def test_restored_question_with_invalid_receipt_is_local_not_new_dispatch(self):
+        scratch,a=self.ready_task()
+        options_a=list(self.value["options"])
+        self.complete_fixture(scratch,a)
+        self.value["options"]=["new design","new approach"]
+        b=self.observe()
+        (self.folder/"consultation.01-test.jsonl").write_text("{}")
+        self.value["options"]=options_a
+        restored=self.observe()
+        self.assertIn("previous-review-needs-reconciliation",restored["reason"])
+        self.assertFalse(pqg.eligibility(self.folder,self.root,self.state,True,[restored])[0]["eligible"])
+        self.assertEqual(len(self.state["pqg_candidates"]),2)
+        self.save_state()
+        with self.assertRaises(ValueError):
+            pqg.dispose(dict(self.feedback(a,"reviewed"),receipt_id="first-receipt",slot=1),scratch,self.root)
+        self.assertEqual(pqg.dispose(self.feedback(a,"local-resolved"),scratch,self.root)["disposition"],"local-resolved")
+        self.assertFalse((self.folder/"consultation.02.once").exists())
+
+    def test_restored_prior_review_with_new_overlapping_trigger(self):
+        scratch,a=self.ready_task()
+        self.complete_fixture(scratch,a)
+        options=list(self.value["options"])
+        self.value["options"]=["new route","alternate scene"]
+        self.observe()
+        self.value["options"]=options
+        self.value["planned"]=self.proof(operation="integration",estimated_seconds=100,threshold_seconds=50)
+        restored=self.observe()
+        self.assertEqual(restored["candidate"],a["candidate"])
+        self.assertEqual(len(self.state["pqg_candidates"][a["candidate"]]["triggers"]),2)
+        self.assertEqual(len(self.state["pqg_candidates"]),2)
+        self.save_state()
+        self.assertEqual(pqg.dispose(dict(self.feedback(a,"reviewed"),receipt_id="first-receipt",slot=1),scratch,self.root)["receipt_id"],"first-receipt")
+
+    def test_legacy_reordered_prior_question_restores_exact_original_ask(self):
+        scratch,a=self.ready_task()
+        self.complete_fixture(scratch,a)
+        group=self.state["pqg_candidates"][a["candidate"]]
+        intent=group["consult_intent"]
+        intent.pop("question_material_sha256")
+        current=pqg.inspect(self.manifest,self.root,self.folder)
+        intent["question_sha256"]=hashlib.sha256(pqg._question_bytes(pqg._question(a["candidate"],group,current,self.root,self.folder))).hexdigest()
+        self.save_state()
+        self.value["options"]=["new direction","other"]
+        self.observe()
+        self.value["options"]=[" change camera angle ","correct geometry"]
+        back=self.observe()
+        self.assertEqual(back["candidate"],a["candidate"])
+        self.assertIn("previous-review-restored",back["reason"])
+        self.save_state()
+        self.assertEqual(pqg.dispose(dict(self.feedback(a,"reviewed"),receipt_id="first-receipt",slot=1),scratch,self.root)["receipt_id"],"first-receipt")
+
+    def test_return_to_prior_review_with_no_remaining_slot(self):
+        from auto_amp import next_slot
+        scratch,a=self.ready_task()
+        options=list(self.value["options"])
+        self.complete_fixture(scratch,a)
+        self.value["options"]=["new test","other direction"]
+        self.observe()
+        profile,review=self.profile(),self.review()
+        for slot in range(2,21):
+            rid=f"spent-{slot}"
+            (self.folder/f"consultation.{slot:02}.once").write_text(rid)
+            (self.folder/f"consultation.{slot:02}-test.jsonl").write_text(json.dumps(dict(self.receipt(profile,review),receipt_id=rid)))
+        self.assertIsNone(next_slot(self.folder,20))
+        self.value["options"]=options
+        back=self.observe()
+        self.assertIn("previous-review-restored",back["reason"])
+        self.assertFalse(pqg.eligibility(self.folder,self.root,self.state,False,[back])[0]["eligible"])
+        self.save_state()
+        self.assertEqual(pqg.dispose(dict(self.feedback(a,"reviewed"),receipt_id="first-receipt",slot=1),scratch,self.root)["receipt_id"],"first-receipt")
+
+    def test_new_criterion_or_artifact_never_recovers_old_review(self):
+        scratch,a=self.ready_task()
+        self.complete_fixture(scratch,a)
+        self.value["criterion"]["target"]="Different quality goal"
+        b=self.observe()
+        self.assertNotEqual(a["definition"],b["definition"])
+        self.assertNotIn("previous-review-restored",b["reason"])
+        self.assertNotIn("consultation",self.state["pqg_candidates"][b["candidate"]])
+        self.value["criterion"]["target"]="Matched bridge and road visually"
+        self.candidate(b"other artifact")
+        self.value["planned"]=self.proof(operation="release",estimated_seconds=100,threshold_seconds=50)
+        c=self.observe()
+        self.assertNotEqual(a["artifact"],c["artifact"])
+        self.assertNotIn("previous-review-restored",c["reason"])
+        self.assertNotIn("consultation",self.state["pqg_candidates"][c["candidate"]])
+
     def test_unchanged_question_format_does_not_reopen_completed_review(self):
         scratch,old=self.ready_task()
         self.complete_fixture(scratch,old)

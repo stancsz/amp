@@ -6,6 +6,7 @@ manifest cannot grant permission or establish that a reviewer saw its evidence.
 """
 import argparse
 import hashlib
+from itertools import permutations
 import json
 import math
 import os
@@ -238,6 +239,33 @@ def _question_material(observation, phase):
                     observation["baseline"], detail, _question_options(observation)])
 
 
+def _prior_question(cid, item, observation, phase, root, folder, material=None):
+    """Conservatively identify a previously bound question; not a review proof."""
+    material = material or _question_material(observation,phase)
+    intent = item.get("consult_intent")
+    if not intent or phase not in ("product-ready","plan-ready"):
+        return False
+    stored = intent.get("question_material_sha256")
+    if stored is not None and stored != material:
+        return False
+    # Material equality prevents a duplicate dispatch even if the stored
+    # receipt is now unavailable. The exact question, source scope and
+    # receipt are independently checked by dispose before claiming review.
+    if stored is not None:
+        return True
+    if root is None or folder is None:
+        return False
+    try:
+        shape = dict(item,phase=phase)
+        sources, scope = _expected_attachments(shape,observation,root,folder)
+        return (scope == intent["scope"]
+                and [{k:ref[k] for k in ("sha256","kind")} for ref in sources] == intent["sources"]
+                and hashlib.sha256(_question_bytes(_question(cid,shape,observation,root,folder))).hexdigest()
+                == intent.get("question_sha256"))
+    except (ValueError,OSError,KeyError,TypeError):
+        return False
+
+
 def _reasons(group, decisions):
     reasons = {decisions[did]["reason"] for did in group["triggers"]}
     if group.get("replacement_of"):
@@ -311,39 +339,65 @@ def evaluate(observation, state, root=None, folder=None):
     candidate = replacements.get(base_candidate, base_candidate)
     previous = groups.get(candidate)
     replacement = None
-    # A completed but not disposed receipt belongs to one immutable question.
-    # Reopen the same unresolved criterion only if the current material ask
-    # changed. A pending replacement may absorb later edits without churn.
-    if previous and previous.get("consultation") and previous.get("consult_intent") and not previous.get("disposition"):
-        intent = previous["consult_intent"]
-        material = _question_material(observation,phase)
-        prior_material = intent.get("question_material_sha256")
-        if prior_material is not None:
-            changed = material != prior_material
-        elif phase in ("product-ready","plan-ready") and root is not None and folder is not None:
-            # Old draft intents did not persist the independent material hash.
-            # Compare their actual bound ask; fail local if current evidence
-            # cannot form a supported question.
-            try:
-                old_shape = dict(previous,phase=phase)
-                changed = hashlib.sha256(_question_bytes(_question(candidate,old_shape,observation,root,folder))).hexdigest() != intent.get("question_sha256")
-            except (ValueError,OSError,KeyError,TypeError):
-                changed = False
+    restored = False
+    # Scope history to the exact unresolved criterion and artifact. An intent
+    # is immutable: a repeat question selects its ORIGINAL candidate, never
+    # copies its receipt or spends another shared slot. A changed trigger set
+    # alone is not a different question.
+    scoped = [(cid, item) for cid,item in groups.items()
+              if item.get("definition") == key and item.get("artifact") == artifact
+              and not item.get("disposition")]
+    material = _question_material(observation,phase)
+
+    # An unresolved dispatch is never abandoned just because its manifest
+    # changed. Re-evaluate once the existing receipt actually binds.
+    uncertain = next(((cid,item) for cid,item in scoped
+                      if item.get("consult_intent") and not item.get("consultation")),None)
+    matched = next(((cid,item) for cid,item in scoped
+                    if item.get("consultation") and _prior_question(cid,item,observation,phase,root,folder,material)),None)
+    closed = next((item for cid,item in groups.items()
+                   if item.get("definition") == key and item.get("artifact") == artifact
+                   and item.get("disposition") == "reviewed" and item.get("consultation")
+                   and _prior_question(cid,item,observation,phase,root,folder,material)),None)
+    if closed and not uncertain:
+        # A new overlapping trigger doesn't invalidate a previously disposed
+        # identical question. Leave the prior decision closed and its evidence
+        # untouched; product acceptance remains a separate gate.
+        for entry in active.values():
+            entry["phase"] = "disposed"
+        for _, item in scoped:
+            item["phase"] = "superseded"
+        return None
+    if uncertain:
+        candidate, previous = uncertain
+    elif matched:
+        candidate, previous = matched
+        restored = previous.get("phase") == "superseded"
+    elif previous and previous.get("consultation") and previous.get("consult_intent") and not previous.get("disposition"):
+        # Reuse a dormant, never-dispatched replacement rather than creating
+        # an unbounded series of candidates as the producer edits alternatives.
+        dormant = next(((cid,item) for cid,item in scoped
+                        if not item.get("consult_intent") and not item.get("consultation")),None)
+        if dormant:
+            candidate, previous = dormant
         else:
-            changed = False
-        if changed:
+            replacement = candidate
             new_candidate = _digest([base_candidate,"pqg-question-replacement",candidate,material])
             if new_candidate in groups or len(groups) >= MAX_TRIGGERS:
                 raise ValueError("PQG replacement candidate bound or identity conflict")
-            replacement = candidate
-            # Keep the old intent, fingerprint, receipt and any non-review
-            # feedback byte-for-byte. Supersession is not an approval or refund.
             previous["phase"] = "superseded"
             previous["superseded_by"] = new_candidate
             previous["superseded_reason"] = "material-question-changed"
             previous["eligible"] = False
-            replacements[base_candidate] = new_candidate
             candidate, previous = new_candidate, None
+    elif previous is None and scoped:
+        # A new trigger can overlap an already-reviewed question or an existing
+        # pending candidate. Only a materially new question needs a new slot.
+        dormant = next(((cid,item) for cid,item in scoped
+                        if not item.get("consult_intent") and not item.get("consultation")),None)
+        if dormant:
+            candidate, previous = dormant
+    replacements[base_candidate] = candidate
 
     group = {"definition": key, "criterion_id": observation["criterion"], "artifact": artifact, "triggers": sorted(active),
              "phase": phase, "required": observation["required"]}
@@ -357,13 +411,31 @@ def evaluate(observation, state, root=None, folder=None):
             item["phase"] = "superseded"
     if previous:
         for field in ("feedback", "consultation", "consult_intent", "eligible", "eligibility_stamp",
-                      "replacement_of", "replacement_notified"):
+                      "replacement_of", "replacement_notified", "restoration_notified",
+                      "superseded_by", "superseded_reason"):
             if field in previous:
                 group[field] = previous[field]
     if replacement:
         group["replacement_of"] = replacement
         group["replacement_notified"] = []
     groups[candidate] = group
+    if restored and not group.get("restoration_notified"):
+        group["restoration_notified"] = True
+        valid = False
+        try:
+            intent, bound = group["consult_intent"], group["consultation"]
+            expected, scope = _expected_attachments(group,observation,root,folder)
+            rid, slot = bound["receipt_id"], bound["slot"]
+            valid = (scope == intent["scope"]
+                     and [{k:ref[k] for k in ("sha256","kind")} for ref in expected] == intent["sources"]
+                     and hashlib.sha256(_question_bytes(_question(candidate,group,observation,root,folder))).hexdigest() == intent["question_sha256"]
+                     and _receipt(folder,rid,slot,intent) == bound["receipt_sha256"])
+        except (ValueError,OSError,KeyError,TypeError):
+            pass
+        return {"reason": ["previous-review-restored" if valid else "previous-review-needs-reconciliation"], "candidate": candidate,
+                "artifact": artifact, "definition": key, "ready": True,
+                "plan_only": phase == "plan-ready", "required": observation["required"],
+                "restored": True}
     if group.get("replacement_of"):
         # This group's own readiness notice, independent of the triggering
         # decision's original notification history.
@@ -637,6 +709,17 @@ def _question(candidate, group, observation, root, folder):
                             "Use only scoped supplied observations; distinguish uncertainty, and do not claim product acceptance or a sensory experience not observed."],
              "payload":{}}
     data = _question_bytes(value)
+    if intent and not intent.get("question_material_sha256") and hashlib.sha256(data).hexdigest() != intent.get("question_sha256"):
+        prefix = evidence[:-len(options)] if options else evidence
+        # Old drafts did not preserve canonical order. Four choices bound the
+        # exact-hash fallback; try authored and whitespace-normalized orderings
+        # without changing evidence, candidate ID or receipt.
+        for ordering in dict.fromkeys(list(permutations(options)) + list(permutations([o.strip() for o in options]))):
+            alternative = dict(value,evidence=prefix+[f"Candidate option {i}: {o}" for i,o in enumerate(ordering,1)])
+            raw = _question_bytes(alternative)
+            if hashlib.sha256(raw).hexdigest() == intent.get("question_sha256"):
+                value, data = alternative, raw
+                break
     # Deliberately conservative alongside the existing 2000 prompt-token
     # profile; reject rather than silently truncate authored criteria/options.
     if len(data) > MAX_QUESTION_BYTES or any("\0" in text for text in evidence):
@@ -669,6 +752,12 @@ def _ready_group(state, candidate, folder, root, slot):
             or not observation["alternatives"] or group.get("consult_intent")
             or group.get("consultation") or (folder / f"consultation.{slot:02}.once").exists()):
         raise ValueError("candidate not eligible or prior dispatch unresolved")
+    for other_id, other in state["pqg_candidates"].items():
+        if (other_id != candidate and other.get("definition") == group["definition"]
+                and other.get("artifact") == group["artifact"] and other.get("consult_intent")
+                and (_prior_question(other_id,other,observation,group["phase"],root,folder)
+                     or not other.get("consultation") and not other.get("disposition"))):
+            raise ValueError("prior PQG question already bound or dispatch unresolved; reconcile existing candidate")
     from auto_amp import next_slot
     if next_slot(folder, 20) != slot:
         raise ValueError("shared consultation allowance or receipt unresolved")
@@ -918,6 +1007,10 @@ def reminder(candidate, *, can_consider=False, stall=None):
         return prefix + ("Check the current artifact, direct product evidence and materially different options locally. "
                          "Do not infer quality from technical tests or missing media. If the choice is settled, record a local-resolved disposition and move on. Continue independent work. "
                          "No model dispatch, no new blocker.")
+    if candidate.get("restored"):
+        return prefix + ("A previous consultation is bound to this question. Reconcile its original receipt and "
+                         "record the disposition only if exact inputs and receipt still validate. No additional dispatch. "
+                         "If unavailable, resolve locally without claiming review.")
     if not can_consider:
         return prefix + ("No automatic dispatch; local review and independent work remain available. "
                          "Respect existing authorization and reconcile shared consultation allowance/receipts and supported evidence format. "

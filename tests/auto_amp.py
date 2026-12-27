@@ -410,6 +410,7 @@ class Automatic(unittest.TestCase):
                     provider="codex",model=profile["model"],effort="medium",review_sha256="1"*64))
         self.assertIsNone(self.call(2))
         value=json.loads(manifest.read_text())
+        original_options=list(value["options"])
         value["options"]=["fresh local geometry check","alternate render procedure"]
         manifest.write_text(json.dumps(value))
         result=self.call(3)
@@ -422,6 +423,19 @@ class Automatic(unittest.TestCase):
         self.assertEqual(hook.next_slot(scratch.parent,20),2)
         self.assertIsNone(self.call(4))
         self.assertEqual(len(list(scratch.parent.glob("consultation*.once"))),1)
+        self.assertFalse(self.sent)
+        value["options"]=original_options
+        manifest.write_text(json.dumps(value))
+        restored=self.call(5)
+        self.assertIn("previous-review-restored",restored)
+        self.assertIn("No additional dispatch",restored)
+        self.assertNotIn("same consultation ledger/slot",restored)
+        state=json.loads(statefile.read_text())
+        self.assertEqual(len(state["pqg_candidates"]),2)
+        self.assertEqual(state["pqg_candidates"][old_id]["phase"],"product-ready")
+        self.assertFalse(state["pqg_candidates"][old_id]["eligible"])
+        self.assertEqual(hook.next_slot(scratch.parent,20),2)
+        self.assertIsNone(self.call(6))
         self.assertFalse(self.sent)
 
     def test_pqg_hook_unknown_or_spent_budget_only_local_review(self):
