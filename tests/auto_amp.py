@@ -447,6 +447,43 @@ class Automatic(unittest.TestCase):
         self.assertIsNone(self.call(9))
         self.assertFalse(self.sent)
 
+    def test_pqg_local_closure_overlap_does_not_advertise_dispatch(self):
+        scratch=self.bind()
+        manifest=self.pqg_manifest(scratch)
+        self.assertIn("same consultation ledger/slot",self.call())
+        statefile=scratch.parent/"auto-amp.json"
+        aid,group=next(iter(json.loads(statefile.read_text())["pqg_candidates"].items()))
+        pqg=hook.product_quality
+        disposition=dict(candidate=aid,artifact_sha256=group["artifact"],criterion_definition=group["definition"],
+                         disposition="local-resolved",action="inspect local mesh",criterion="visual geometry",
+                         falsifier="gap remains",observation="direct sample")
+        pqg.dispose(disposition,scratch,self.root)
+        value=json.loads(manifest.read_text())
+        ref=self.root/"plan.json"; ref.write_text("{}")
+        import hashlib
+        value["planned"]=dict(artifact_sha256=group["artifact"],operation="integration",estimated_seconds=100,
+                              threshold_seconds=50,evidence=dict(scope="project",path=ref.name,sha256=hashlib.sha256(ref.read_bytes()).hexdigest()))
+        manifest.write_text(json.dumps(value))
+        notice=self.call(2)
+        self.assertIn("prior-local-resolution",notice)
+        self.assertNotIn("same consultation ledger/slot",notice)
+        self.assertIn("no additional dispatch",notice)
+        state=json.loads(statefile.read_text())
+        bid,b=next((cid,g) for cid,g in state["pqg_candidates"].items() if cid!=aid)
+        self.assertFalse(b["eligible"])
+        with self.assertRaisesRegex(ValueError,"prior PQG local resolution"):
+            pqg.stage_consultation(bid,scratch,self.root,1,[str(self.root/"product.png")],"strong")
+        self.assertIsNone(self.call(3))
+        value["options"]=["new local improvement","alternate prototype"]
+        manifest.write_text(json.dumps(value))
+        notice=self.call(4)
+        self.assertIn("same consultation ledger/slot",notice)
+        state=json.loads(statefile.read_text())
+        self.assertTrue(state["pqg_candidates"][bid]["eligible"])
+        self.assertTrue(pqg.stage_consultation(bid,scratch,self.root,1,[str(self.root/"product.png")],"strong"))
+        self.assertFalse(self.sent)
+        self.assertFalse((scratch.parent/"consultation.01.once").exists())
+
     def test_pqg_hook_unknown_or_spent_budget_only_local_review(self):
         scratch = self.bind()
         manifest = self.pqg_manifest(scratch)

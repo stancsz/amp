@@ -231,6 +231,14 @@ def _question_options(observation):
     return sorted({option.strip() for option in observation["options"]})
 
 
+def _observation_phase(observation):
+    direct, plan = observation["direct"], observation["plan"]
+    direct_ready = direct is not None and direct["result"] != "unknown"
+    plan_only = bool(not direct_ready and plan and plan["high_cost"] and observation["baseline"])
+    return (("product-ready" if direct_ready else "plan-ready")
+            if (direct_ready or plan_only) and observation["alternatives"] else "pending")
+
+
 def _question_material(observation, phase):
     detail = (observation["direct"] if phase == "product-ready" else
               observation["plan"] if phase == "plan-ready" else
@@ -325,10 +333,7 @@ def evaluate(observation, state, root=None, folder=None):
             decisions[did] = {"definition": key, "artifact": artifact, "reason": reason,
                               "phase": "pending", "notified": []}
 
-    direct_ready = direct is not None and direct["result"] != "unknown"
-    plan_only = bool(not direct_ready and plan and plan["high_cost"] and observation["baseline"])
-    phase = ("product-ready" if direct_ready else "plan-ready") if (
-        (direct_ready or plan_only) and observation["alternatives"]) else "pending"
+    phase = _observation_phase(observation)
     active = {}
     for did, entry in decisions.items():
         if entry["definition"] != key:
@@ -424,7 +429,7 @@ def evaluate(observation, state, root=None, folder=None):
             item["phase"] = "superseded"
     if previous:
         for field in ("feedback", "consultation", "consult_intent", "eligible", "eligibility_stamp",
-                      "replacement_of", "replacement_notified", "legacy_hold",
+                      "replacement_of", "replacement_notified", "dispatch_hold",
                       "superseded_by", "superseded_reason"):
             if field in previous:
                 group[field] = previous[field]
@@ -759,23 +764,59 @@ def validate_question(candidate, scratch, root, packet):
     return hashlib.sha256(expected).hexdigest()
 
 
+def _staging_path_safe(folder):
+    evidence = folder/"pqg-evidence"
+    return not evidence.is_symlink() and (not evidence.exists() or evidence.is_dir())
+
+
+def _dispatch_preflight(state, candidate, group, observation, root, folder):
+    """Read-only admission predicate shared by hook notification and staging.
+
+    Return a stable hold code and diagnostic, or None. Source bytes and the
+    generated request are checked here; slot/authorization checks are separate
+    because the hook considers and the CLI actually reserves a selected slot.
+    """
+    phase = group["phase"]
+    if (phase not in ("plan-ready","product-ready") or phase != _observation_phase(observation)
+            or group.get("disposition") or group.get("consult_intent") or group.get("consultation")
+            or group["definition"] != observation["definition"] or group["artifact"] != observation["artifact"]):
+        return "not-current-ready", "candidate not eligible or prior dispatch unresolved"
+    groups = state["pqg_candidates"]
+    if (group["definition"],group["artifact"]) in _legacy_scopes(groups):
+        return "legacy-question-identity-uncertain", "legacy PQG question identity uncertain; reconcile original receipt or resolve locally, no new dispatch"
+    material = _question_material(observation,phase)
+    for other_id, other in groups.items():
+        if (other_id == candidate or other.get("definition") != group["definition"]
+                or other.get("artifact") != group["artifact"]):
+            continue
+        if other.get("consultation") and not other.get("consult_intent"):
+            return "prior-dispatch-unresolved", "prior PQG receipt has no verifiable intent; reconcile existing candidate"
+        if other.get("consult_intent"):
+            if _prior_question(other_id,other,observation,phase,root,folder,material):
+                return "prior-question-bound", "prior PQG question already bound or dispatch unresolved; reconcile existing candidate"
+            if not other.get("consultation"):
+                return "prior-dispatch-unresolved", "prior PQG dispatch unresolved; reconcile existing candidate"
+        if other.get("disposition") == "local-resolved":
+            resolved = _material_hash({"question_material_sha256":other.get("resolved_question_material_sha256")})
+            if resolved is None or resolved == material:
+                return "prior-local-resolution", "prior PQG local resolution applies or identity is uncertain; resolve locally without a new dispatch"
+    try:
+        _question(candidate,group,observation,root,folder)
+        if not _staging_path_safe(folder):
+            raise ValueError("invalid local evidence folder")
+    except (ValueError,OSError,KeyError,TypeError):
+        return "invalid-current-question", "current PQG question or scoped evidence is not dispatchable; verify locally"
+    return None
+
+
 def _ready_group(state, candidate, folder, root, slot):
     group = state["pqg_candidates"][_hash(candidate)]
     observation = _current(group, folder, root)
-    if (group["phase"] not in ("plan-ready", "product-ready") or group.get("disposition")
-            or not observation["alternatives"] or group.get("consult_intent")
-            or group.get("consultation") or (folder / f"consultation.{slot:02}.once").exists()):
-        raise ValueError("candidate not eligible or prior dispatch unresolved")
-    if (group["definition"],group["artifact"]) in _legacy_scopes(state["pqg_candidates"]):
-        raise ValueError("legacy PQG question identity uncertain; reconcile original receipt or resolve locally, no new dispatch")
-    for other_id, other in state["pqg_candidates"].items():
-        if (other_id != candidate and other.get("definition") == group["definition"]
-                and other.get("artifact") == group["artifact"] and other.get("consult_intent")
-                and (_prior_question(other_id,other,observation,group["phase"],root,folder)
-                     or not other.get("consultation") and not other.get("disposition"))):
-            raise ValueError("prior PQG question already bound or dispatch unresolved; reconcile existing candidate")
+    hold = _dispatch_preflight(state,candidate,group,observation,root,folder)
+    if hold:
+        raise ValueError(hold[1])
     from auto_amp import next_slot
-    if next_slot(folder, 20) != slot:
+    if (folder / f"consultation.{slot:02}.once").exists() or next_slot(folder, 20) != slot:
         raise ValueError("shared consultation allowance or receipt unresolved")
     return group, observation
 
@@ -966,6 +1007,8 @@ def dispose(value, scratch, root):
             raise ValueError("nonreview disposition cannot claim model receipt")
         group["feedback"] = record
         if disposition not in ("deferred", "review-unavailable"):
+            if disposition == "local-resolved":
+                group["resolved_question_material_sha256"] = _question_material(current,_observation_phase(current))
             group["disposition"] = disposition
             group["phase"] = "disposed"
             for did in group["triggers"]:
@@ -977,45 +1020,50 @@ def dispose(value, scratch, root):
 
 
 def eligibility(folder, root, state, available, existing):
-    """One candidate on a new eligibility transition, independent of readiness."""
+    """One candidate on a new eligibility/hold transition, independent of readiness."""
     by_id = {c["candidate"]: c for c in existing}
     decisions = state.get("pqg_decisions", {})
-    stamp = _digest(state.get("pqg_cache", {}))
     groups = state.get("pqg_candidates", {})
-    # Compute once, no artifact I/O on an unchanged hook.
-    legacy_scopes = _legacy_scopes(groups)
+    # History changes (including a newly bound receipt/local disposition) can
+    # invalidate eligibility even when the evidence manifest has not changed.
+    history = _digest([[cid,g.get("definition"),g.get("artifact"),g.get("disposition"),
+                        g.get("consult_intent"),bool(g.get("consultation")),
+                        g.get("resolved_question_material_sha256")]
+                       for cid,g in sorted(groups.items())])
+    stamp = _digest([state.get("pqg_cache", {}),history,_staging_path_safe(folder)])
     for cid, group in groups.items():
         if group["phase"] not in ("plan-ready", "product-ready") or group.get("disposition"):
             continue
         unspent = not group.get("consult_intent") and not group.get("consultation")
-        legacy_hold = bool(unspent and (group["definition"],group["artifact"]) in legacy_scopes)
-        new_hold = legacy_hold and not group.get("legacy_hold")
-        if legacy_hold or "legacy_hold" in group:
-            group["legacy_hold"] = legacy_hold
-        possible = bool(available and unspent and not legacy_hold)
-        prior = group.get("eligible", False)
+        prior = bool(group.get("eligible"))
+        prior_hold = group.get("dispatch_hold")
+        possible = bool(available and unspent)
         marker = [possible, stamp]
         if group.get("eligibility_stamp") != marker:
-            eligible = possible
-            if eligible:
+            hold = None
+            if unspent:
                 try:
-                    current = _current(group, folder, root)
-                    _question(cid,group,current,root,folder)
-                    eligible = current["alternatives"]
-                except (ValueError, OSError, KeyError, TypeError):
-                    eligible = False
-            group["eligible"] = bool(eligible)
+                    current = _current(group,folder,root)
+                    result = _dispatch_preflight(state,cid,group,current,root,folder)
+                    hold = result[0] if result else None
+                except (ValueError,OSError,KeyError,TypeError):
+                    hold = "invalid-current-question"
+            group["dispatch_hold"] = hold
+            group["eligible"] = bool(possible and not hold)
             group["eligibility_stamp"] = marker
         eligible = bool(group.get("eligible"))
-        if (new_hold or eligible and not prior) and cid not in by_id:
+        hold = group.get("dispatch_hold")
+        if ((hold and hold != prior_hold) or (eligible and not prior)) and cid not in by_id:
             by_id[cid] = {"candidate":cid, "artifact":group["artifact"], "definition":group["definition"],
-                          "reason":_reasons(group,decisions),
-                          "ready":True, "plan_only":group["phase"] == "plan-ready", "required":group["required"]}
+                          "reason":_reasons(group,decisions), "ready":True,
+                          "plan_only":group["phase"] == "plan-ready", "required":group["required"]}
         if cid in by_id:
             by_id[cid]["eligible"] = eligible
-            if legacy_hold:
-                by_id[cid]["legacy_hold"] = True
-                by_id[cid]["reason"] = sorted(set(by_id[cid]["reason"]) | {"legacy-question-identity-uncertain"})
+            if hold:
+                by_id[cid]["dispatch_hold"] = hold
+                by_id[cid]["reason"] = sorted(set(by_id[cid]["reason"]) | {hold})
+                if hold == "legacy-question-identity-uncertain":
+                    by_id[cid]["legacy_hold"] = True
     return list(by_id.values())
 
 
@@ -1042,6 +1090,10 @@ def reminder(candidate, *, can_consider=False, stall=None):
         return prefix + ("Historical raw question identity is uncertain. Do not spend another slot in this artifact/criterion scope. "
                          "Restore the original exact question and reconcile its receipt, or record local-resolved/review-unavailable "
                          "without claiming model review. Continue independent work.")
+    if candidate.get("dispatch_hold") in ("prior-question-bound","prior-local-resolution","prior-dispatch-unresolved"):
+        return prefix + ("An earlier decision or consultation already covers this question, or its dispatch is unresolved. "
+                         "Reconcile the original record or resolve locally; no additional dispatch. Continue independent work. "
+                         "Do not claim a model review or product acceptance without exact evidence.")
     if not can_consider:
         return prefix + ("No automatic dispatch; local review and independent work remain available. "
                          "Respect existing authorization and reconcile shared consultation allowance/receipts and supported evidence format. "

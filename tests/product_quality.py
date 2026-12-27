@@ -689,6 +689,108 @@ class ProductQuality(unittest.TestCase):
         self.assertTrue(pqg.eligibility(self.folder,self.root,self.state,True,[b])[0]["eligible"])
         self.assertIsNone(self.observe())
 
+    def test_local_resolution_overlap_hook_stage_agree_paid_and_unpaid(self):
+        """One fresh trigger cannot advertise paid admission for a closed question."""
+        from auto_amp import next_slot
+        for paid in (False,True):
+            with self.subTest(paid=paid):
+                # New isolated task fixture for each history shape.
+                self.setUp()
+                scratch,a=self.ready_task()
+                if paid:
+                    self.complete_fixture(scratch,a)
+                pqg.dispose(self.feedback(a,"local-resolved"),scratch,self.root)
+                self.state=json.loads((self.folder/"auto-amp.json").read_text())
+                original=self.state["pqg_candidates"][a["candidate"]]["resolved_question_material_sha256"]
+                self.value["planned"]=self.proof(operation="integration",estimated_seconds=100,threshold_seconds=50)
+                b=self.observe()
+                notice=pqg.eligibility(self.folder,self.root,self.state,True,[b])[0]
+                self.assertFalse(notice["eligible"])
+                self.assertIn("prior-question-bound" if paid else "prior-local-resolution",notice["reason"])
+                self.assertIn("no additional dispatch",pqg.reminder(notice))
+                self.assertEqual(pqg.eligibility(self.folder,self.root,self.state,True,[]),[])
+                self.save_state()
+                slot=next_slot(self.folder,20)
+                with self.assertRaisesRegex(ValueError,"prior PQG"):
+                    pqg.stage_consultation(b["candidate"],scratch,self.root,slot,[str(self.root/"sample.png")],"strong")
+                # Changed alternatives/evidence create a new material question,
+                # not a new spend on the disposed question.
+                self.value["options"]=["new geometry approach","other bridge rendering"]
+                self.assertIsNone(self.observe())
+                fresh=pqg.eligibility(self.folder,self.root,self.state,True,[])
+                self.assertEqual(len(fresh),1)
+                self.assertTrue(fresh[0]["eligible"])
+                self.assertEqual(fresh[0]["candidate"],b["candidate"])
+                self.save_state()
+                self.assertTrue(pqg.stage_consultation(b["candidate"],scratch,self.root,slot,[str(self.root/"sample.png")],"strong"))
+                self.assertFalse((self.folder/f"consultation.{slot:02}.once").exists())
+                self.assertEqual(self.state["pqg_candidates"][a["candidate"]]["resolved_question_material_sha256"],original)
+
+    def test_history_change_invalidates_cached_admission_without_manifest_change(self):
+        scratch,a=self.ready_task()
+        self.complete_fixture(scratch,a)
+        self.value["options"]=["new route","other approach"]
+        b=self.observe()
+        self.assertTrue(pqg.eligibility(self.folder,self.root,self.state,True,[b])[0]["eligible"])
+        # Emulate recovery of historical material identity without changing
+        # the current checkpoint; no stale cached hook invitation may survive.
+        old=self.state["pqg_candidates"][a["candidate"]]
+        cur=pqg.inspect(self.manifest,self.root,self.folder)
+        old["consult_intent"]["question_material_sha256"]=pqg._question_material(cur,"product-ready")
+        self.assertIsNone(self.observe())
+        notices=pqg.eligibility(self.folder,self.root,self.state,True,[])
+        self.assertEqual(len(notices),1)
+        self.assertFalse(notices[0]["eligible"])
+        self.assertIn("prior-question-bound",notices[0]["reason"])
+        self.assertEqual(pqg.eligibility(self.folder,self.root,self.state,True,[]),[])
+        self.save_state()
+        with self.assertRaisesRegex(ValueError,"prior PQG question"):
+            pqg.stage_consultation(b["candidate"],scratch,self.root,2,[str(self.root/"sample.png")],"strong")
+
+    def test_locally_resolved_inflight_intent_still_requires_reconciliation(self):
+        scratch,a=self.ready_task()
+        self.complete_fixture(scratch,a,bind=False)
+        pqg.dispose(self.feedback(a,"local-resolved"),scratch,self.root)
+        self.state=json.loads((self.folder/"auto-amp.json").read_text())
+        self.value["options"]=["other route","new test"]
+        self.value["planned"]=self.proof(operation="integration",estimated_seconds=100,threshold_seconds=50)
+        b=self.observe()
+        notice=pqg.eligibility(self.folder,self.root,self.state,True,[b])[0]
+        self.assertFalse(notice["eligible"])
+        self.assertIn("prior-dispatch-unresolved",notice["reason"])
+        self.save_state()
+        with self.assertRaisesRegex(ValueError,"prior PQG dispatch unresolved"):
+            pqg.stage_consultation(b["candidate"],scratch,self.root,2,[str(self.root/"sample.png")],"strong")
+
+    def test_current_manifest_phase_change_rejects_stale_stage_without_hook(self):
+        scratch,a=self.ready_task()
+        self.assertTrue(pqg.eligibility(self.folder,self.root,self.state,True,[a])[0]["eligible"])
+        self.save_state()
+        self.value["direct"]["result"]="unknown"
+        self.manifest.write_text(json.dumps(self.value))
+        with self.assertRaisesRegex(ValueError,"candidate not eligible"):
+            pqg.stage_consultation(a["candidate"],scratch,self.root,1,[str(self.root/"sample.png")],"strong")
+        self.assertFalse((self.folder/"consultation.01.once").exists())
+
+    def test_staging_path_change_invalidates_same_manifest_admission(self):
+        scratch,a=self.ready_task()
+        self.assertTrue(pqg.eligibility(self.folder,self.root,self.state,True,[a])[0]["eligible"])
+        unsuitable=self.folder/"pqg-evidence"
+        unsuitable.write_text("not a directory")
+        held=pqg.eligibility(self.folder,self.root,self.state,True,[])[0]
+        self.assertFalse(held["eligible"])
+        self.assertIn("invalid-current-question",held["reason"])
+        self.save_state()
+        with self.assertRaisesRegex(ValueError,"not dispatchable"):
+            pqg.stage_consultation(a["candidate"],scratch,self.root,1,[str(self.root/"sample.png")],"strong")
+        unsuitable.unlink()
+        recovered=pqg.eligibility(self.folder,self.root,self.state,True,[])[0]
+        self.assertTrue(recovered["eligible"])
+        self.assertEqual(pqg.eligibility(self.folder,self.root,self.state,True,[]),[])
+        self.save_state()
+        self.assertTrue(pqg.stage_consultation(a["candidate"],scratch,self.root,1,[str(self.root/"sample.png")],"strong"))
+        self.assertFalse((self.folder/"consultation.01.once").exists())
+
     def test_unchanged_question_format_does_not_reopen_completed_review(self):
         scratch,old=self.ready_task()
         self.complete_fixture(scratch,old)
