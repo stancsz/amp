@@ -113,6 +113,19 @@ Record the goal, acceptance checks and one delivery owner. Decompose only indepe
 
 For example, an Engineering Lead owns a checkout fix. A Payments Engineer fixes duplicate charges and sends a patch and failing/passing reproduction to a QA Engineer. QA independently checks retries and ordinary purchases against the same revision. The lead resolves local failures and the Orchestrator resolves cross-team conflicts. After reassignment, reject evidence from the old revision and request a fresh check. A lead's approval does not replace independent verification.
 
+The bounded Codex runtime also supports directed questions. Engineer and QA
+turns and the Orchestrator's feedback turn receive registered roles and current
+work. The recipient may return
+`{"peer":"engineer","question":"Which guard handles a stopped child?"}`
+to ask another registered peer. Heartbeats cannot initiate questions. For
+example, QA asks the Engineer for clarification, the Engineer returns
+`{"answer":"..."}`, and QA reviews the answer before deciding. Each handoff
+allows up to two exchanges. Responders answer directly without nested questions. A QA question to any peer, including the Orchestrator, requires a fresh Engineer submission and independent QA review in the next round, even when the answer appears sufficient. The round limit bounds this recovery. Inspect pending action keys in .amp/swarm-runtime.json before resuming and use peer_exchanges in the completed result to trace exchanges. Immediately before host dispatch, the runtime rechecks the task revision, assignment and status. Local validation and host dispatch cannot be atomic, so a change can still race with a send. Stop and reconcile already-sent work against the current assignment before continuing. The runtime pins the initial grant revision. Replacing the grant blocks new host dispatch even if the replacement still authorizes the action.
+The runtime routes messages and generates journal acknowledgments. It stops on
+invalid replies or uncertain delivery and requires reconciliation before
+resuming. See the runtime guide in `docs/swarm-runtime.md` for a discovery
+example. Host delegation and permissions remain separate.
+
 For cross-host work, send only authorized assignment details, evidence and the requested decision. Use stable host and thread IDs. On a direct user correction, act within permissions immediately, update the assignment and notify the lead and Orchestrator of changed dependencies. Record corrections with `direction` as user and route the generated inbox notices to affected agents. Use `stop` for a halt. Only the user can lift a user stop. Exploratory conversation leaves the assignment unchanged. The Orchestrator reconciles accepted changes in the workspace.
 
 ## Separate scheduled management run
@@ -167,4 +180,4 @@ Consult when authorized and a consequential recovery choice survives a local rep
 
 ## Journal compatibility
 
-New entries use version 2. During replay, version 1 spend and block events without a revision use the task revision at that point in history. Version 1 approvals without a revision remain historical and cannot authorize current work. A version 1 journal that used an older policy bypass can fail replay with `journal_corrupt` even when its checksums are intact. The current rules reject the historical transition. Preserve the original journal and matching executable for inspection. Never edit the hash chain. Inspect the history with the matching executable, reconcile ownership, spending and evidence against current rules, and initialize a separate journal with reviewed state and fresh approvals. Keep the original journal as evidence.
+Swarm requires version 2 journals. Version 1 and unknown versions are rejected with `unsupported_journal_version`. Preserve historical files and use a fresh journal directory. If prior work must be carried forward, review the original evidence independently and record current assignments and approvals in the new journal. Never edit the historical hash chain.

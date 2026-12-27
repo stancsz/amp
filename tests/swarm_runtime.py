@@ -1,5 +1,6 @@
 """Runtime integration checks. Set AMP_SWARM_TEST_BIN to an offline-built amp binary."""
 import importlib.util
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -44,6 +45,199 @@ class FakeHost:
         return '{"summary":"Review the current assignment and verification."}'
 
 
+class PeerHost(FakeHost):
+    def __init__(self, asker="qa", target="engineer"):
+        super().__init__()
+        self.asker, self.target = asker, target
+        self.asked = False
+
+    def turn(self, thread, prompt):
+        self.turns.append((thread, prompt))
+        if "Supervise this bounded" in prompt:
+            return '{"summary":"Continue review."}'
+        if 'Return {"answer"' in prompt:
+            return '{"answer":"Corrected guard with control."}'
+        actor = "qa" if "Independently review" in prompt else (
+            "engineer" if 'Return {"proposal"' in prompt else "orchestrator")
+        if actor == self.asker and not self.asked:
+            self.asked = True
+            return json.dumps({"peer": self.target, "question": "Clarify expected control."})
+        if actor == "qa":
+            return '{"passed":true,"evidence":"Corrected control covers healthy path."}'
+        if actor == "engineer":
+            return '{"proposal":"Initial guard."}'
+        return '{"summary":"Continue review."}'
+
+
+@unittest.skipUnless(os.environ.get("AMP_SWARM_TEST_BIN"), "set AMP_SWARM_TEST_BIN")
+class PeerTests(unittest.TestCase):
+    def test_peer_exchange_revisits_threads_and_journals(self):
+        for asker, target in [("qa", "engineer"), ("engineer", "qa"),
+                              ("qa", "orchestrator"), ("orchestrator", "engineer")]:
+            with self.subTest(asker=asker, target=target), tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp)
+                host = PeerHost(asker, target)
+                run = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 2)
+                run.setup("Review guard")
+                result = run.run()
+                self.assertTrue(result["report"]["summary"]["complete"])
+                prompts = [p for _, p in host.turns]
+                self.assertTrue(any("Same-swarm directory" in p for p in prompts))
+                self.assertTrue(any("peer request" in p for p in prompts))
+                events = [entry["event"] for entry in run.j.call("history")]
+                messages = [e for e in events if e.get("op") == "message"]
+                self.assertTrue(any(m["actor"] == asker and m["to"] == target for m in messages))
+                self.assertTrue(any(m["actor"] == target and m["to"] == asker for m in messages))
+                self.assertEqual(len(messages), len([e for e in events if e.get("op") == "ack"]))
+                self.assertEqual(result["peer_exchanges"][0]["answer"], "Corrected guard with control.")
+                if asker in ("engineer", "qa"):
+                    op = "submit" if asker == "engineer" else "verify"
+                    event = next(e for e in events if e.get("op") == op)
+                    self.assertTrue(any("-return" in ref for ref in event["evidence"]))
+                self.assertTrue(any("Corrected guard with control." in p for p in prompts))
+                turns = len(host.turns)
+                resumed = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 2)
+                resumed.setup(None)
+                self.assertEqual(resumed.run(), result)
+                self.assertEqual(len(host.turns), turns)
+
+
+    def test_author_correction_requires_resubmission_and_review(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            host = PeerHost("qa", "engineer")
+            run = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 3)
+            run.setup("Review guard")
+            run.run()
+            self.assertEqual(run.s["round"], 2)
+            assignments = [p for _, p in host.turns if 'Return {"proposal"' in p]
+            self.assertTrue(any("Corrected guard with control." in p for p in assignments))
+
+    def test_qa_orchestrator_consult_requires_resubmission(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            host = PeerHost("qa", "orchestrator")
+            run = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 3)
+            run.setup("Review guard")
+            run.run()
+            self.assertEqual(run.s["round"], 2)
+
+    def test_directory_revision_change_blocks_dispatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            host = FakeHost()
+            run = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 2)
+            run.setup("Goal")
+            directory = run.directory
+            call = run.j.call
+            def changed_directory():
+                value = directory()
+                def changed_call(verb, data=None):
+                    result = call(verb, data)
+                    if verb == "context":
+                        result["task"]["revision"] = 4
+                    return result
+                run.j.call = changed_call
+                return value
+            run.directory = changed_directory
+            with self.assertRaisesRegex(RuntimeError, "revision"):
+                run.run()
+            self.assertFalse(any('Return {"proposal"' in p for _, p in host.turns))
+            self.assertEqual(run.s["pending"], [])
+
+    def test_dispatch_rechecks_grant_after_pending(self):
+        for remove in (True, False):
+            with self.subTest(remove=remove), tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp)
+                host = FakeHost()
+                run = runtime.Runtime(path, path, "unused", host, 900, 2)
+                run.setup("Goal")
+                run.s["threads"] = {"engineer": "worker"}
+                def guard():
+                    return {"grant_revision": 2 if run.s["pending"] and not remove else 1,
+                            "grant": {"actions": [] if remove and run.s["pending"] else ["message"], "models": ["luna-medium"]}}
+                run.j.guard = guard
+                with self.assertRaisesRegex(RuntimeError, "grant"):
+                    run.turn("worker-turn", "engineer", "test")
+                self.assertEqual(host.turns, [])
+                self.assertEqual(run.s["pending"], [])
+
+    def test_crash_after_failed_verify_replays_without_new_turn(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            host = FakeHost(fail_first=True)
+            run = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 3)
+            run.setup("Review guard")
+            write = run.write
+            def crash(verb, *args, **kwargs):
+                result = write(verb, *args, **kwargs)
+                if verb == "verify" and not kwargs["passed"]:
+                    raise RuntimeError("simulated crash")
+                return result
+            run.write = crash
+            with self.assertRaisesRegex(RuntimeError, "simulated crash"):
+                run.run()
+            resumed = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 3)
+            resumed.setup(None)
+            self.assertTrue(resumed.run()["report"]["summary"]["complete"])
+
+    def test_invalid_target_and_exchange_cap(self):
+        class PersistentQA(PeerHost):
+            def turn(self, thread, prompt):
+                if "Supervise this bounded" in prompt:
+                    return '{"summary":"Continue review."}'
+                self.turns.append((thread, prompt))
+                if 'Return {"answer"' in prompt:
+                    return '{"answer":"Specific answer."}'
+                if "Independently review" in prompt:
+                    return json.dumps({"peer": self.target, "question": "Clarify."})
+                return '{"proposal":"Initial guard."}' if 'Return {"proposal"' in prompt else '{"summary":"Done."}'
+        for target, error in [("unknown", "invalid peer target"), ("qa", "invalid peer target"),
+                              ("engineer", "peer exchange limit reached")]:
+            with self.subTest(target=target), tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp)
+                host = PersistentQA("qa", target)
+                run = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 2)
+                run.setup("Review guard")
+                with self.assertRaisesRegex(RuntimeError, error):
+                    run.run()
+                asks = [p for _, p in host.turns if 'Return {"answer"' in p]
+                self.assertEqual(len(asks), 2 if target == "engineer" else 0)
+
+    def test_revocation_during_peer_request_stops_routing(self):
+        class Revoked(PeerHost):
+            def turn(self, thread, prompt):
+                result = super().turn(thread, prompt)
+                if '"peer"' in result:
+                    run.j.guard = lambda: (_ for _ in ()).throw(RuntimeError("revoked"))
+                return result
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            host = Revoked("qa", "engineer")
+            run = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 2)
+            run.setup("Review guard")
+            with self.assertRaisesRegex(RuntimeError, "revoked"):
+                run.run()
+            self.assertFalse(any('Return {"answer"' in p for _, p in host.turns))
+
+    def test_uncertain_peer_turn_is_not_redispatched(self):
+        class Disconnect(PeerHost):
+            def turn(self, thread, prompt):
+                if 'Return {"answer"' in prompt:
+                    raise RuntimeError("disconnected")
+                return super().turn(thread, prompt)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            host = Disconnect("qa", "engineer")
+            run = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 2)
+            run.setup("Review guard")
+            with self.assertRaisesRegex(RuntimeError, "disconnected"):
+                run.run()
+            resumed = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 2)
+            with self.assertRaisesRegex(RuntimeError, "uncertain host actions.*peer0-ask"):
+                resumed.setup(None)
+
+
 class ReplyTests(unittest.TestCase):
     def test_worker_timeout_allows_scheduled_heartbeat(self):
         self.assertEqual(runtime.worker_timeout(900), 1860)
@@ -65,6 +259,89 @@ class ReplyTests(unittest.TestCase):
         for value in ['{"passed":1}', 'plain text', '{"passed":true,"extra":1}']:
             with self.assertRaises(RuntimeError):
                 runtime.parse_reply(value, {"passed": bool})
+
+
+class PendingTests(unittest.TestCase):
+    def test_crash_in_timed_heartbeat_preserves_both_actions(self):
+        child = """
+import os, sys, threading
+from pathlib import Path
+sys.path.insert(0, str(Path(sys.argv[1]).parent))
+from swarm_runtime import Runtime
+class Worker:
+    def turn(self, thread, prompt):
+        threading.Event().wait()
+class Orchestrator:
+    def turn(self, thread, prompt):
+        os._exit(77)
+path = Path(sys.argv[2])
+run = Runtime(path, path, "unused", Worker(), 0.1, 1, Orchestrator())
+run.setup("Crash probe")
+run.s["threads"] = {"engineer": "worker", "orchestrator": "orchestrator"}
+run.j.guard = lambda: {"grant_revision": 1, "grant": {"actions": ["message", "tick"], "models": ["luna-medium"]}}
+run.j.call = lambda *args: {}
+run.persist()
+run.turn("turn-worker", "engineer", "synthetic")
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            result = subprocess.run([sys.executable, "-B", "-c", child, str(SCRIPT), str(path)],
+                                    capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 77, result.stderr)
+            state = json.loads((path / ".amp/swarm-runtime.json").read_text(encoding="utf-8"))
+            self.assertEqual(state["pending"], ["turn-worker", "heartbeat-0"])
+            resumed = runtime.Runtime(path, path, "unused", None, 0.1, 1)
+            with self.assertRaisesRegex(RuntimeError, "turn-worker, heartbeat-0"):
+                resumed.setup(None)
+
+    def test_successful_heartbeat_keeps_worker_pending_until_finished(self):
+        import threading
+        release = threading.Event()
+        class Worker:
+            def turn(self, thread, prompt):
+                if not release.wait(5):
+                    raise RuntimeError("heartbeat did not complete")
+                return "worker result"
+        class Orchestrator:
+            def turn(self, thread, prompt):
+                return '{"summary":"Check worker"}'
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            run = runtime.Runtime(path, path, "unused", Worker(), 0.1, 1, Orchestrator())
+            run.setup("Goal")
+            run.s["threads"] = {"engineer": "worker", "orchestrator": "orchestrator"}
+            run.j.guard = lambda: {"grant_revision": 1, "grant": {"actions": ["message", "tick"], "models": ["luna-medium"]}}
+            run.j.call = lambda *args: {}
+            run.write = lambda *args, **kwargs: None
+            run.persist()
+            heartbeat = run.heartbeat
+            observed = []
+            def checked_heartbeat():
+                heartbeat()
+                state = json.loads(run.file.read_text(encoding="utf-8"))
+                observed.append(state["pending"])
+                release.set()
+            run.heartbeat = checked_heartbeat
+            self.assertEqual(run.turn("turn-worker", "engineer", "synthetic"), "worker result")
+            self.assertEqual(observed, [["turn-worker"]])
+            self.assertEqual(run.s["pending"], [])
+
+    def test_legacy_scalar_and_invalid_pending_fail_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            run = runtime.Runtime(path, path, "unused", None, 0.1, 1)
+            run.setup("Goal")
+            for pending, message in [("turn-old", "turn-old"), (["a", "b"], "a, b"),
+                                     ({"a": True}, "invalid pending")]:
+                run.s["pending"] = pending
+                run.persist()
+                resumed = runtime.Runtime(path, path, "unused", None, 0.1, 1)
+                with self.assertRaisesRegex(RuntimeError, message):
+                    resumed.setup(None)
+            del run.s["pending"]
+            run.persist()
+            with self.assertRaisesRegex(RuntimeError, "missing pending"):
+                runtime.Runtime(path, path, "unused", None, 0.1, 1).setup(None)
 
 
 class OwnershipTests(unittest.TestCase):

@@ -27,11 +27,45 @@ extend to twice the interval plus 60 seconds, capped at one hour. Intervals must
 be finite, positive and below one hour. The runtime runs in the foreground. A new run
 requires a fresh journal directory. Run the same command without --goal to
 resume the same run. State is stored under .amp. The grant expires after one
-hour. The runtime stops on a revoked grant, stopped task, offline journal or
-invalid response. Host actions whose outcome is uncertain are marked pending
-and are never automatically repeated. Inspect the Codex conversation and
-.amp/swarm-runtime.json before manually reconciling a pending action. Keep the
+hour. Immediately before host dispatch, the runtime rechecks the task revision, assignment and status. Local validation and host dispatch cannot be atomic, so a change can still race with a send. Stop and reconcile already-sent work against the current assignment before continuing. The runtime pins the initial grant revision. Replacing the grant blocks new
+host dispatch even if the replacement still authorizes the action. The runtime stops on a revoked grant, stopped task, offline journal or
+invalid response. Uncertain host actions are listed individually in the pending
+collection in .amp/swarm-runtime.json. A heartbeat can overlap a worker turn,
+so both keys remain recorded until each action succeeds. Resume stops and lists
+all outstanding keys, including legacy scalar records. Inspect each corresponding
+Codex conversation before manually reconciling any action. The runtime never
+automatically repeats an uncertain action. Keep the
 journal private because it contains the goal and agent summaries.
+
+## Directed questions
+
+Engineer and QA turns and the Orchestrator's feedback turn receive a directory
+of registered roles and their current work. The recipient can finish with its
+normal response or request a peer by returning
+`{"peer":"engineer","question":"Which dependency check does the patch use?"}`.
+Choose another registered agent from the directory, including the Orchestrator
+when appropriate. Heartbeat turns cannot initiate questions.
+
+For example, QA can ask the Engineer to clarify the proposed guard. The runtime
+sends the question to the Engineer's conversation, receives `{"answer":"..."}`
+and sends the answer back for QA to review. The runtime records delivery and
+generates journal acknowledgments. Each handoff allows up to two question and
+answer exchanges. A responding peer must answer directly and cannot initiate
+a nested question. When QA asks any peer, including the Orchestrator, the runtime requires a fresh
+Engineer submission and independent QA review, even if QA could accept the
+answer. This consumes a review round. The configured round limit stops the
+run if another revision is required beyond the limit. Questions stay within
+the bounded review workflow and grant.
+Invalid recipients or responses stop the exchange. An interrupted send remains
+uncertain until the corresponding conversations are inspected and reconciled. Inspect pending action keys in .amp/swarm-runtime.json and peer_exchanges in the completed result to trace the exchange and its revision.
+
+To exercise discovery, use a goal such as the following with a fresh journal
+and the command above.
+
+    --goal "Review a dependency guard. In the first round ask the role responsible for implementation to clarify how it handles a stopped child. In the second round independently review the revised submission and approve only if it meets the goal."
+
+The runtime routes the request through Codex turns. This exchange does not
+delegate host permissions or create additional agents.
 
 ## Project ownership and parallel runs
 
@@ -52,7 +86,7 @@ only to that journal and does not authorize later launches. Sequential runs
 need no parallel approval.
 
 Ownership records live under ~/.codex/amp-swarm/owners outside the checkout.
-A process interruption preserves ownership and the journal's pending action.
+A process interruption preserves ownership and all outstanding host action keys.
 Resume the same journal after checking its state. If a host action is uncertain,
 inspect the corresponding Codex conversation and reconcile it before resuming.
 For an abandoned run, first confirm no runtime or host actions remain active,

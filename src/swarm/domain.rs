@@ -303,43 +303,6 @@ impl State {
         *self = next;
         Ok(())
     }
-    pub(super) fn replay_v1(&mut self, mut event: Value, now: u64) -> Result<(), String> {
-        let op = event
-            .get("op")
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_owned();
-        let mut inferred_approval = None;
-        if matches!(op.as_str(), "spend" | "block" | "approve") && event.get("revision").is_none() {
-            let task_key = if op == "approve" { "scope" } else { "task" };
-            let task = event
-                .get(task_key)
-                .and_then(Value::as_str)
-                .ok_or("missing task")?;
-            let revision = self.task(task)?.revision;
-            if op == "approve" {
-                inferred_approval = Some(
-                    event
-                        .get("id")
-                        .and_then(Value::as_str)
-                        .ok_or("missing approval")?
-                        .to_owned(),
-                );
-            }
-            event
-                .as_object_mut()
-                .ok_or("invalid event")?
-                .insert("revision".into(), revision.into());
-        }
-        self.apply(event, now)?;
-        if let Some(id) = inferred_approval {
-            self.approvals
-                .get_mut(&id)
-                .ok_or("missing approval")?
-                .grant_revision = 0;
-        }
-        Ok(())
-    }
     fn agent(&self, id: &str) -> Result<&Agent, String> {
         self.agents
             .get(id)
