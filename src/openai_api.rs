@@ -15,7 +15,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const ENDPOINT: &str = "https://api.openai.com/v1/responses";
+const ENDPOINT: &str = crate::settings::OPENAI_ENDPOINT;
 const MAX_RESPONSE_BYTES: u64 = 2 * 1024 * 1024;
 
 pub struct OpenAiApi {
@@ -41,7 +41,7 @@ fn output_limit(request: &Request, profile: &Profile) -> u32 {
 fn payload(request: &Validated, profile: &Profile, files: &[Attachment]) -> Result<Vec<u8>> {
     if !matches!(
         profile.model.as_str(),
-        "gpt-6.3-astra" | "gpt-6.2-astra" | "gpt-6-luna"
+        "gpt-6.3-astra" | "gpt-6.2-astra" | "gpt-6-luna" | "gpt-6.2-sol"
     ) {
         return Err("unsupported_model");
     }

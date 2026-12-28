@@ -96,6 +96,18 @@ if len(sys.argv) > 2:
                 assert result["provider"] == provider
                 assert result["provider_enabled"] is (feature in features), result
                 assert b"private-test-key" not in p.stdout + p.stderr
+        env["OPENAI_API_KEY"] = "private-test-key"
+        for tier, model in (("routine", "gpt-6-luna"), ("routine", "gpt-6.2-sol"),
+                            ("strong", "gpt-6.3-astra")):
+            prefix = "AMP_" + tier.upper()
+            settings.write_text(f"{prefix}_PROVIDER=openai-api\n{prefix}_MODEL={model}\n", encoding="utf-8")
+            p = subprocess.run([binary, "config", "resolve", "--tier", tier], env=env,
+                               cwd=folder, capture_output=True, timeout=8)
+            assert p.returncode == 0, (p.returncode, p.stdout, p.stderr)
+            result = json.loads(p.stdout)
+            assert result["provider"] == "openai-api" and result["model"] == model, result
+            assert result["provider_enabled"] is ("openai-api" in features), result
+            assert b"private-test-key" not in p.stdout + p.stderr
     print("Configured provider build capabilities passed.")
     sys.exit(0)
 

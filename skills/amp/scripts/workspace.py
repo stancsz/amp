@@ -20,6 +20,16 @@ def paths(project, task, base):
 
 
 def remaining(scratch, inspected_now=None):
+    from checkpoints import participates, audit
+    try:
+        if participates(scratch):
+            result = audit(scratch, scratch.parent.name)
+            if not result["ok"]:
+                print("Checkpoint history requires repair:", json.dumps(result["errors"]))
+                return 2
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        print("Checkpoint history unavailable:", error)
+        return 2
     if not scratch.is_file():
         print("No outcomes. Read or create the task plan first.")
         return 2
@@ -89,6 +99,7 @@ def remaining(scratch, inspected_now=None):
 
 def scaffold(project, task, base):
     memory, scratch = paths(project, task, base)
+    new_scratch = not scratch.exists()
     for path, headings in [
         (memory, ["Project memory", "Decisions and evidence", "Lessons and pitfalls"]),
         (scratch, ["Task " + task, "Objective and plan\nMission / intended use / constraints / disappointing shortcut:\nFocus:\nReturn to:",
@@ -106,6 +117,9 @@ def scaffold(project, task, base):
         except FileExistsError:
             if not path.is_file():
                 raise
+    if new_scratch:
+        from checkpoints import initialize
+        initialize(scratch, task)
     return memory, scratch
 
 

@@ -65,7 +65,36 @@ def enabled_providers(binary):
     return {name.lower() for name, status in statuses if status.lower() == "enabled"}
 
 
-def install(home, binary, bundle, upgrade, restore_alias=None):
+CHECKPOINT_HEADING = "## Proactive decision checkpoints"
+
+
+def check_checkpoint_bundle(bundle, previous=None):
+    entry = (bundle / "SKILL.md").read_text(encoding="utf8")
+    previously_enabled = previous and (previous / "SKILL.md").is_file() and (
+        CHECKPOINT_HEADING in (previous / "SKILL.md").read_text(encoding="utf8")
+    )
+    if CHECKPOINT_HEADING not in entry:
+        if previously_enabled:
+            raise ValueError("Replacement would remove proactive decision checkpoints")
+        return
+    required = {
+        "references/checkpoints.md": ("decomposition", "acceptance"),
+        "scripts/checkpoints.py": ("audit", "evaluate"),
+        "scripts/consult.py": ("checkpoint_decision",),
+        "scripts/auto_amp.py": ("checkpoint_signal",),
+        "scripts/workspace.py": ("checkpoints",),
+        "scripts/delivery_gate.py": ("checkpoint_gate",),
+    }
+    for name, markers in required.items():
+        path = bundle / name
+        if not path.is_file() or any(marker.casefold() not in path.read_text(encoding="utf8").casefold() for marker in markers):
+            raise ValueError(f"Proactive checkpoint enforcement missing from {name}")
+    for marker in ("Decomposition", "Delegated taste", "Commitment", "Recovery", "Uncertain acceptance"):
+        if marker not in entry:
+            raise ValueError(f"Proactive checkpoint guidance missing: {marker}")
+
+
+def install(home, binary, bundle, upgrade, restore_alias=None, restoring=False):
     home = home.resolve()
     dest = home / ".cargo/bin" / EXE
     skill = home / ".agents/skills/amp"
@@ -89,6 +118,7 @@ def install(home, binary, bundle, upgrade, restore_alias=None):
     # Development builds may share a version string. Check the required
     # capabilities before replacing either half, including during restore.
     entry = (bundle / "SKILL.md").read_text(encoding="utf8")
+    check_checkpoint_bundle(bundle, skill if skill.exists() and not restoring else None)
     if "--review-sha256" in entry:
         for topic, required in (("validate", ["--review "]), ("run", ["--review-sha256", "--once", "--journal"]),
                                 ("task", ["consult_intent", "final_review"]), ("verify", ["single_suite"])):
@@ -172,7 +202,7 @@ if __name__ == "__main__":
             parser.error("Select a trusted backup from this home")
         saved_alias = backup / "amp-swarm-SKILL.md"
         install(args.home, backup / EXE, backup / "amp-skill", True,
-                saved_alias if saved_alias.is_file() else None)
+                saved_alias if saved_alias.is_file() else None, restoring=True)
     else:
         install(args.home, args.binary.resolve(), ROOT / "skills/amp", args.upgrade)
 

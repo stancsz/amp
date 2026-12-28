@@ -118,6 +118,46 @@ with tempfile.TemporaryDirectory() as temp:
     subprocess.run(fresh, check=True)
     skill = home / ".agents/skills/amp"
     installed = home / ".cargo/bin" / exe
+    # The installed pair must include the active guidance and every enforcement path.
+    spec = importlib.util.spec_from_file_location("checkpoint_installer", root / "tools/install.py")
+    installer = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(installer)
+    installer.check_checkpoint_bundle(skill)
+    with tempfile.TemporaryDirectory() as fixture:
+        candidate = Path(fixture) / "candidate"
+        shutil.copytree(skill, candidate)
+        entry = candidate / "SKILL.md"
+        original = entry.read_text(encoding="utf8")
+        entry.write_text(original.replace(installer.CHECKPOINT_HEADING, "## Disabled"), encoding="utf8")
+        try:
+            installer.check_checkpoint_bundle(candidate, skill)
+        except ValueError as error:
+            assert "remove proactive" in str(error)
+        else:
+            raise AssertionError("Upgrade removed checkpoint guidance")
+        entry.write_text(original, encoding="utf8")
+        for relative in ("references/checkpoints.md", "scripts/checkpoints.py", "scripts/consult.py",
+                         "scripts/auto_amp.py", "scripts/workspace.py", "scripts/delivery_gate.py"):
+            path = candidate / relative
+            data = path.read_bytes()
+            path.unlink()
+            try:
+                installer.check_checkpoint_bundle(candidate, skill)
+            except ValueError as error:
+                assert relative in str(error), error
+            else:
+                raise AssertionError(f"Upgrade removed {relative}")
+            path.write_bytes(data)
+        # An explicit trusted restore may return to a pre-checkpoint pair.
+        restore_home = Path(fixture) / "restore-home"
+        installer.install(restore_home, binary, skill, False)
+        old = restore_home / ".amp-backups" / "trusted-old"
+        (old / "amp-skill").mkdir(parents=True)
+        (old / "amp-skill/SKILL.md").write_text("name: amp\n", encoding="utf8")
+        shutil.copy2(binary, old / exe)
+        subprocess.run([sys.executable, str(root / "tools/install.py"), "--home", str(restore_home),
+                        "--restore", str(old)], check=True)
+        assert (restore_home / ".agents/skills/amp/SKILL.md").read_text(encoding="utf8") == "name: amp\n"
     assert installed.read_bytes() == binary.read_bytes()
     assert list((home / ".agents").rglob("SKILL.md")) == [skill / "SKILL.md"]
     assert all((skill/"scripts"/name).is_file() for name in ("auto_amp.py", "install_hook.py", "consult.py"))
@@ -156,6 +196,11 @@ with tempfile.TemporaryDirectory() as temp:
         assert prompt in scratch.read_text(encoding="utf8"), prompt
     assert "Every five distinct completed tasks" in (skill / "SKILL.md").read_text(encoding="utf8")
 
+    # Exercise legacy outcome handling independently of checkpoint auditing.
+    assert (scratch.parent / "checkpoints.jsonl").is_file()
+    (scratch.parent / "checkpoints.jsonl").unlink()
+    scratch.write_text(scratch.read_text(encoding="utf8").replace("<!-- amp-checkpoints: first -->", ""), encoding="utf8")
+
     def remaining(code, expected):
         result = subprocess.run(workspace + ["first", "--remaining"], cwd=home,
                                 env=env, text=True, capture_output=True)
@@ -183,7 +228,7 @@ with tempfile.TemporaryDirectory() as temp:
     assert notes(skill, "first")[0] != memory
     assert memory.read_text() == "verified lesson" and scratch.read_text() == "next check"
     assert {p.name for p in (home / ".codex").rglob("*") if p.is_file()} == {
-        "MEMORY.md", "SCRATCH.md"
+        "MEMORY.md", "SCRATCH.md", "checkpoints.jsonl"
     }
     assert subprocess.run(workspace + ["../escape"], env=env, capture_output=True).returncode
     assert subprocess.run(fresh, capture_output=True).returncode != 0

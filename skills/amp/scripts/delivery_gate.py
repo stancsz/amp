@@ -113,11 +113,27 @@ def supported(name, row):
         return False
 
 
+def checkpoint_gate(report):
+    """A task scratch opts into checkpoint enforcement, including on resume."""
+    if "scratch" not in report:
+        require("task_id" not in report)
+        return  # Legacy reports have no task binding.
+    path = Path(report["scratch"])
+    require(path.is_absolute() and path.name == "SCRATCH.md" and local_file(path))
+    if "task_id" in report:
+        require(report["task_id"] == path.parent.name)
+    from checkpoints import participates, audit
+    if participates(path):
+        result = audit(path, path.parent.name)
+        require(result["ok"] and not result["missing"])
+
+
 def decide(report):
     require(isinstance(report, dict))
     if report.get("stop") is True:
         return "STOP", []
     require(report.get("stop", False) is False)
+    checkpoint_gate(report)
     expected = report.get("required")
     rows = report.get("outcomes")
     require(isinstance(expected, list) and expected and all(map(present, expected)))
@@ -155,9 +171,17 @@ def decide(report):
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scratch", default=os.environ.get("AMP_TASK_SCRATCH"))
+    args = parser.parse_args()
     try:
-        decision, details = decide(json.load(sys.stdin))
-    except ValueError as exc:
+        report = json.load(sys.stdin)
+        if args.scratch and isinstance(report, dict):
+            require("scratch" not in report or Path(report["scratch"]) == Path(args.scratch))
+            report["scratch"] = args.scratch
+        decision, details = decide(report)
+    except (ValueError, OSError, TypeError, KeyError) as exc:
         print(json.dumps({"decision": "REASSESS", "error": str(exc)}))
         sys.exit(2)
     print(json.dumps({"decision": decision, "details": details}))

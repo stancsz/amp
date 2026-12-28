@@ -494,6 +494,22 @@ def next_slot(folder, limit):
     return len(markers)+1
 
 
+def checkpoint_signal(scratch, reason):
+    """Require a prepared, matching decision for participating task signals."""
+    from checkpoints import participates
+    if not participates(scratch):
+        return None, None
+    data = json.loads(scratch.with_name("auto-decision.json").read_bytes())
+    if not isinstance(data, dict) or data.get("reason") != reason:
+        raise ValueError("Automatic signal does not match checkpoint")
+    event = data.get("event")
+    decision = consult.checkpoint_decision(scratch, event)
+    if (decision.get("status") != "CONSULT_REQUIRED" or decision.get("tier") not in ("routine", "strong")
+            or not isinstance(event.get("question"), str) or not event["question"].strip()):
+        raise ValueError("Automatic checkpoint does not authorize consultation")
+    return event, decision["tier"]
+
+
 def tier_for(reason, warlink=False):
     return "strong" if warlink and reason in {"grip", "deformation", "shared"} else "routine"
 
@@ -771,7 +787,7 @@ def handle_child(event, root, home, now=time.time):
         lock.unlink(missing_ok=True)
 
 
-def installed_ask(packet, marker, attachments, journal, *, tier="routine", trial=None, event=None):
+def installed_ask(packet, marker, attachments, journal, *, tier="routine", trial=None, event=None, checkpoint=None):
     paid = trial is not None and tier == "routine"
     env = trial_env() if paid else None
     binary = Path.home()/".cargo"/"bin"/("amp.exe" if os.name == "nt" else "amp")
@@ -796,6 +812,8 @@ def installed_ask(packet, marker, attachments, journal, *, tier="routine", trial
     options = {"run": run}
     if "tier" in inspect.signature(consult.consult).parameters:
         options["tier"] = tier
+    if checkpoint is not None:
+        options["checkpoint"] = checkpoint
     return consult.consult(packet, marker, attachments, journal, **options)
 
 
@@ -1013,13 +1031,24 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, project_
         packet = dict(schema_version=1, operation="ask", payload={}, evidence=[evidence],
                       goal=goal,
                       constraints=["Use only these observations. Unknown details stay unknown. No patch. Keep unrelated inputs fixed."])
-        if trial and tier_for(reason, warlink=warlink) == "routine":
+        try:
+            checkpoint, checkpoint_tier = checkpoint_signal(scratch, reason)
+        except (OSError, ValueError, TypeError, KeyError):
+            return ("Amp detected " + reason + ". Check the local assumption and prepare a matching "
+                    "auto-decision.json checkpoint beside " + str(scratch) + " before any consultation. No dispatch.")
+        tier = checkpoint_tier or tier_for(reason, warlink=warlink)
+        if checkpoint is not None:
+            packet["evidence"].append("Checkpoint problem: " + checkpoint["problem"])
+            packet["evidence"].append("Checkpoint question: " + checkpoint["question"])
+        if trial and tier == "routine":
             if not os.environ.get("OPENROUTER_API_KEY") or (trial/"reservation-3.json").exists():
                 trace(trial, event, "held-key-or-budget")
                 return "Routine trial held due to unavailable credential or budget. Do not retry."
         state["pending"] = reason
         statefile.write_text(json.dumps(state))
-        options = {"tier": tier_for(reason, warlink=warlink), "trial": trial, "event": event} if ask is installed_ask else {}
+        options = {"tier": tier, "trial": trial, "event": event} if ask is installed_ask else {}
+        if checkpoint is not None and ask is installed_ask:
+            options["checkpoint"] = checkpoint
         report = ask(json.dumps(packet).encode(), folder/f"consultation.{slot:02}.once", [], None, **options)
         status = report["state"]
         trace(trial, event, status, reason=reason, model=report.get("model"), receipt=report["receipt_file"])
@@ -1028,7 +1057,7 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, project_
             state.setdefault("handled", []).append(reason)
             statefile.write_text(json.dumps(state))
         with scratch.open("a", encoding="utf8") as f:
-            f.write(f"\nAuto Amp {slot:02} | {reason} | {status} | {report['receipt_file']}\n")
+            f.write(f"\nAuto Amp {slot:02} | {reason} | {status} | {report['receipt_file']} | {report.get('response_file', '')}\n")
         if status != "advice-pending-verification":
             return f"Amp {status}. No verified advice. Reconcile before another dispatch."
         advisor = report.get("model") or consult.MODEL

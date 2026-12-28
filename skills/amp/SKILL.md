@@ -1,6 +1,6 @@
 ---
 name: amp
-description: "amp — Use $amp to keep multi-step work tied to the user's goal across detours and resumes. Check for stalled work, repeated failures and shared symptoms before retries. Use routine consultations first and reserve the strong tier for high-impact judgments. Ask the user directly about unresolved preferences. Skip known fixes and routine approval."
+description: "amp — Use $amp to keep multi-step work tied to the user's goal across detours and resumes. Before the first consequential action, rank decisions by consequence, dependent outcomes, uncertainty and reversibility. Check decomposition, delegated taste, commitment, recovery and acceptance proactively. Use Sol for routine checks and Astra for required judgments. Ask the user directly about unresolved preferences. Skip known fixes and routine approval."
 ---
 
 # amp
@@ -180,6 +180,20 @@ When comparing options, turn the supplied facts into the quantities the user nee
 
 Lead with the answer or finished artifact. Use the requested language and length. Keep workflow guidance separate from evidence about the subject. When evidence is incomplete, give the strongest supported conclusion, its limit and the observation that would change it.
 
+## Proactive decision checkpoints
+
+Before the first consequential action, read the guides and baseline, then rank material decisions by consequence of error, number of dependent outcomes, uncertainty and cost of reversal. Break ties by the earliest decision that could invalidate downstream work. Record the deciding local check or consultation in scratch before acting.
+
+Apply these five checkpoints at the relevant boundary, including on resume or changed evidence.
+
+1. **Decomposition** — Use Sol for a routine dependency check. Trace prerequisites and independent outputs before ordering work.
+2. **Delegated taste** — Obtain a fresh Astra decision for each material delegated creative choice under the standing Astra-first mandate. Preserve the original choice and verify the artifact against it.
+3. **Commitment** — Before committing to a consequential method or architecture, consult Astra if local evidence cannot settle the material choice.
+4. **Recovery** — After two failures or 15 stalled minutes, use Sol to distinguish causes. Use Astra when a consequential recovery remains unresolved after Sol or after three failures or 20 stalled minutes.
+5. **Uncertain acceptance** — Before claiming success, inspect the actual result. Consult Astra if a material acceptance judgment remains uncertain after local checks.
+
+A decisive local check can settle a choice except for mandatory delegated taste and explicit authorized consultation requests. Honor stops, permissions, shared allowance and unavailable providers. Do not dispatch merely because a checkpoint exists. Record evidence, decision, receipt when applicable, and next action. Use the checkpoint helper described in [Decision checkpoints](references/checkpoints.md) to evaluate and record the decision and audit the task before delivery. Run the checkpoint CLI audit with the task ID and scratch path. Include the absolute SCRATCH.md path as `scratch` in delivery reports so the delivery gate can audit it. Unbound legacy reports cannot establish checkpoint compliance.
+
 ## Before the first consequential action
 
 After reading the guides and checking the baseline, choose **LOCAL**, **CONSULT** or **UNAVAILABLE** before committing to the method. Repeat when a failure changes the plan or passing checks leave a required outcome in doubt. In scratch, record the decision, allowance, decisive observation and next action. For example, `LOCAL | reserved | two outputs differ | compare with the existing reader`.
@@ -194,7 +208,7 @@ Honor stops and pauses first. Use the first-match rules below. Final Astra revie
 
 ## Choose the consultation tier
 
-Use `--tier routine` for everyday decisions and diagnostic asks. Reserve `--tier strong` for high-impact decisions, unresolved judgments and explicit Astra requests. Defaults are Codex Sol 6.2 medium and Astra 6.3 medium. Apply this routing to general consultations throughout the guide. Explicit Astra requests, creative gates and reserved Astra reviews still require verified Astra. Report the actual model.
+Use `--tier routine` for Sol decomposition and routine diagnostics. Use `--tier strong` for mandatory delegated taste, consequential unresolved commitments and acceptance, escalated recovery and explicit Astra requests. Defaults are Codex Sol 6.2 medium and Astra 6.3 medium. For native OpenAI API routing, set both tier providers to `openai-api`, the routine model to `gpt-6.2-sol` or `gpt-6-luna`, and the strong model to `gpt-6.3-astra`. Build with `--features openai-api` and set `OPENAI_API_KEY` in the process environment. Leave tier base URLs and keys unset. Apply this routing to general consultations throughout the guide. Explicit Astra requests, creative gates and reserved Astra reviews still require verified Astra. Report the actual model.
 
 Resolve the tier before sending. Process variables and the home `~/.env` can set PROVIDER, MODEL, EFFORT, BASE_URL and API_KEY independently with `AMP_ROUTINE_` or `AMP_STRONG_` prefixes. External tiers are text only. Confirm permission for the destination and data. Use the same tier during validation and dispatch. The diagnostic helper accepts `--tier strong`. Both tiers share the allowance and one-use markers. Never retry automatically on another tier.
 
@@ -208,7 +222,7 @@ Inspect the exact artifact and target directly first. If evidence is missing, ga
 
 ### Automatic stall detection
 
-The automatic handler requests the routine tier. If a consequential decision remains unresolved after local checks, request the strong tier manually. Verify the served model from the receipt.
+The automatic handler requests the routine tier for diagnosis. Escalate consequential recovery to the strong tier when Sol fails to resolve it or the recovery threshold is reached. Verify the served model from the receipt.
 
 Amp includes one PostToolUse handler (`scripts/auto_amp.py`). A normal install leaves hook settings alone. The hook installer (`scripts/install_hook.py`) defaults to local detection. For automatic consultation in one project, use `--mode selected --project-root PATH`. Add `--project-cwd PATH` for each permitted nested directory. Use absolute paths to existing directories. Only exact matches qualify. Replace legacy `--project` and `--warlink` registrations before enabling hooks. Review the command in Codex and avoid duplicate registrations. Choose `--mode all` only if you intend to allow consultations across projects.
 
@@ -222,9 +236,9 @@ At each failed prediction, resume and ten-minute checkpoint, update the same sym
 python "<amp-skill-dir>/scripts/consult.py" SCRATCH.md --failures 1 --minutes 8 --symptoms 2 --negligible
 ```
 
-Supply the full task scratch path. Exit 2 with consult-before-edit blocks speculative edits. Two failed fixes, 15 stalled minutes, negligible improvement or multiple related symptoms each trigger escalation. Add `--replacement` for multiple new defects after substitution. Exit 0 without a slot means ordinary triage. Errors never authorize an edit.
+Supply the full task scratch path. Exit 2 with consult-before-edit blocks speculative edits. Two failed fixes or 15 stalled minutes trigger Sol diagnosis. Consequential recovery unresolved after Sol, or three failures or 20 stalled minutes, triggers Astra when authorized. Negligible improvement or related symptoms also warrant a distinguishing check. Add `--replacement` for multiple new defects after substitution. Exit 0 without a slot means ordinary triage. Errors never authorize an edit.
 
-Honor pauses, user choices, privacy, confirmed facts, budget and prior receipts first. For an unresolved trigger **consult before the next fix**. Ask whether to abandon the approach, what shared stage could explain the symptoms, and which reversible comparison distinguishes causes. Challenge the architecture for replacement failures. Combine simultaneous triggers. A known decisive check may run immediately. If inconclusive, consult before tuning. If unavailable, record why, preserve the open question and perform independent checks. Do not ask again without a different decision or materially changed evidence.
+Honor pauses, user choices, privacy, confirmed facts, budget and prior receipts first. Follow the [decision checkpoints](references/checkpoints.md) before the next fix. For an unresolved trigger **consult before the next fix**. Ask whether to abandon the approach, what shared stage could explain the symptoms, and which reversible comparison distinguishes causes. Challenge the architecture for replacement failures. Combine simultaneous triggers. A known decisive check may run immediately. If inconclusive, consult before tuning. If unavailable, record why, preserve the open question and perform independent checks. Do not ask again without a different decision or materially changed evidence.
 
 Use a v1 ask packet with target, last passing control, one change, prediction versus observation, competing causes and unknowns. Request predictions, a falsifier and an inconclusive result. For visual problems compare matched frames, camera, scale, solver inputs and measured landmarks. Attach only approved, relevant evidence in control/test order using repeated `--attach`. State missing evidence. For example, weak finger relaxation plus wrist distortion warrants a shared deformation test. Another cap tweak would not distinguish causes. A clean bind pose alone cannot verify a driven pose.
 
