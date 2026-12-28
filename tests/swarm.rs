@@ -1056,3 +1056,73 @@ fn dispatch_intent_id_serializes_competitors_and_preserves_uncertainty() {
         "to":"fixer2","body":"Task checkout revision 2: inspect retry behavior"}),
     );
 }
+
+#[test]
+fn queued_messages_remain_in_inbox_until_attributable_acknowledgment() {
+    let p = Project::new();
+    setup(&p);
+    for id in ["queued-a", "queued-b"] {
+        p.write(
+            "message",
+            json!({"actor":"fixer","id":id,"to":"reviewer",
+            "body":format!("Review {id} revision 2")}),
+        );
+        p.write(
+            "delivery",
+            json!({"actor":"fixer","id":id,"status":"uncertain"}),
+        );
+    }
+    let before = p.ok("history", json!({}))["sequence"].clone();
+    let inbox = p.ok("inbox", json!({"actor":"reviewer"}));
+    assert_eq!(inbox["result"]["queued-a"]["status"], "uncertain");
+    assert_eq!(inbox["result"]["queued-b"]["status"], "uncertain");
+    assert_eq!(p.ok("history", json!({}))["sequence"], before);
+    let observation = json!({"message_id":"queued-a","recipient":"reviewer",
+        "body":"Review queued-a revision 2","host":"codex",
+        "thread":"thread-reviewer","turn":"attributable-send-a"});
+    for (field, value) in [
+        ("message_id", "queued-b"),
+        ("body", "Review queued-b revision 2"),
+    ] {
+        let mut wrong = observation.clone();
+        wrong[field] = json!(value);
+        let (out, result) = p.raw(
+            "ack",
+            json!({"request_id":format!("wrong-{field}"),
+            "actor":"reviewer","id":"queued-a","observation":wrong,
+            "acknowledgment":"synthetic recipient reply"}),
+        );
+        assert!(!out.status.success());
+        assert_eq!(
+            result["code"],
+            "receipt does not match message and recipient thread"
+        );
+    }
+    // Only an attributable synthetic host observation permits recording this ack.
+    p.write(
+        "ack",
+        json!({"actor":"reviewer","id":"queued-a","observation":observation,
+        "acknowledgment":"synthetic recipient reply in reply-a"}),
+    );
+    let inbox = p.ok("inbox", json!({"actor":"reviewer"}));
+    assert!(inbox["result"].get("queued-a").is_none());
+    assert_eq!(inbox["result"]["queued-b"]["status"], "uncertain");
+    let mut reused = observation;
+    reused["message_id"] = json!("queued-b");
+    reused["body"] = json!("Review queued-b revision 2");
+    let (out, result) = p.raw(
+        "ack",
+        json!({"request_id":"reused-turn",
+        "actor":"reviewer","id":"queued-b","observation":reused,
+        "acknowledgment":"synthetic recipient reply"}),
+    );
+    assert!(!out.status.success());
+    assert_eq!(
+        result["code"],
+        "host turn already attributed to another message"
+    );
+    assert_eq!(
+        p.ok("inbox", json!({"actor":"reviewer"}))["result"]["queued-b"]["status"],
+        "uncertain"
+    );
+}
