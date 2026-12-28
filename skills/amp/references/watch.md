@@ -58,6 +58,16 @@ When progress stops. Block only the affected criterion. On the first idle or blo
 
 After two unchanged checks, audit every unresolved project even if previously marked blocked. If the reason is unclear, request one diagnostic for the same cause and evidence asking what was tried, what rules out independent work and what would unlock it. Do not repeat it, reset attempt limits, disturb healthy jobs, override pauses or stack pending prompts. If all remaining paths are gated, exhausted or awaiting input, notify the user once with the exact unlock for each project and any decisions needed. Never silently carry an all-blocked roster forward without this summary. Save the blocker, last result, next trigger and escalation state in the thread checkpoint. On later checks compare against new evidence or authority and resume eligible work immediately. Stay quiet on unchanged, already reported gates.
 
+Project grant expiry stops project writes and dispatch under that grant.
+It does not remove a target from a separately authorized read-only Watch.
+Keep the roster and checkpoint, surface impending expiry once with the
+pending work and required user authorization, and continue permitted
+thread-only observation. Honor user stops, revocations and Watch consent
+expiry. A worker cannot renew a grant. Never renew automatically or change
+the schedule during a heartbeat. Grant renewal requires real user
+authorization for the bounded scope; schedule changes require separately
+authorized setup. The heartbeat cannot use the AMP CLI or journal.
+
 Count a recovery only when the worker reports a new verified result advancing an unmet criterion. Track replies, already covered checks, diagnoses and remaining blockers separately. Preserve past counts as historical when their basis is unclear.
 
 Bound recovery. Compare different routes. Test at most two distinct alternatives per underlying cause across ticks, agents and handoffs. Count actual attempts, not prompts. A second needs a specific prediction. Stop sooner when none is viable. Park exhausted steps and pivot to the highest-priority independent unmet criterion. Reopen only when new evidence or authorization changes feasibility. Preserve prior history.

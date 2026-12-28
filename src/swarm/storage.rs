@@ -605,3 +605,155 @@ mod tests {
         fs::remove_dir_all(path).unwrap();
     }
 }
+
+#[cfg(test)]
+mod expired_grant_tests {
+    use super::super::views;
+    use super::*;
+
+    #[test]
+    fn expired_grant_keeps_reads_but_fences_work_until_user_grants_again() {
+        let path = std::env::temp_dir().join(format!(
+            "amp-expiry-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir(&path).unwrap();
+        {
+            let mut j = Journal::open(&path).unwrap();
+            j.append("init", json!({"request_id":"init","project":"p","orchestrator":"o",
+                "grant":{"actions":["*"],"models":["luna"],"max_agents":3,"budget":10,"expires":100}}), 10).unwrap();
+            j.append(
+                "team",
+                json!({"request_id":"team","actor":"o","id":"eng","lead":"lead"}),
+                11,
+            )
+            .unwrap();
+            for id in ["lead", "worker"] {
+                j.append(
+                    "agent",
+                    json!({"request_id":id,"actor":"o","id":id,"role":id,
+                    "team":"eng","host":"local","thread":id,"model":"luna"}),
+                    11,
+                )
+                .unwrap();
+            }
+            j.append(
+                "task",
+                json!({"request_id":"task","actor":"lead","id":"t","team":"eng",
+                "goal":"fix","scope":"fix","checks":["test"],"deps":[],"budget":1}),
+                12,
+            )
+            .unwrap();
+            j.append(
+                "assign",
+                json!({"request_id":"assign","actor":"lead","task":"t",
+                "owner":"worker","revision":1}),
+                12,
+            )
+            .unwrap();
+            j.append(
+                "begin",
+                json!({"request_id":"begin","actor":"o","run":"old"}),
+                13,
+            )
+            .unwrap();
+            let seq = j.sequence();
+            for (now, authorized) in [(99, true), (100, false), (101, false)] {
+                let status = views::read("status", j.state(), &json!({}), now).unwrap();
+                let beat =
+                    views::read("heartbeat", j.state(), &json!({"last_check":13}), now).unwrap();
+                assert_eq!(status["authorized"], authorized);
+                assert_eq!(beat["authorized"], authorized);
+                if !authorized {
+                    assert_eq!(beat["due"], false);
+                }
+                assert_eq!(j.sequence(), seq);
+            }
+            assert_eq!(
+                j.append("tick", json!({"request_id":"tick","actor":"worker"}), 100)
+                    .unwrap_err(),
+                "grant unavailable"
+            );
+            assert_eq!(
+                j.append(
+                    "renew",
+                    json!({"request_id":"renew","actor":"lead","agent":"worker"}),
+                    100
+                )
+                .unwrap_err(),
+                "grant unavailable"
+            );
+            assert_eq!(j.sequence(), seq);
+            let grant = json!({"actions":["*"],"models":["luna"],"max_agents":3,"budget":10,"expires":3000});
+            assert_eq!(
+                j.append(
+                    "grant",
+                    json!({"request_id":"bad-grant","actor":"worker","grant":grant}),
+                    100
+                )
+                .unwrap_err(),
+                "user direction required"
+            );
+            j.append(
+                "grant",
+                json!({"request_id":"user-grant","actor":"user","grant":grant}),
+                101,
+            )
+            .unwrap();
+            let status = views::read("status", j.state(), &json!({}), 101).unwrap();
+            assert_eq!(status["authorized"], true);
+            assert!(status["lease"].is_null());
+            assert_eq!(
+                j.append(
+                    "tick",
+                    json!({"request_id":"old-run","actor":"o","run":"old"}),
+                    101
+                )
+                .unwrap_err(),
+                "stale management run"
+            );
+            j.append(
+                "begin",
+                json!({"request_id":"new-run","actor":"o","run":"new"}),
+                101,
+            )
+            .unwrap();
+            j.append(
+                "stop",
+                json!({"request_id":"stop","actor":"user","task":"t"}),
+                102,
+            )
+            .unwrap();
+            assert_eq!(
+                views::read("status", j.state(), &json!({}), 102).unwrap()["stopped"],
+                json!(["t"])
+            );
+            j.append("revoke", json!({"request_id":"revoke","actor":"user"}), 103)
+                .unwrap();
+            let seq = j.sequence();
+            assert_eq!(
+                views::read("status", j.state(), &json!({}), 103).unwrap()["authorized"],
+                false
+            );
+            assert_eq!(
+                views::read("heartbeat", j.state(), &json!({}), 103).unwrap()["due"],
+                false
+            );
+            assert_eq!(
+                j.append(
+                    "tick",
+                    json!({"request_id":"revoked","actor":"worker"}),
+                    103
+                )
+                .unwrap_err(),
+                "grant unavailable"
+            );
+            assert_eq!(j.sequence(), seq);
+        }
+        fs::remove_dir_all(path).unwrap();
+    }
+}

@@ -241,6 +241,16 @@ For management runs, use `begin` with a unique run ID and pass `run` on
 Orchestrator writes. Recheck the 900-second lease and use `end` with the same
 ID. After expiry, acquire a fresh run before writing. Stop on revoked or
 expired grants, exhausted budget, user stops or uncertain host actions.
+Check `amp swarm status PROJECT_DIR` before acting. At project grant expiry,
+stop writes and dispatch under that grant. Report impending expiry once with
+the pending work and the exact authorization needed. Expiry does not delete a
+separately authorized read-only Watch. Preserve its roster and checkpoint
+while its own consent remains valid. Honor user stops, revocation and Watch
+consent expiry. Resume writes only after a real user authorizes a scoped new
+grant. Keep a separate sanitized user-authorization receipt keyed to the
+grant request_id, with the user turn reference and authorized scope. Do not
+add fields to the grant event or copy private messages or secrets. A new grant
+clears the old management lease, so begin a fresh run before writing.
 Continue independent authorized work where safe.
 
 Consult when a consequential coordination decision survives local checks.
