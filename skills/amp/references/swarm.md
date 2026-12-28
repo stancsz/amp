@@ -130,6 +130,22 @@ and the host permits it. Record its returned host and thread ID with `agent`.
 If the host cannot create or message that thread, report the capability gap and
 continue independent authorized work.
 
+For each task revision, the home manager is the sole dispatch sender. The
+Orchestrator coordinates with that manager instead of sending the same task
+to the worker. If responsibility must move, explicitly agree the transfer
+and reconcile the prior sender's intent and host readback first. A changed
+task owner or an expired lease alone does not prove the old send stopped.
+
+Use one stable message ID for the task and revision, such as
+`dispatch/<task>/r<revision>`, and record the intent with `if_sequence`
+from the current journal read. Only the writer of a newly committed intent may send. A duplicate receipt
+confirms the prior write and does not authorize another send. On a stale
+sequence or duplicate ID, reread the task, owner and existing intent. Check the owner and revision again before sending. A pending intent
+after interruption is not proof of no send. Hold an ambiguous send until
+attributable host readback settles it. A journal claim cannot make the
+external send atomic or guarantee exactly-once delivery. Only confirmed
+non-delivery permits an authorized retry.
+
 Read `tasks` and `context` for dependencies, revision and owner. Record
 `assign` with the next revision before sending the task to the verified thread
 through the host messaging tool. Include scope, checks, budget, revision and

@@ -963,3 +963,96 @@ fn user_direction_and_stop_notifications_cannot_be_withdrawn() {
         json!({"actor":"worker","id":"ordinary","status":"withdrawn","reason":"Never sent"}),
     );
 }
+
+#[test]
+fn dispatch_intent_id_serializes_competitors_and_preserves_uncertainty() {
+    let p = Project::new();
+    setup(&p);
+    task(&p, "checkout", "engineering", 20, &[]);
+    p.write(
+        "assign",
+        json!({"actor":"eng-lead","task":"checkout","owner":"fixer","revision":1}),
+    );
+    // The guide requires a shared ID. The ledger cannot identify semantically
+    // identical messages with different IDs or control the external host send.
+    let barrier = std::sync::Barrier::new(2);
+    let results = std::thread::scope(|scope| {
+        let workers: Vec<_> = ["eng-lead", "orch"]
+            .into_iter()
+            .map(|actor| {
+                let barrier = &barrier;
+                let p = &p;
+                scope.spawn(move || {
+                    barrier.wait();
+                    p.raw(
+                        "message",
+                        json!({
+                            "request_id":format!("dispatch-{actor}"),"actor":actor,
+                            "id":"dispatch/checkout/r1","to":"fixer",
+                            "body":"Task checkout revision 1: inspect retry behavior"
+                        }),
+                    )
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .map(|w| w.join().unwrap())
+            .collect::<Vec<_>>()
+    });
+    assert_eq!(
+        results
+            .iter()
+            .filter(|(out, _)| out.status.success())
+            .count(),
+        1
+    );
+    assert_eq!(
+        results
+            .iter()
+            .filter(
+                |(out, result)| !out.status.success() && result["code"] == "duplicate message id"
+            )
+            .count(),
+        1
+    );
+    let history = p.ok("history", json!({}));
+    let sender = history["result"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| &e["event"])
+        .find(|e| e["op"] == "message" && e["id"] == "dispatch/checkout/r1")
+        .unwrap()["actor"]
+        .as_str()
+        .unwrap();
+    p.write(
+        "delivery",
+        json!({"actor":sender,"id":"dispatch/checkout/r1","status":"uncertain"}),
+    );
+    p.write(
+        "assign",
+        json!({"actor":"eng-lead","task":"checkout","owner":"fixer2","revision":2}),
+    );
+    let context = p.ok("context", json!({"actor":"eng-lead","task":"checkout"}));
+    assert_eq!(context["result"]["task"]["revision"], 2);
+    assert_eq!(context["result"]["task"]["owner"], "fixer2");
+    p.reject(
+        "delivery",
+        json!({"request_id":"withdraw-uncertain","actor":sender,
+        "id":"dispatch/checkout/r1","status":"withdrawn","reason":"Owner changed"}),
+        "invalid delivery transition",
+    );
+    // Synthetic host readback confirms the first send failed before dispatch
+    // of the replacement revision. Uncertainty alone cannot authorize it.
+    p.write(
+        "delivery",
+        json!({"actor":sender,"id":"dispatch/checkout/r1","status":"failed"}),
+    );
+    // A distinct revision can have its own intent after ownership reconciliation.
+    p.write(
+        "message",
+        json!({"actor":"eng-lead","id":"dispatch/checkout/r2",
+        "to":"fixer2","body":"Task checkout revision 2: inspect retry behavior"}),
+    );
+}
