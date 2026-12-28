@@ -155,7 +155,7 @@ fn checkout_handoff_restart_and_stale_review() {
         "evidence":["retry independently checked","ordinary purchase checked"]}),
     );
     let report = p.ok("report", json!({}));
-    assert_eq!(report["result"]["summary"]["complete"], true);
+    assert_eq!(report["result"]["summary"]["complete"], false);
     assert_eq!(
         report["result"]["summary"]["verified"]["checkout"]["revision"],
         2
@@ -165,6 +165,52 @@ fn checkout_handoff_restart_and_stale_review() {
     assert!(quiet["result"]["summary"].is_null());
     let status = p.ok("status", json!({}));
     assert_eq!(status["result"]["active_tasks"], 0);
+    assert_eq!(status["result"]["missing_handoffs"], json!(["checkout"]));
+    p.reject(
+        "message",
+        json!({"request_id":"wrong-recipient","actor":"reviewer",
+        "id":"wrong","to":"fixer2","body":"passed","task":"checkout","revision":2}),
+        "invalid result handoff",
+    );
+    p.reject(
+        "message",
+        json!({"request_id":"old-revision","actor":"reviewer",
+        "id":"old","to":"orch","body":"passed","task":"checkout","revision":1}),
+        "invalid result handoff",
+    );
+    p.write(
+        "message",
+        json!({"actor":"reviewer","id":"result","to":"orch",
+        "body":"Independent checks passed","task":"checkout","revision":2}),
+    );
+    assert_eq!(
+        p.ok("report", json!({}))["result"]["summary"]["complete"],
+        false
+    );
+    p.write(
+        "delivery",
+        json!({"actor":"reviewer","id":"result","status":"sent"}),
+    );
+    assert_eq!(
+        p.ok("report", json!({}))["result"]["summary"]["complete"],
+        false
+    );
+    p.write("ack", json!({"actor":"orch","id":"result"}));
+    let final_report = p.ok("report", json!({}));
+    assert_eq!(final_report["result"]["summary"]["complete"], true);
+    assert_eq!(
+        final_report["result"]["summary"]["messages"]["result"]["status"],
+        "acknowledged"
+    );
+    p.write(
+        "direction",
+        json!({"actor":"user","task":"checkout","revision":2,
+        "goal":"Recheck retry","checks":["retry charges once"]}),
+    );
+    assert_eq!(
+        p.ok("report", json!({}))["result"]["summary"]["complete"],
+        false
+    );
 }
 
 #[test]
@@ -280,6 +326,10 @@ fn outage_handoff_reconciles_without_duplicate_delivery() {
     let inbox = p.ok("inbox", json!({"actor":"reviewer"}));
     assert_eq!(inbox["result"]["handoff"]["status"], "sent");
     p.write("ack", json!({"actor":"reviewer","id":"handoff"}));
+    assert_eq!(
+        p.ok("report", json!({}))["result"]["summary"]["messages"]["handoff"]["status"],
+        "acknowledged"
+    );
     assert!(
         p.ok("inbox", json!({"actor":"reviewer"}))["result"]
             .as_object()
@@ -304,11 +354,11 @@ fn user_stop_budget_and_management_lease() {
     );
     p.write(
         "spend",
-        json!({"actor":"fixer","task":"checkout","revision":1,"amount":20}),
+        json!({"actor":"fixer","task":"checkout","amount":20}),
     );
     p.reject(
         "spend",
-        json!({"request_id":"over-budget","actor":"fixer","task":"checkout","revision":1,"amount":1}),
+        json!({"request_id":"over-budget","actor":"fixer","task":"checkout","amount":1}),
         "task budget exceeded",
     );
     p.write("begin", json!({"actor":"orch","run":"run-1"}));
@@ -349,4 +399,215 @@ fn user_stop_budget_and_management_lease() {
     let heartbeat = p.ok("heartbeat", json!({}));
     assert_eq!(heartbeat["result"]["authorized"], false);
     assert_eq!(heartbeat["result"]["due"], false);
+}
+
+#[test]
+fn restart_reconciles_host_receipt_without_resending() {
+    let p = Project::new();
+    setup(&p);
+    let message = json!({"request_id":"message-intent","actor":"fixer","id":"handoff",
+        "to":"reviewer","body":"Review patch"});
+    let intent = p.ok("message", message.clone());
+
+    // The fixture models a host side effect outside the journal. Every CLI
+    // invocation opens and replays the journal in a new process.
+    let receipt = p.0.join("host-receipt");
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&receipt)
+        .unwrap();
+    use std::io::Write;
+    file.write_all(b"handoff:reviewer").unwrap();
+    file.sync_all().unwrap();
+    drop(file);
+
+    // Crash after host send, before the delivery record. Read back the
+    // fixture's receipt instead of sending again.
+    assert_eq!(
+        p.ok("inbox", json!({"actor":"reviewer"}))["result"]["handoff"]["status"],
+        "pending"
+    );
+    assert_eq!(fs::read(&receipt).unwrap(), b"handoff:reviewer");
+    let duplicate = p.ok("message", message);
+    assert_eq!(duplicate["sequence"], intent["sequence"]);
+    assert_eq!(duplicate["result"]["duplicate"], true);
+    let sent =
+        json!({"request_id":"delivery-record","actor":"fixer","id":"handoff","status":"sent"});
+    let recorded = p.ok("delivery", sent.clone());
+
+    // Crash after recording delivery, before acknowledgment. Replay the
+    // receipt, acknowledge once, and retry the same local write safely.
+    assert_eq!(
+        p.ok("inbox", json!({"actor":"reviewer"}))["result"]["handoff"]["status"],
+        "sent"
+    );
+    assert_eq!(p.ok("delivery", sent)["sequence"], recorded["sequence"]);
+    let ack = json!({"request_id":"ack-record","actor":"reviewer","id":"handoff"});
+    let acknowledged = p.ok("ack", ack.clone());
+    assert_eq!(p.ok("ack", ack)["sequence"], acknowledged["sequence"]);
+    assert!(
+        p.ok("inbox", json!({"actor":"reviewer"}))["result"]
+            .as_object()
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(fs::read(&receipt).unwrap(), b"handoff:reviewer");
+}
+
+#[test]
+fn committed_write_reports_registry_failure_and_rebuilds() {
+    let p = Project::new();
+    p.init();
+    let db = rusqlite::Connection::open(p.0.join(".amp/swarm-registry.sqlite3")).unwrap();
+    db.execute_batch("CREATE TRIGGER fail_snapshot_delete BEFORE DELETE ON snapshot BEGIN SELECT RAISE(ABORT, 'fixture'); END;").unwrap();
+    let team = json!({"request_id":"team-commit","actor":"orch","id":"eng","lead":"lead"});
+    let committed = p.ok("team", team.clone());
+    assert_eq!(
+        committed["result"]["registry_warning"],
+        "registry_unavailable"
+    );
+    let sequence = committed["sequence"].clone();
+    // A stale projection cannot authorize another write.
+    p.reject(
+        "team",
+        json!({"request_id":"other","actor":"orch","id":"other","lead":"other-lead"}),
+        "registry_unavailable",
+    );
+    assert_eq!(p.ok("history", json!({}))["sequence"], sequence);
+    db.execute_batch("DROP TRIGGER fail_snapshot_delete")
+        .unwrap();
+    drop(db);
+    let org = p.ok("org", json!({}));
+    assert_eq!(org["sequence"], sequence);
+    assert_eq!(org["result"]["teams"]["eng"]["lead"], "lead");
+    let retry = p.ok("team", team);
+    assert_eq!(retry["sequence"], sequence);
+    assert_eq!(retry["result"]["duplicate"], true);
+}
+
+#[test]
+fn recursive_teams_preserve_home_identity_and_route_results() {
+    let p = Project::new();
+    p.init();
+    p.write("team", json!({"actor":"orch","id":"eng","lead":"lead"}));
+    for id in ["lead", "worker"] {
+        agent(&p, id, "eng");
+    }
+    p.write(
+        "team",
+        json!({"actor":"worker","id":"child","lead":"worker","parent":"eng"}),
+    );
+    p.write(
+        "agent",
+        json!({"actor":"worker","id":"specialist","role":"Specialist",
+        "team":"child","host":"codex","thread":"thread-specialist","model":"luna-medium"}),
+    );
+    p.write(
+        "team",
+        json!({"actor":"specialist","id":"grandchild","lead":"specialist","parent":"child"}),
+    );
+    p.write(
+        "agent",
+        json!({"actor":"specialist","id":"qa","role":"QA",
+        "team":"grandchild","host":"codex","thread":"thread-qa","model":"luna-medium"}),
+    );
+    p.reject(
+        "team",
+        json!({"request_id":"cycle","actor":"specialist","id":"eng",
+        "lead":"specialist","parent":"grandchild"}),
+        "team already exists",
+    );
+    p.reject(
+        "team",
+        json!({"request_id":"outsider","actor":"qa","id":"bad",
+        "lead":"qa","parent":"eng"}),
+        "team changes require parent manager or member lead",
+    );
+    p.reject(
+        "team",
+        json!({"request_id":"unknown","actor":"orch","id":"bad",
+        "lead":"worker","parent":"missing"}),
+        "unknown parent team",
+    );
+    p.reject("agent", json!({"request_id":"duplicate-thread","actor":"worker","id":"copy",
+        "role":"Copy","team":"child","host":"codex","thread":"thread-worker","model":"luna-medium"}),
+        "thread already registered");
+    let org = p.ok("org", json!({}));
+    assert_eq!(org["result"]["agents"]["worker"]["team"], "eng");
+    assert_eq!(org["result"]["agents"]["worker"]["manager"], "lead");
+    assert_eq!(org["result"]["agents"]["specialist"]["team"], "child");
+    assert_eq!(org["result"]["agents"]["specialist"]["manager"], "worker");
+    assert_eq!(org["result"]["agents"]["qa"]["manager"], "specialist");
+    assert_eq!(org["result"]["teams"]["grandchild"]["parent"], "child");
+
+    for (id, sender, recipient) in [
+        ("peer", "worker", "specialist"),
+        ("escalation", "worker", "lead"),
+    ] {
+        p.write(
+            "message",
+            json!({"actor":sender,"id":id,"to":recipient,"body":"Review blocker"}),
+        );
+        p.write("delivery", json!({"actor":sender,"id":id,"status":"sent"}));
+        p.write("ack", json!({"actor":recipient,"id":id}));
+    }
+    for (id, team, manager, owner, reviewer, recipient) in [
+        ("root-task", "eng", "lead", "orch", "lead", "orch"),
+        (
+            "child-task",
+            "child",
+            "worker",
+            "worker",
+            "specialist",
+            "worker",
+        ),
+        (
+            "grand-task",
+            "grandchild",
+            "specialist",
+            "specialist",
+            "qa",
+            "specialist",
+        ),
+    ] {
+        p.write(
+            "task",
+            json!({"actor":manager,"id":id,"team":team,"goal":"Verify",
+            "scope":id,"checks":["check"],"deps":[],"budget":3}),
+        );
+        p.write(
+            "assign",
+            json!({"actor":manager,"task":id,"owner":owner,"reviewer":reviewer,"revision":1}),
+        );
+        p.write("spend", json!({"actor":owner,"task":id,"amount":1}));
+        p.reject(
+            "spend",
+            json!({"request_id":format!("over-{id}"),"actor":owner,
+            "task":id,"amount":3}),
+            "task budget exceeded",
+        );
+        p.write(
+            "submit",
+            json!({"actor":owner,"task":id,"revision":1,"evidence":["check"]}),
+        );
+        p.write("verify", json!({"actor":reviewer,"task":id,"revision":1,"passed":true,"evidence":["independent check"]}));
+        let message = format!("result-{id}");
+        p.write(
+            "message",
+            json!({"actor":reviewer,"id":message,"to":recipient,
+            "body":"Verified","task":id,"revision":1}),
+        );
+        p.write(
+            "delivery",
+            json!({"actor":reviewer,"id":message,"status":"sent"}),
+        );
+        p.write("ack", json!({"actor":recipient,"id":message}));
+    }
+    assert_eq!(
+        p.ok("report", json!({}))["result"]["summary"]["complete"],
+        true
+    );
+    let seq = p.ok("history", json!({}))["sequence"].clone();
+    assert_eq!(p.ok("org", json!({}))["sequence"], seq);
 }

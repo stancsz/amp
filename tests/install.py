@@ -22,6 +22,22 @@ with tempfile.TemporaryDirectory() as temp:
     assert (skill / "references/watch.md").read_bytes() == (root / "skills/amp/references/watch.md").read_bytes()
     assert (skill / "SKILL.md").read_text(encoding="utf8").count("## Watch selected threads") == 1
     assert not (home/".codex/hooks.json").exists()
+    swarm_guide = skill / "references/swarm.md"
+    assert swarm_guide.is_file()
+    assert "swarm_runtime.py" not in (skill / "SKILL.md").read_text(encoding="utf8")
+    assert "Dispatch through the host" in swarm_guide.read_text(encoding="utf8")
+    help_text = subprocess.check_output([str(installed), "help", "swarm"], text=True)
+    assert "org" in help_text and "leases" in help_text
+    project = home / "swarm-project"
+    project.mkdir()
+    def swarm(verb, data):
+        return json.loads(subprocess.check_output(
+            [str(installed), "swarm", verb, str(project), json.dumps(data)], text=True))
+    initial = swarm("init", {"request_id": "init", "project": "smoke", "orchestrator": "orch",
+                             "grant": {"actions": ["*"], "models": ["luna"], "max_agents": 2, "budget": 5}})
+    assert initial["status"] == "ok"
+    assert swarm("org", {})["result"]["orchestrator"] == "orch"
+
     workspace = [sys.executable, str(skill / "scripts/workspace.py")]
     env = dict(os.environ, HOME=str(home), USERPROFILE=str(home))
 

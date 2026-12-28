@@ -31,3 +31,10 @@ Keep private notes outside repositories under `~/.codex/project-notes/<project-i
 3. Before handoff or delivery, compare each acceptance check with observed results. Leave a concrete next action for unfinished work or summarize completion. Promote only reusable, verified findings into `MEMORY.md` with a date and evidence reference. Correct stale lessons and skip duplicate entries.
 
 - Keep both files concise. Exclude secrets, raw conversations and private artifacts. When using an amp task journal, replay it before resuming. It remains authoritative for consultation usage and recorded checks. Notes never reset the consultation allowance.
+
+## AMP Swarm
+
+An explicit Swarm request authorizes launch and resume within the current
+scope and grant without repeated approval. Use the Rust CLI and the Swarm
+guide for ownership, dispatch, receipts and recovery. Respect user stops,
+expiry, budget and host permissions. Ask before expanding authority.
