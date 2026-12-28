@@ -138,6 +138,7 @@ enum Event {
         actor: String,
         id: String,
         lead: String,
+        previous_lead: Option<String>,
         parent: Option<String>,
     },
     Agent {
@@ -771,6 +772,7 @@ impl State {
                 actor,
                 id,
                 lead,
+                previous_lead,
                 parent,
             } => {
                 self.allowed(&actor, "team", now)?;
@@ -779,7 +781,19 @@ impl State {
                     nonempty(&id) && nonempty(&lead) && lead != "user",
                     "invalid team",
                 )?;
-                require(!self.teams.contains_key(&id), "team already exists")?;
+                if let Some(previous) = previous_lead {
+                    require(
+                        actor == self.orchestrator && lead == actor && parent.is_none(),
+                        "only orchestrator can assume root leadership",
+                    )?;
+                    let current = self.teams.get(&id).ok_or("unknown team")?;
+                    require(
+                        current.parent.is_none() && current.lead == previous && previous != lead,
+                        "expected a different current root lead",
+                    )?;
+                } else {
+                    require(!self.teams.contains_key(&id), "team already exists")?;
+                }
                 if let Some(ref parent_id) = parent {
                     let parent_team = self.teams.get(parent_id).ok_or("unknown parent team")?;
                     let leader = self.agent(&lead)?;
@@ -1388,6 +1402,40 @@ mod tests {
     use serde_json::json;
     fn apply(s: &mut State, v: Value) {
         s.apply(v, 10).unwrap();
+    }
+    #[test]
+    fn orchestrator_takes_root_lead() {
+        let mut s = State::default();
+        apply(
+            &mut s,
+            json!({"op":"init","project":"p","orchestrator":"o","grant":{"actions":["*"],"models":["luna-medium"],"max_agents":3,"budget":0}}),
+        );
+        apply(
+            &mut s,
+            json!({"op":"team","actor":"o","id":"eng","lead":"e"}),
+        );
+        apply(
+            &mut s,
+            json!({"op":"agent","actor":"o","id":"e","team":"eng","role":"Engineer","host":"local","thread":"worker","model":"luna-medium"}),
+        );
+        let change = json!({"op":"team","actor":"o","id":"eng","lead":"o","previous_lead":"e"});
+        for invalid in [
+            json!({"actor":"e"}),
+            json!({"previous_lead":"wrong"}),
+            json!({"lead":"other"}),
+        ] {
+            let mut bad = change.clone();
+            bad.as_object_mut()
+                .unwrap()
+                .extend(invalid.as_object().unwrap().clone());
+            assert!(s.apply(bad, 10).is_err());
+        }
+        apply(&mut s, change.clone());
+        assert!(s.apply(change, 10).is_err());
+        assert_eq!(s.teams["eng"].lead, "o");
+        assert!(!s.manager("e", "eng"));
+        assert_eq!(s.agents["e"].team, "eng");
+        assert!(s.messages.is_empty());
     }
     #[test]
     fn lease_and_revocation() {
