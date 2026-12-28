@@ -53,6 +53,19 @@ class CheckpointIntegration(unittest.TestCase):
         with self.assertRaises((ValueError, OSError)):
             consult.checkpoint_decision(self.scratch, self.event(), tier="routine")
 
+    def test_remaining_requires_all_checkpoints_before_complete(self):
+        self.scratch.write_text(self.scratch.read_text(encoding="utf-8").replace(
+            "## Outcomes\n", "## Outcomes\n- [x] Export | verified\n"), encoding="utf-8")
+        self.assertEqual(workspace.remaining(self.scratch), 2)
+        self.scratch.write_text(self.scratch.read_text(encoding="utf-8").replace(
+            "- [x] Export | verified", "- [ ] Export"), encoding="utf-8")
+        self.assertEqual(workspace.remaining(self.scratch), 1)
+        self.scratch.write_text(self.scratch.read_text(encoding="utf-8").replace(
+            "- [ ] Export", "- [x] Export | verified"), encoding="utf-8")
+        for kind in checkpoints.KINDS:
+            checkpoints.record(self.scratch, "task", self.event(kind))
+        self.assertEqual(workspace.remaining(self.scratch), 0)
+
     def test_gate_requires_five_decisions_and_rejects_stale_evidence(self):
         with self.assertRaises(ValueError):
             delivery_gate.decide(self.report())

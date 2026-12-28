@@ -21,6 +21,7 @@ def paths(project, task, base):
 
 def remaining(scratch, inspected_now=None):
     from checkpoints import participates, audit
+    result = None
     try:
         if participates(scratch):
             result = audit(scratch, scratch.parent.name)
@@ -58,6 +59,9 @@ def remaining(scratch, inspected_now=None):
         elif not match[2].partition("|")[2].strip():
             print("Missing evidence:", row)
             status = 2
+    if status == 0 and result is not None and result["missing"]:
+        print("Checkpoint decisions missing:", ", ".join(result["missing"]))
+        return 2
     if status == 0 and (scratch.parent / "review.json").exists():
         try:
             from review import gate
