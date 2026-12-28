@@ -406,3 +406,5 @@ Validate examples locally. Synthetic responses test plumbing only.
   "payload": {}
 }
 ```
+
+See [Recovery lessons](references/lessons.md) for verified project observations.
