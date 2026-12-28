@@ -321,3 +321,17 @@ Use a sanitized packet such as
   "payload": {}
 }
 ```
+
+## Read actionable journal status
+
+`amp swarm attention PROJECT_DIR` lists stale assigned tasks, blockers,
+reviews, missing task-linked result handoffs and unacknowledged messages.
+Each item names the recorded responsible actor, revision or message ID where
+available, evidence and a suggested next check. A task is stale after 1,800
+seconds without a task update. An agent tick does not reset this timer.
+An acknowledged unlinked message cannot close a required task handoff.
+
+This view reads journal claims. It cannot establish host ownership, execution,
+delivery or permissions. Inspect actual host readback before acting, and never
+resend an ambiguous message. Expired or revoked grants allow inspection only.
+The view does not renew grants, wake workers or change the journal.
