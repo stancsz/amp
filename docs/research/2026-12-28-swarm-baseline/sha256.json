@@ -1,7 +1,7 @@
 {
   "examples/swarm_sim_state.rs": "b0b54657914be245f47bf92079200db8adcfa968bf48e00368a40e8fb8f97912",
-  "skills/amp/references/swarm.md": "a6573f6a80e7e9e07ae3b4ae302e7b0a1e134256d619f8307699dc2ab5009653",
-  "src/swarm/domain.rs": "6c73b7ce91bf1afadec3a73bf23f9b92f55c942cfcced2b50d801e90cfb04216",
+  "skills/amp/references/swarm.md": "1fc196d3693f1d4c92ccde5efb74d19ba09f1f718bd7189a706d253ad3dc72de",
+  "src/swarm/domain.rs": "221d2117085f9349a75c334fec7a039d2ef43015399ae318c3a210ec3a400b28",
   "src/swarm/mod.rs": "85a379059f5cf77a6aaf8248712f5f4d31114f0726dff990afef58f8331df766",
   "src/swarm/registry.rs": "e288de9108f40b0fe9056d48233aa0a5f02f9176e9af8c16f1f11eae110fc7df",
   "src/swarm/storage.rs": "552997b214d0ddde38d019f26943eafd610fa374a395b7c840158810413577d3",
@@ -9,5 +9,5 @@
   "tests/fixtures/swarm_mission_legacy.py": "8fc35c9dc5ccf2e2a3abc1cdc4c3de00b8457c797bd9d079e92ffa5f453cbdf9",
   "tests/swarm_simulator.py": "06f5e684cbef68de291911b153ec19697357b8d7a82357ba4a02cd4df2b1d841",
   "docs/research/2026-12-28-swarm-baseline/simulation.json": "c24ccdbd3ab32a6d009a5e0d825ebd2ed182b77e708f05a0ed14759e48e05d6f",
-  "tests/swarm.rs": "5ece1af7ee6d3804ea0186fdc2601f9b6cb00a7efffe208a864de199670147fd"
+  "tests/swarm.rs": "a38697bb52e022a6a705850373cd0daf41853ceb1684333bc11cd6346335d121"
 }
