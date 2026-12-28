@@ -38,7 +38,10 @@ Keep private notes outside repositories under `~/.codex/project-notes/<project-i
 
 ## AMP Swarm
 
-An explicit Swarm request authorizes launch and resume within the current
+Use QA as the role name and AMP Swarm — QA as its thread title. Keep QA independent of implementation.
+Scaffolding prepares the roster and ownership. Leave workers idle until a separate run request.
+
+An explicit Swarm run request authorizes launch and resume within the current
 scope and grant without repeated approval. Use the Rust CLI and the Swarm
 guide for ownership, dispatch, receipts and recovery. Respect user stops,
 expiry, budget and host permissions. Ask before expanding authority.

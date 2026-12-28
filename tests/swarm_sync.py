@@ -23,7 +23,8 @@ class SyncTests(unittest.TestCase):
             self.assertIn("## Scaffold a team", guide)
             self.assertIn("separate run request", guide)
             self.assertIn("one owner", guide)
-            self.assertIn("acknowledgment", guide)
+            self.assertIn("Do not send assignments or request acknowledgments", guide)
+            self.assertIn("AMP Swarm — QA", guide)
             self.assertIn("Reconcile uncertain", guide)
 
     def fixture(self, home):

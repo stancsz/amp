@@ -227,6 +227,12 @@ mod tests {
         ));
         let first = root.join("first");
         let second = root.join("second");
+        // Upgrade the original two-column index on first open.
+        std::fs::create_dir_all(first.join(".amp")).unwrap();
+        Connection::open(first.join(".amp/swarm-registry.sqlite3"))
+            .unwrap()
+            .execute_batch("CREATE TABLE teams (id TEXT PRIMARY KEY, lead TEXT NOT NULL)")
+            .unwrap();
         std::fs::create_dir_all(&first).unwrap();
         std::fs::create_dir_all(&second).unwrap();
         {

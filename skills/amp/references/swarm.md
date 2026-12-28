@@ -10,7 +10,7 @@ The Orchestrator can own and execute tasks too. The repository's
 ## Start and inspect
 
 Confirm the user's scope, permitted actions, models, staffing, budget and
-expiry. An explicit Swarm request authorizes launch and resume within the
+expiry. An explicit Swarm run request authorizes launch and resume within the
 current grant without another approval prompt. Record the grant in the project
 journal. Ask before expanding it or when the host requires confirmation.
 The CLI records identities supplied by the caller. Verify host thread identity,
@@ -348,49 +348,24 @@ resolved, and the view never withdraws, sends or acknowledges anything.
 
 ## Scaffold a team
 
-For `$amp-swarm scaffold a team for this plan`, prepare the team and wait
-for a separate run request. Scaffolding authorizes coordination setup within
-the user's scope, including assignment delivery and acknowledgment. It does
-not authorize implementing the assigned tasks.
+Prepare the roster and ownership within the grant. Leave everyone idle.
+Wait for a separate run request before dispatch, implementation or testing.
+Do not send assignments or request acknowledgments during setup.
 
-1. Read the plan and relevant project instructions. Inspect existing Swarm
-   state and host threads before choosing roles. For a small task, keep one
-   accountable lead. Add an engineer and independent reviewer for a feature
-   when their work warrants separate ownership. Add specialists only for
-   distinct deliverables. Explain each role and name one owner per task.
-2. Check the actual grant, available models, capacity, budget and host
-   permissions. A preview may show roles and assignments without creating
-   threads or writing a journal. If setup lacks authority, show the proposed
-   team and the exact missing permission. Continue independent authorized
-   setup without expanding the grant.
-3. Reuse healthy qualified threads after verifying their identity and
-   ownership. Create only missing authorized threads. Register their actual
-   host, thread and model with the existing team and agent operations.
-   Never register a guessed identity or duplicate a host thread.
-4. Record tasks with scope, checks, dependencies, budget and one owner.
-   Assign the current revision. Deliver each responsibility through the
-   host with the goal, scope, checks, dependencies, manager, reporting route,
-   task revision and an explicit instruction to wait for a separate run
-   request before implementation. Require the recipient's acknowledgment.
-   Record that waiting boundary in the task context.
-5. Show the actual team links, ownership and acknowledgments. Identify
-   incomplete setup and missing permissions. Remain ready until the user
-   separately requests a run within a current grant. Do not start work merely
-   because a responsibility was acknowledged.
+1. Inspect the plan, grant, journal and host threads. Reuse qualified threads
+   and register only verified host identities within the budget.
+2. Name the current thread AMP Swarm — Orchestrator and make it the root
+   team lead by default. If leadership is explicitly separate, name the lead
+   AMP Swarm — Lead. Update titles when roles change and report protected titles.
+3. Add Engineer for implementation and Researcher for investigation and
+   recommendations when warranted. Use QA as the role name and AMP Swarm — QA as its thread title. Keep QA independent of implementation.
+4. Record one owner per planned task, dependencies and acceptance checks.
+   Report team links, ownership and missing permissions, then stop.
 
-Use a short assignment message such as
-
-```text
-Role: Engineer | Manager: Engineering Lead | Task: retry-fix, revision 1
-Goal: Handle a transient retry failure.
-Scope: Retry handling and its tests. Check: Retry succeeds after one failure.
-Dependencies: None. Report evidence and blockers to Engineering Lead.
-Please acknowledge these responsibilities. Wait for a separate run request
-before implementing the task.
-```
-
-Use the actual task, manager, checks and revision from the journal. Include
-the plan reference and budget when applicable.
+To transfer an existing root team to the orchestrator, use the team operation
+with the current team id, the orchestrator as actor and lead, the observed
+lead as `previous_lead` and the journal sequence as `if_sequence`. Recheck
+ownership if the journal changed.
 
 Host operations and journal writes can fail separately. On interruption,
 inspect the journal and actual host ownership and receipts before continuing
