@@ -4,7 +4,8 @@ Use AMP locally for small tasks. For an authorized extended project, use the
 project journal and persistent host chat threads for role agents. Create a thread
 only when work needs it. Reuse qualified idle threads. Any team member may
 lead a child team within the grant while retaining its home team and manager.
-The Orchestrator can own and execute tasks too.
+The Orchestrator can own and execute tasks too. The repository's
+`docs/AMP-SWARM-PRD.md` describes the proposed user view.
 
 ## Start and inspect
 
