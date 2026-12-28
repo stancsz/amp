@@ -145,6 +145,36 @@ blockers, dependencies, leases and pending deliveries on each check. Select the
 next ready task while unrelated blocked work waits.
 An explicit host permission requirement still applies to host operations.
 
+## Recover repeated blocked routing
+
+For a repeated manager blocker, read the current task and revision, owner,
+dependencies and host recipient thread. Only mark an eligible assigned task
+blocked when you own it and can name its blocker. Do not change another
+worker's task or treat a live lease as progress.
+
+Match the exact message ID and body in the recipient's host thread before
+recording delivery. Record acknowledgment only from the recipient's actual
+reply. An authorized home lead or Orchestrator may record that observed reply
+as the proxy actor. Never impersonate the recipient. If readback or the reply
+is missing, retain pending or uncertain state and do not resend an ambiguous
+message. The journal records supplied evidence and cannot inspect host chat.
+
+Route the unresolved issue once to the home lead with the missing capability,
+current task revision and the next actionable check. If you are the lead,
+escalate a cross-team conflict to the Orchestrator. Suppress the same escalation
+until evidence, ownership or the required action changes. Continue independent
+ready work within the grant. Respect host permissions, user stops, revocation
+and budget limits. Stop the affected action if authorization or ownership is
+uncertain.
+
+Check both cases before claiming recovery
+
+- A matching recipient reply permits a truthful authorized proxy receipt.
+  A sent message without a reply remains sent and awaiting acknowledgment.
+- A missing thread or mismatched body prevents acknowledgment and resend.
+  Report the capability gap once, then select independent ready work if any.
+  A repeated turn with unchanged evidence creates no new escalation.
+
 ## Report in the Orchestrator's thread
 
 Each Orchestrator reports to the user in its own project thread. On a material
