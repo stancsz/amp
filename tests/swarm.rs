@@ -787,3 +787,179 @@ fn revoked_root_cannot_bind() {
         "grant unavailable",
     );
 }
+
+#[test]
+fn withdraw_obsolete_unsent_result_handoff_without_hiding_required_work() {
+    let p = Project::new();
+    p.init();
+    p.write("team", json!({"actor":"orch","id":"eng","lead":"lead"}));
+    for id in ["lead", "worker", "qa"] {
+        agent(&p, id, "eng");
+    }
+    p.write(
+        "task",
+        json!({"actor":"lead","id":"fix","team":"eng","goal":"Fix",
+        "scope":"fix","checks":["check"],"deps":[],"budget":3}),
+    );
+    p.write(
+        "assign",
+        json!({"actor":"lead","task":"fix","owner":"worker","reviewer":"qa","revision":1}),
+    );
+    p.write(
+        "submit",
+        json!({"actor":"worker","task":"fix","revision":1,"evidence":["check"]}),
+    );
+    p.write(
+        "verify",
+        json!({"actor":"qa","task":"fix","revision":1,"passed":true,"evidence":["pass"]}),
+    );
+    p.write(
+        "message",
+        json!({"actor":"qa","id":"old","to":"orch","body":"Result","task":"fix","revision":1}),
+    );
+    p.reject("delivery", json!({"request_id":"outsider","actor":"worker","id":"old","status":"withdrawn","reason":"Superseded"}), "not message sender");
+    p.reject(
+        "delivery",
+        json!({"request_id":"no-reason","actor":"qa","id":"old","status":"withdrawn"}),
+        "withdrawal reason required",
+    );
+    p.write("delivery", json!({"actor":"qa","id":"old","status":"withdrawn","reason":"Superseded before host send"}));
+    assert!(
+        p.ok("inbox", json!({"actor":"orch"}))["result"]
+            .get("old")
+            .is_none()
+    );
+    let status = p.ok("status", json!({}));
+    assert_eq!(status["result"]["pending"], json!([]));
+    assert_eq!(status["result"]["missing_handoffs"], json!(["fix"]));
+    let report = p.ok("report", json!({}));
+    assert_eq!(
+        report["result"]["summary"]["messages"]["old"]["status"],
+        "withdrawn"
+    );
+    p.write("message", json!({"actor":"qa","id":"replacement","to":"orch","body":"Result corrected","task":"fix","revision":1}));
+    p.write(
+        "delivery",
+        json!({"actor":"qa","id":"replacement","status":"sent"}),
+    );
+    p.reject("delivery",json!({"request_id":"late","actor":"qa","id":"replacement","status":"withdrawn","reason":"No"}),"invalid delivery transition");
+    p.write("ack", json!({"actor":"orch","id":"replacement"}));
+    assert_eq!(
+        p.ok("status", json!({}))["result"]["missing_handoffs"],
+        json!([])
+    );
+}
+
+#[test]
+fn withdrawal_requires_sender_and_confirmed_non_delivery() {
+    let p = Project::new();
+    p.init();
+    p.write("team", json!({"actor":"orch","id":"eng","lead":"lead"}));
+    for id in ["lead", "worker", "qa"] {
+        agent(&p, id, "eng");
+    }
+    for id in ["pending", "failed", "uncertain", "sent"] {
+        p.write(
+            "message",
+            json!({"actor":"worker","id":id,"to":"qa","body":"Check"}),
+        );
+    }
+    p.write(
+        "delivery",
+        json!({"actor":"worker","id":"failed","status":"failed"}),
+    );
+    p.write(
+        "delivery",
+        json!({"actor":"worker","id":"uncertain","status":"uncertain"}),
+    );
+    p.write(
+        "delivery",
+        json!({"actor":"worker","id":"sent","status":"sent"}),
+    );
+    for id in ["uncertain", "sent"] {
+        p.reject(
+            "delivery",
+            json!({"request_id":format!("withdraw-{id}"),"actor":"worker",
+            "id":id,"status":"withdrawn","reason":"Obsolete"}),
+            "invalid delivery transition",
+        );
+    }
+    p.reject(
+        "delivery",
+        json!({"request_id":"bad-reason","actor":"worker","id":"pending",
+        "status":"withdrawn","reason":"  "}),
+        "withdrawal reason required",
+    );
+    p.reject(
+        "delivery",
+        json!({"request_id":"extraneous","actor":"worker","id":"pending",
+        "status":"failed","reason":"Obsolete"}),
+        "reason requires withdrawal",
+    );
+    p.write("delivery",json!({"actor":"orch","id":"pending","status":"withdrawn","reason":"Cancelled before send"}));
+    p.write("delivery",json!({"actor":"worker","id":"failed","status":"withdrawn","reason":"Confirmed non-delivery"}));
+    p.reject(
+        "delivery",
+        json!({"request_id":"reopen","actor":"worker","id":"pending","status":"failed"}),
+        "invalid delivery transition",
+    );
+    let inbox = p.ok("inbox", json!({"actor":"qa"}));
+    assert!(inbox["result"].get("pending").is_none());
+    assert!(inbox["result"].get("failed").is_none());
+    assert!(inbox["result"].get("uncertain").is_some());
+    assert!(inbox["result"].get("sent").is_some());
+    assert_eq!(
+        p.ok("status", json!({}))["result"]["pending"],
+        json!(["sent", "uncertain"])
+    );
+    assert_eq!(
+        p.ok("report", json!({}))["result"]["summary"]["messages"]["failed"]["withdrawal_reason"],
+        "Confirmed non-delivery"
+    );
+}
+
+#[test]
+fn user_direction_and_stop_notifications_cannot_be_withdrawn() {
+    let p = Project::new();
+    p.init();
+    p.write("team", json!({"actor":"orch","id":"eng","lead":"lead"}));
+    for id in ["lead", "worker"] {
+        agent(&p, id, "eng");
+    }
+    p.write(
+        "task",
+        json!({"actor":"lead","id":"fix","team":"eng","goal":"Fix",
+        "scope":"fix","checks":["check"],"deps":[],"budget":3}),
+    );
+    p.write(
+        "assign",
+        json!({"actor":"lead","task":"fix","owner":"worker","revision":1}),
+    );
+    p.write(
+        "direction",
+        json!({"actor":"user","task":"fix","revision":1,"goal":"New direction","checks":["check"]}),
+    );
+    p.write("stop", json!({"actor":"user","task":"fix"}));
+    for revision in [2, 3] {
+        let id = format!("@user/fix/{revision}/worker");
+        p.reject(
+            "delivery",
+            json!({"request_id":format!("withdraw-{revision}"),"actor":"orch",
+            "id":id,"status":"withdrawn","reason":"Obsolete"}),
+            "user notification cannot be withdrawn",
+        );
+        assert!(
+            p.ok("inbox", json!({"actor":"worker"}))["result"]
+                .get(&id)
+                .is_some()
+        );
+    }
+    p.write(
+        "message",
+        json!({"actor":"worker","id":"ordinary","to":"lead","body":"Check"}),
+    );
+    p.write(
+        "delivery",
+        json!({"actor":"worker","id":"ordinary","status":"withdrawn","reason":"Never sent"}),
+    );
+}

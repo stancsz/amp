@@ -135,6 +135,21 @@ before any retry. Reuse the same request ID and payload for an uncertain local
 write. A successful write with `registry_warning` is already committed.
 Repair the index before further writes and do not resend the host message.
 
+Withdraw an obsolete intent only after confirming it was never sent, or that
+delivery definitively failed. The sender or Orchestrator may record
+`delivery` with `status: withdrawn` and a reason under the existing delivery
+grant. User notifications, including stop and direction changes, cannot be
+withdrawn. This records a local decision without contacting the host. The intent
+remains in history and reports but leaves the inbox and pending list.
+An unacknowledged required result still appears in `missing_handoffs`; create
+a new linked message if it still needs delivery. Never withdraw sent or
+uncertain messages. If a send might have occurred, reconcile host readback
+first and retain uncertainty until the outcome is known.
+
+```powershell
+'{"request_id":"withdraw-1","actor":"engineer","id":"obsolete-1","status":"withdrawn","reason":"Superseded before host send"}' | amp swarm delivery PROJECT_DIR -
+```
+
 On return, inspect actual behavioral evidence for the assigned revision and
 artifact. Run the acceptance checks or inspect their bound results. Record
 `submit` and independent `verify` only after the checks pass. A literal in a

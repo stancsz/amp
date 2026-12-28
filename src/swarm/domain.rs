@@ -72,6 +72,7 @@ pub(super) struct Message {
     pub(super) ack_observation: Option<Observation>,
     pub(super) ack_recorded_by: Option<String>,
     pub(super) acknowledgment: Option<String>,
+    pub(super) withdrawal_reason: Option<String>,
 }
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -198,6 +199,7 @@ enum Event {
         id: String,
         status: String,
         observation: Option<Observation>,
+        reason: Option<String>,
     },
     Ack {
         actor: String,
@@ -435,7 +437,8 @@ impl State {
         let verifier = t.verifier.as_ref()?;
         let recipient = self.handoff_recipient(t, verifier)?;
         self.messages.iter().find(|(_, m)| {
-            m.task.as_deref() == Some(id)
+            m.status != "withdrawn"
+                && m.task.as_deref() == Some(id)
                 && m.revision == Some(t.revision)
                 && m.verification_epoch == Some(t.verification_epoch)
                 && &m.from == verifier
@@ -552,6 +555,7 @@ impl State {
                         ack_observation: None,
                         ack_recorded_by: None,
                         acknowledgment: None,
+                        withdrawal_reason: None,
                     },
                 );
             }
@@ -1123,6 +1127,7 @@ impl State {
                         ack_observation: None,
                         ack_recorded_by: None,
                         acknowledgment: None,
+                        withdrawal_reason: None,
                     },
                 );
             }
@@ -1131,6 +1136,7 @@ impl State {
                 id,
                 status,
                 observation,
+                reason,
             } => {
                 self.allowed(&actor, "delivery", now)?;
                 require(self.online, "delivery unavailable during outage")?;
@@ -1144,14 +1150,30 @@ impl State {
                 )?;
                 let valid = match m.status.as_str() {
                     "pending" | "failed" => {
-                        matches!(status.as_str(), "sent" | "failed" | "uncertain")
+                        matches!(
+                            status.as_str(),
+                            "sent" | "failed" | "uncertain" | "withdrawn"
+                        )
                     }
                     "uncertain" => matches!(status.as_str(), "sent" | "failed"),
                     _ => false,
                 };
                 require(valid, "invalid delivery transition")?;
+                if status == "withdrawn" {
+                    require(
+                        m.from != "user" && !id.starts_with("@user/"),
+                        "user notification cannot be withdrawn",
+                    )?;
+                    require(
+                        reason.as_ref().is_some_and(|s| nonempty(s)),
+                        "withdrawal reason required",
+                    )?;
+                } else {
+                    require(reason.is_none(), "reason requires withdrawal")?;
+                }
                 m.status = status;
                 m.delivery_observation = observation;
+                m.withdrawal_reason = reason;
                 m.updated_at = now;
             }
             Event::Ack {
