@@ -178,6 +178,23 @@ class ProductQuality(unittest.TestCase):
             self.assertEqual(self.observe()["reason"], ["invalid-evidence"])
             self.assertGreater(ref.call_count, 0)
 
+    def test_notification_cache_detects_same_stat_different_bytes(self):
+        self.observe()
+        path = self.root / "sample.png"
+        original = path.read_bytes()
+        changed = bytearray(original)
+        changed[-1] ^= 1
+        with patch.object(pqg, "_stat_key", return_value=(1, 2, len(original), 3, 4)), \
+                patch.object(pqg, "_reference", wraps=pqg._reference) as ref:
+            # Establish the cache with the fixed metadata key.
+            self.observe()
+            ref.reset_mock()
+            self.assertIsNone(self.observe())
+            self.assertEqual(ref.call_count, 0)
+            path.write_bytes(changed)
+            self.assertEqual(self.observe()["reason"], ["invalid-evidence"])
+            self.assertGreater(ref.call_count, 0)
+
     def test_reject_fake_visual_even_with_matching_hash(self):
         path = self.root/"sample.png"
         path.write_bytes(b"not an image")
