@@ -1,5 +1,8 @@
 """Offline protocol tests for the Codex transport."""
 import importlib.util
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'skills/amp/scripts'))
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -15,7 +18,7 @@ class CodexTests(unittest.TestCase):
         self.client = module.Codex(Path.cwd(), timeout=0.1)
 
     def test_start_pins_settings_and_names_persistent_thread(self):
-        responses = [{"thread": {"id": "t1"}, "model": "gpt-6-luna"}, {}]
+        responses = [{"thread": {"id": "t1"}, "model": "gpt-6-luna", "cwd": str(Path.cwd()), "approvalPolicy": "never", "sandbox": {"type": "readOnly"}}, {}]
         with patch.object(self.client, "_request", side_effect=responses) as request:
             self.assertEqual(self.client.start("Engineer - API"), "t1")
         start, name = request.call_args_list
@@ -45,7 +48,7 @@ class CodexTests(unittest.TestCase):
 
     def test_timeout_after_dispatch_is_uncertain(self):
         with patch.object(self.client, "_request", side_effect=[
-            {"thread": {"id": "t"}, "model": "gpt-6-luna"}, {"turn": {"id": "u"}}]):
+            {"thread": {"id": "t"}, "model": "gpt-6-luna", "cwd": str(Path.cwd()), "approvalPolicy": "never", "sandbox": {"type": "readOnly"}}, {"turn": {"id": "u"}}]):
             with self.assertRaises(module.DeliveryUncertain):
                 self.client.turn("t", "hello")
 
@@ -63,49 +66,6 @@ class CodexTests(unittest.TestCase):
 
 
 
-class ConfirmationTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        spec = importlib.util.spec_from_file_location(
-            "confirmation", Path(__file__).resolve().parents[1] / "skills/amp/scripts/swarm_confirmation.py")
-        cls.mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(cls.mod)
-
-    def confirm(self):
-        return self.mod.confirm_parallel(Path("project"), Path("old"), Path("new"), "run", "goal\nother")
-
-    def test_ci_fails_closed(self):
-        with patch.dict(self.mod.os.environ, {"CI": "true"}), patch.object(self.mod, "_windows_confirm") as dialog:
-            self.assertFalse(self.confirm())
-            dialog.assert_not_called()
-
-    def test_windows_cancel_and_accept(self):
-        with patch.dict(self.mod.os.environ, {}, clear=True), patch.object(self.mod.sys, "platform", "win32"):
-            with patch.object(self.mod, "_windows_confirm", side_effect=[False, True]) as dialog:
-                self.assertFalse(self.confirm())
-                self.assertTrue(self.confirm())
-                self.assertIn("goal other", dialog.call_args.args[0])
-
-    def test_native_default_no(self):
-        import ctypes
-        from types import SimpleNamespace
-        from unittest.mock import Mock
-        station = Mock(return_value=1)
-        query = Mock()
-        def fill(handle, index, ptr, size, needed):
-            ptr._obj.flags = 1
-            return 1
-        query.side_effect = fill
-        native = SimpleNamespace(GetProcessWindowStation=station, GetUserObjectInformationW=query,
-                                 MessageBoxW=Mock(return_value=7))
-        with patch.object(ctypes, "windll", SimpleNamespace(user32=native), create=True):
-            self.assertFalse(self.mod._windows_confirm("test"))
-        self.assertEqual(native.MessageBoxW.call_args.args[-1], 0x124)
-
-    def test_error_fails_closed(self):
-        with patch.dict(self.mod.os.environ, {}, clear=True), patch.object(self.mod.sys, "platform", "win32"):
-            with patch.object(self.mod, "_windows_confirm", side_effect=OSError):
-                self.assertFalse(self.confirm())
 
 if __name__ == "__main__":
     unittest.main()

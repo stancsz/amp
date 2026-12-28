@@ -50,9 +50,11 @@ pub(super) struct Task {
     pub(super) user_stopped: bool,
     pub(super) revision: u64,
     pub(super) status: Status,
+    pub(super) progress: Vec<String>,
     pub(super) evidence: Vec<String>,
     pub(super) verification: Vec<String>,
     pub(super) verifier: Option<String>,
+    pub(super) verification_epoch: u64,
     pub(super) blocker: Option<String>,
     pub(super) updated_at: u64,
 }
@@ -61,6 +63,9 @@ pub(super) struct Message {
     pub(super) from: String,
     pub(super) to: String,
     pub(super) body: String,
+    pub(super) task: Option<String>,
+    pub(super) revision: Option<u64>,
+    pub(super) verification_epoch: Option<u64>,
     pub(super) status: String,
     pub(super) updated_at: u64,
 }
@@ -164,6 +169,8 @@ enum Event {
         id: String,
         to: String,
         body: String,
+        task: Option<String>,
+        revision: Option<u64>,
     },
     Delivery {
         actor: String,
@@ -219,6 +226,12 @@ enum Event {
         task: String,
         goal: String,
         checks: Vec<String>,
+    },
+    Progress {
+        actor: String,
+        task: String,
+        revision: u64,
+        evidence: String,
     },
     Tick {
         actor: String,
@@ -323,6 +336,21 @@ impl State {
     fn task(&self, id: &str) -> Result<&Task, String> {
         self.tasks.get(id).ok_or_else(|| "unknown task".into())
     }
+    pub(super) fn result_handoff(&self, id: &str, t: &Task) -> Option<(&String, &Message)> {
+        let verifier = t.verifier.as_ref()?;
+        let recipient = if verifier == &self.orchestrator {
+            t.owner.as_ref()?
+        } else {
+            &self.orchestrator
+        };
+        self.messages.iter().find(|(_, m)| {
+            m.task.as_deref() == Some(id)
+                && m.revision == Some(t.revision)
+                && m.verification_epoch == Some(t.verification_epoch)
+                && &m.from == verifier
+                && &m.to == recipient
+        })
+    }
     fn allocated(&self) -> u128 {
         self.tasks
             .values()
@@ -411,6 +439,7 @@ impl State {
                     t.status = Status::Blocked;
                     t.blocker = Some("Dependency changed".into());
                 }
+                t.progress.clear();
                 t.evidence.clear();
                 t.verification.clear();
                 t.verifier = None;
@@ -437,6 +466,9 @@ impl State {
                         from: "user".into(),
                         to,
                         body: body.into(),
+                        task: None,
+                        revision: None,
+                        verification_epoch: None,
                         status: "pending".into(),
                         updated_at: now,
                     },
@@ -598,6 +630,7 @@ impl State {
                 t.status = Status::Open;
                 t.owner = None;
                 t.reviewer = None;
+                t.progress.clear();
                 t.evidence.clear();
                 t.verification.clear();
                 t.verifier = None;
@@ -746,9 +779,11 @@ impl State {
                         user_stopped: false,
                         revision: 0,
                         status: Status::Open,
+                        progress: vec![],
                         evidence: vec![],
                         verification: vec![],
                         verifier: None,
+                        verification_epoch: 0,
                         blocker: None,
                         updated_at: now,
                     },
@@ -786,6 +821,7 @@ impl State {
                 t.reviewer = reviewer;
                 t.revision = revision;
                 t.status = Status::Assigned;
+                t.progress.clear();
                 t.evidence.clear();
                 t.verification.clear();
                 t.verifier = None;
@@ -857,6 +893,7 @@ impl State {
                 }
                 t.verification = evidence;
                 t.verifier = Some(actor);
+                t.verification_epoch += 1;
                 t.updated_at = now;
             }
             Event::Approve {
@@ -902,6 +939,8 @@ impl State {
                 id,
                 to,
                 body,
+                task,
+                revision,
             } => {
                 self.allowed(&actor, "message", now)?;
                 self.agent(&to)?;
@@ -910,12 +949,38 @@ impl State {
                     "invalid message",
                 )?;
                 require(!self.messages.contains_key(&id), "duplicate message id")?;
+                let verification_epoch = match (&task, revision) {
+                    (Some(task), Some(revision)) => {
+                        let t = self.task(task)?;
+                        require(
+                            t.status == Status::Verified
+                                && t.revision == revision
+                                && t.verifier.as_deref() == Some(&actor)
+                                && if actor == self.orchestrator {
+                                    t.owner.as_deref() == Some(&to)
+                                } else {
+                                    to == self.orchestrator
+                                },
+                            "invalid result handoff",
+                        )?;
+                        require(
+                            self.result_handoff(task, t).is_none(),
+                            "duplicate result handoff",
+                        )?;
+                        Some(t.verification_epoch)
+                    }
+                    (None, None) => None,
+                    _ => return Err("task and revision required together".into()),
+                };
                 self.messages.insert(
                     id,
                     Message {
                         from: actor,
                         to,
                         body,
+                        task,
+                        revision,
+                        verification_epoch,
                         status: "pending".into(),
                         updated_at: now,
                     },
@@ -1061,6 +1126,7 @@ impl State {
                         Status::Open
                     };
                 }
+                t.progress.clear();
                 t.evidence.clear();
                 t.verification.clear();
                 t.verifier = None;
@@ -1076,6 +1142,26 @@ impl State {
                     now,
                     "User changed task direction. Reconcile assignment and affected dependencies.",
                 );
+            }
+            Event::Progress {
+                actor,
+                task,
+                revision,
+                evidence,
+            } => {
+                self.allowed(&actor, "progress", now)?;
+                self.revision(&task, revision)?;
+                let t = self.tasks.get_mut(&task).ok_or("unknown task")?;
+                require(
+                    t.owner.as_deref() == Some(&actor) && t.status == Status::Assigned,
+                    "only assigned owner may report progress",
+                )?;
+                require(
+                    nonempty(&evidence) && !t.progress.contains(&evidence),
+                    "new progress evidence required",
+                )?;
+                t.progress.push(evidence);
+                t.updated_at = now;
             }
             Event::Tick { actor } => {
                 self.allowed(&actor, "tick", now)?;

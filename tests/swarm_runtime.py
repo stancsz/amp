@@ -1,541 +1,553 @@
-"""Runtime integration checks. Set AMP_SWARM_TEST_BIN to an offline-built amp binary."""
-import importlib.util
+"""Offline checks for the Codex Swarm approval and continuation boundary."""
+import sys
+import subprocess
+import time
+import contextlib
+import io
 import json
 import os
-from pathlib import Path
-import tempfile
-import subprocess
-import sys
 from types import SimpleNamespace
-from unittest.mock import patch
-import time
+from unittest.mock import patch, MagicMock
+from types import SimpleNamespace
+import tempfile
 import unittest
+from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_BIN = ROOT / "target/debug" / ("amp.exe" if os.name == "nt" else "amp")
-if "AMP_SWARM_TEST_BIN" not in os.environ and DEFAULT_BIN.is_file():
-    os.environ["AMP_SWARM_TEST_BIN"] = str(DEFAULT_BIN)
-
-SCRIPT = Path(__file__).resolve().parents[1] / "skills/amp/scripts/swarm_runtime.py"
-spec = importlib.util.spec_from_file_location("swarm_runtime", SCRIPT)
-runtime = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(runtime)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/amp/scripts"))
+from swarm_confirmation import approval_proposal, verify_approval
+from swarm_runtime import Runtime, validate_checks, checks_passed, worker_timeout, main
+from swarm_codex import Codex, CodexError, mxc_explicitly_disabled
 
 
-class FakeHost:
-    def __init__(self, fail_first=False, slow=False):
-        self.starts, self.turns = [], []
-        self.fail_first, self.slow = fail_first, slow
+class ApprovalTests(unittest.TestCase):
+    def test_provenance_and_scope(self):
+        cwd = Path.cwd()
+        journal = cwd / "journal"
+        proposal = approval_proposal(cwd, journal, "fix")
+        def thread(reply="approve", role="userMessage"):
+            return {"id": "origin", "cwd": str(cwd), "turns": [
+                {"items": [{"type": "agentMessage", "text": proposal}]},
+                {"items": [{"type": role, "content": [{"type": "text", "text": reply}],
+                            "text": reply}]}]}
+        self.assertTrue(verify_approval(thread(), "origin", cwd, journal, "fix"))
+        data = thread()
+        reminder = "**Swarm has not launched.** The goal is blocked pending your explicit approval.\n\nReply **approve** to authorize the scoped live run above. I’ll then launch the workers and show actual progress."
+        data["turns"].insert(1, {"items": [{"type": "agentMessage", "text": reminder}]})
+        self.assertTrue(verify_approval(data, "origin", cwd, journal, "fix"))
+        data["turns"].insert(1, {"items": [{"type": "userMessage", "content": [{"type": "text", "text": "stop"}]}]})
+        self.assertFalse(verify_approval(data, "origin", cwd, journal, "fix"))
+        self.assertTrue(verify_approval(thread("I approve, launch it"), "origin", cwd, journal, "fix"))
+        self.assertFalse(verify_approval(thread(), "origin", cwd, journal, "fix",
+                                         checks=[["python", "test.py"]]))
+        self.assertFalse(verify_approval(thread(), "origin", cwd, journal, "fix", interval=301))
+        for reply in ("I approve, launch it if tests pass", "I do not approve", "yes, but wait"):
+            self.assertFalse(verify_approval(thread(reply), "origin", cwd, journal, "fix"))
+        for data, identity, goal, resume in [
+            (thread("stop"), "origin", "fix", False),
+            (thread(role="agentMessage"), "origin", "fix", False),
+            (thread(), "other", "fix", False),
+            (thread(), "origin", "different", False),
+            (thread(), "origin", "fix", True),
+        ]:
+            self.assertFalse(verify_approval(data, identity, cwd, journal, goal, resume))
+        data = thread()
+        data["cwd"] = str(cwd / "other")
+        self.assertFalse(verify_approval(data, "origin", cwd, journal, "fix"))
+        data = thread()
+        data["turns"].append({"items": [{"type": "userMessage", "content": [
+            {"type": "text", "text": "stop"}]}]})
+        self.assertFalse(verify_approval(data, "origin", cwd, journal, "fix"))
 
-    def start(self, title):
-        self.starts.append(title)
-        return "thread-" + title
+    def test_transport_sandbox(self):
+        self.assertEqual(Codex(Path.cwd())._settings()["sandbox"], "read-only")
+        self.assertEqual(Codex(Path.cwd(), writable=True)._settings()["sandbox"], "workspace-write")
 
-    def turn(self, thread, prompt):
-        self.turns.append((thread, prompt))
-        if 'Return {"proposal"' in prompt:
-            if self.slow:
-                time.sleep(0.3)
-            return '{"proposal":"Use a guard before reactivation and test both states."}'
-        if 'Independently review' in prompt:
-            if self.fail_first:
-                self.fail_first = False
-                return '{"passed":false,"evidence":"Missing healthy control."}'
-            return '{"passed":true,"evidence":"Guard and healthy control satisfy the goal."}'
-        return '{"summary":"Review the current assignment and verification."}'
+    def test_effective_policy_is_checked_before_worker_turn(self):
+        cwd = Path.cwd()
+        valid = {"cwd": str(cwd), "model": "gpt-6-luna", "approvalPolicy": "never",
+                 "sandbox": {"type": "workspaceWrite", "networkAccess": False,
+                             "writableRoots": [str(cwd)]}, "thread": {"id": "worker"}}
+        host = Codex(cwd, writable=True)
+        host._check_policy(valid)
+        for invalid in (
+            {**valid, "sandbox": {"type": "readOnly"}},
+            {**valid, "sandbox": {"type": "workspaceWrite", "networkAccess": True}},
+            {**valid, "sandbox": {"type": "workspaceWrite", "writableRoots": [str(cwd.parent)]}},
+            {**valid, "approvalPolicy": "on-request"},
+            {**valid, "cwd": str(cwd.parent)},
+            {k: v for k, v in valid.items() if k != "sandbox"},
+        ):
+            with self.subTest(invalid=invalid):
+                calls = []
+                def request(method, params):
+                    calls.append(method)
+                    return invalid
+                host._request = request
+                with self.assertRaises(CodexError):
+                    host.start("Engineer")
+                self.assertEqual(calls, ["thread/start"])
+                calls.clear()
+                with self.assertRaises(CodexError):
+                    host.turn("worker", "implement")
+                self.assertEqual(calls, ["thread/resume"])
+        reader = Codex(cwd)
+        reader._check_policy({**valid, "sandbox": {"type": "readOnly"}})
 
+    def test_preflight_is_ephemeral_and_never_starts_turn(self):
+        cwd = Path.cwd()
+        host = Codex(cwd, writable=True)
+        calls = []
+        def request(method, params):
+            calls.append((method, params))
+            return {"cwd": str(cwd), "model": "gpt-6-luna", "approvalPolicy": "never",
+                    "sandbox": {"type": "readOnly"}, "thread": {"id": "probe"}}
+        host._request = request
+        with self.assertRaisesRegex(CodexError, "effective sandbox"):
+            host.preflight()
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][0], "thread/start")
+        self.assertTrue(calls[0][1]["ephemeral"])
 
-class PeerHost(FakeHost):
-    def __init__(self, asker="qa", target="engineer"):
-        super().__init__()
-        self.asker, self.target = asker, target
-        self.asked = False
+    def test_preflight_failure_leaves_no_journal_or_ownership(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checks = root / "checks.json"
+            checks.write_text(json.dumps([[sys.executable, "-V"]]))
+            probe = MagicMock()
+            probe.__enter__.return_value = probe
+            probe.preflight.side_effect = CodexError("effective sandbox incompatible")
+            args = ["swarm_runtime", str(root), "--cwd", str(root), "--goal", "fix",
+                    "--checks", str(checks), "--approval-thread", "origin"]
+            with patch("sys.argv", args), patch("swarm_confirmation.confirm_launch", return_value=True), \
+                    patch("swarm_codex.Codex", return_value=probe), \
+                    patch("swarm_runtime.Ownership.acquire") as acquire, contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(main(), 1)
+                acquire.assert_not_called()
+            self.assertFalse((root / ".amp").exists())
 
-    def turn(self, thread, prompt):
-        self.turns.append((thread, prompt))
-        if "Supervise this bounded" in prompt:
-            return '{"summary":"Continue review."}'
-        if 'Return {"answer"' in prompt:
-            return '{"answer":"Corrected guard with control."}'
-        actor = "qa" if "Independently review" in prompt else (
-            "engineer" if 'Return {"proposal"' in prompt else "orchestrator")
-        if actor == self.asker and not self.asked:
-            self.asked = True
-            return json.dumps({"peer": self.target, "question": "Clarify expected control."})
-        if actor == "qa":
-            return '{"passed":true,"evidence":"Corrected control covers healthy path."}'
-        if actor == "engineer":
-            return '{"proposal":"Initial guard."}'
-        return '{"summary":"Continue review."}'
+    def test_windows_native_fallback_is_process_only_and_respects_opt_out(self):
+        host = Codex(Path.cwd(), writable=True)
+        with patch("swarm_codex.os", SimpleNamespace(name="nt")), \
+                patch("swarm_codex.shutil.which", return_value="codex"), \
+                patch.object(host, "_connect") as connect, patch.object(host, "close") as close, \
+                patch.object(host, "_request", side_effect=[{"status": "notConfigured"}, {}, {"status": "ready"}]), \
+                patch("swarm_codex.mxc_explicitly_disabled", return_value=False):
+            self.assertIs(host.__enter__(), host)
+            self.assertEqual(connect.call_args_list[0].args, ("codex",))
+            self.assertEqual(connect.call_args_list[1].kwargs, {"prefer_mxc": True})
+            close.assert_called_once()
+        with patch("swarm_codex.os", SimpleNamespace(name="nt")), \
+                patch("swarm_codex.shutil.which", return_value="codex"), \
+                patch.object(host, "_connect") as connect, patch.object(host, "close"), \
+                patch.object(host, "_request", return_value={"status": "notConfigured"}), \
+                patch("swarm_codex.mxc_explicitly_disabled", return_value=True):
+            with self.assertRaises(CodexError):
+                host.__enter__()
+            self.assertEqual(connect.call_count, 1)
+        with patch("swarm_codex.os", SimpleNamespace(name="nt")), \
+                patch("swarm_codex.shutil.which", return_value="codex"), \
+                patch.object(host, "_connect"), patch.object(host, "close"), \
+                patch.object(host, "_request", side_effect=[{"status": "notConfigured"}, {}, {"status": "updateRequired"}]), \
+                patch("swarm_codex.mxc_explicitly_disabled", return_value=False):
+            with self.assertRaisesRegex(CodexError, "not ready"):
+                host.__enter__()
+        with patch("swarm_codex.os", SimpleNamespace(name="nt")), \
+                patch("swarm_codex.shutil.which", return_value="codex"), \
+                patch.object(host, "_connect") as connect, patch.object(host, "close"), \
+                patch("swarm_codex.mxc_explicitly_disabled", return_value=False), \
+                patch.object(host, "_request", side_effect=[{"status": "notConfigured"},
+                    {"config": {"features": {"prefer_mxc": False}}, "origins": {"features.prefer_mxc": {}}}]):
+            with self.assertRaisesRegex(CodexError, "explicitly disabled"):
+                host.__enter__()
+            self.assertEqual(connect.call_count, 1)
 
+    def test_native_opt_out_in_user_or_project_config(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home = root / "home"
+            home.mkdir()
+            workspace = root / "workspace"
+            workspace.mkdir()
+            with patch.dict(os.environ, {"CODEX_HOME": str(home)}):
+                self.assertFalse(mxc_explicitly_disabled(workspace))
+                (home / "config.toml").write_text("[features]\nprefer_mxc = false\n")
+                self.assertTrue(mxc_explicitly_disabled(workspace))
+                (home / "config.toml").unlink()
+                (workspace / ".codex").mkdir()
+                (workspace / ".codex/config.toml").write_text("[features]\nprefer_mxc = false\n")
+                self.assertTrue(mxc_explicitly_disabled(workspace))
 
-@unittest.skipUnless(os.environ.get("AMP_SWARM_TEST_BIN"), "set AMP_SWARM_TEST_BIN")
-class PeerTests(unittest.TestCase):
-    def test_peer_exchange_revisits_threads_and_journals(self):
-        for asker, target in [("qa", "engineer"), ("engineer", "qa"),
-                              ("qa", "orchestrator"), ("orchestrator", "engineer")]:
-            with self.subTest(asker=asker, target=target), tempfile.TemporaryDirectory() as tmp:
-                path = Path(tmp)
-                host = PeerHost(asker, target)
-                run = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 2)
-                run.setup("Review guard")
-                result = run.run()
-                self.assertTrue(result["report"]["summary"]["complete"])
-                prompts = [p for _, p in host.turns]
-                self.assertTrue(any("Same-swarm directory" in p for p in prompts))
-                self.assertTrue(any("peer request" in p for p in prompts))
-                events = [entry["event"] for entry in run.j.call("history")]
-                messages = [e for e in events if e.get("op") == "message"]
-                self.assertTrue(any(m["actor"] == asker and m["to"] == target for m in messages))
-                self.assertTrue(any(m["actor"] == target and m["to"] == asker for m in messages))
-                self.assertEqual(len(messages), len([e for e in events if e.get("op") == "ack"]))
-                self.assertEqual(result["peer_exchanges"][0]["answer"], "Corrected guard with control.")
-                if asker in ("engineer", "qa"):
-                    op = "submit" if asker == "engineer" else "verify"
-                    event = next(e for e in events if e.get("op") == op)
-                    self.assertTrue(any("-return" in ref for ref in event["evidence"]))
-                self.assertTrue(any("Corrected guard with control." in p for p in prompts))
-                turns = len(host.turns)
-                resumed = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 2)
-                resumed.setup(None)
-                self.assertEqual(resumed.run(), result)
-                self.assertEqual(len(host.turns), turns)
+    def test_host_records_only_successful_current_turn_commands(self):
+        host = Codex(Path.cwd())
+        host._threads.add("qa")
+        host._request = lambda *_: {"turn": {"id": "current"}}
+        def command(turn, code, text):
+            return {"method": "item/completed", "params": {"threadId": "qa", "turnId": turn,
+                    "item": {"type": "commandExecution", "exitCode": code, "command": text}}}
+        events = iter([command("old", 0, "old"), command("current", 1, "failed"),
+                       command("current", 0, "test"),
+                       {"method": "turn/completed", "params": {"threadId": "qa",
+                        "turn": {"id": "current", "status": "completed", "items": [
+                            {"type": "agentMessage", "text": "done"}]}}}])
+        host._receive = lambda _: next(events)
+        self.assertEqual(host.turn("qa", "verify"), "done")
+        self.assertEqual(host.completed_checks["qa"], ["test"])
 
-
-    def test_author_correction_requires_resubmission_and_review(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp)
-            host = PeerHost("qa", "engineer")
-            run = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 3)
-            run.setup("Review guard")
-            run.run()
-            self.assertEqual(run.s["round"], 2)
-            assignments = [p for _, p in host.turns if 'Return {"proposal"' in p]
-            self.assertTrue(any("Corrected guard with control." in p for p in assignments))
-
-    def test_qa_orchestrator_consult_requires_resubmission(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp)
-            host = PeerHost("qa", "orchestrator")
-            run = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 3)
-            run.setup("Review guard")
-            run.run()
-            self.assertEqual(run.s["round"], 2)
-
-    def test_directory_revision_change_blocks_dispatch(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp)
-            host = FakeHost()
-            run = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 2)
-            run.setup("Goal")
-            directory = run.directory
-            call = run.j.call
-            def changed_directory():
-                value = directory()
-                def changed_call(verb, data=None):
-                    result = call(verb, data)
-                    if verb == "context":
-                        result["task"]["revision"] = 4
-                    return result
-                run.j.call = changed_call
-                return value
-            run.directory = changed_directory
-            with self.assertRaisesRegex(RuntimeError, "revision"):
-                run.run()
-            self.assertFalse(any('Return {"proposal"' in p for _, p in host.turns))
-            self.assertEqual(run.s["pending"], [])
-
-    def test_dispatch_rechecks_grant_after_pending(self):
-        for remove in (True, False):
-            with self.subTest(remove=remove), tempfile.TemporaryDirectory() as tmp:
-                path = Path(tmp)
-                host = FakeHost()
-                run = runtime.Runtime(path, path, "unused", host, 900, 2)
-                run.setup("Goal")
-                run.s["threads"] = {"engineer": "worker"}
-                def guard():
-                    return {"grant_revision": 2 if run.s["pending"] and not remove else 1,
-                            "grant": {"actions": [] if remove and run.s["pending"] else ["message"], "models": ["luna-medium"]}}
-                run.j.guard = guard
-                with self.assertRaisesRegex(RuntimeError, "grant"):
-                    run.turn("worker-turn", "engineer", "test")
-                self.assertEqual(host.turns, [])
-                self.assertEqual(run.s["pending"], [])
-
-    def test_crash_after_failed_verify_replays_without_new_turn(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp)
-            host = FakeHost(fail_first=True)
-            run = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 3)
-            run.setup("Review guard")
-            write = run.write
-            def crash(verb, *args, **kwargs):
-                result = write(verb, *args, **kwargs)
-                if verb == "verify" and not kwargs["passed"]:
-                    raise RuntimeError("simulated crash")
-                return result
-            run.write = crash
-            with self.assertRaisesRegex(RuntimeError, "simulated crash"):
-                run.run()
-            resumed = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 3)
-            resumed.setup(None)
-            self.assertTrue(resumed.run()["report"]["summary"]["complete"])
-
-    def test_invalid_target_and_exchange_cap(self):
-        class PersistentQA(PeerHost):
-            def turn(self, thread, prompt):
-                if "Supervise this bounded" in prompt:
-                    return '{"summary":"Continue review."}'
-                self.turns.append((thread, prompt))
-                if 'Return {"answer"' in prompt:
-                    return '{"answer":"Specific answer."}'
-                if "Independently review" in prompt:
-                    return json.dumps({"peer": self.target, "question": "Clarify."})
-                return '{"proposal":"Initial guard."}' if 'Return {"proposal"' in prompt else '{"summary":"Done."}'
-        for target, error in [("unknown", "invalid peer target"), ("qa", "invalid peer target"),
-                              ("engineer", "peer exchange limit reached")]:
-            with self.subTest(target=target), tempfile.TemporaryDirectory() as tmp:
-                path = Path(tmp)
-                host = PersistentQA("qa", target)
-                run = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 2)
-                run.setup("Review guard")
-                with self.assertRaisesRegex(RuntimeError, error):
-                    run.run()
-                asks = [p for _, p in host.turns if 'Return {"answer"' in p]
-                self.assertEqual(len(asks), 2 if target == "engineer" else 0)
-
-    def test_revocation_during_peer_request_stops_routing(self):
-        class Revoked(PeerHost):
-            def turn(self, thread, prompt):
-                result = super().turn(thread, prompt)
-                if '"peer"' in result:
-                    run.j.guard = lambda: (_ for _ in ()).throw(RuntimeError("revoked"))
-                return result
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp)
-            host = Revoked("qa", "engineer")
-            run = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 2)
-            run.setup("Review guard")
-            with self.assertRaisesRegex(RuntimeError, "revoked"):
-                run.run()
-            self.assertFalse(any('Return {"answer"' in p for _, p in host.turns))
-
-    def test_uncertain_peer_turn_is_not_redispatched(self):
-        class Disconnect(PeerHost):
-            def turn(self, thread, prompt):
-                if 'Return {"answer"' in prompt:
-                    raise RuntimeError("disconnected")
-                return super().turn(thread, prompt)
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp)
-            host = Disconnect("qa", "engineer")
-            run = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 2)
-            run.setup("Review guard")
-            with self.assertRaisesRegex(RuntimeError, "disconnected"):
-                run.run()
-            resumed = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 900, 2)
-            with self.assertRaisesRegex(RuntimeError, "uncertain host actions.*peer0-ask"):
-                resumed.setup(None)
-
-
-class ReplyTests(unittest.TestCase):
-    def test_worker_timeout_allows_scheduled_heartbeat(self):
-        self.assertEqual(runtime.worker_timeout(900), 1860)
-        self.assertEqual(runtime.worker_timeout(5), 180)
-        self.assertEqual(runtime.worker_timeout(2000), 3600)
-        for value in [0, -1, float("nan"), float("inf"), 3600]:
+    def test_interval_limits_and_resume_mismatch(self):
+        for interval in (0, 1, 299, 3600, float("nan"), float("inf")):
             with self.assertRaises(ValueError):
-                runtime.worker_timeout(value)
-
-    def test_title_ends_at_sentence_or_word(self):
-        self.assertEqual(runtime.thread_title("Engineer", "Fix the guard. Then test it."),
-                         "Engineer - Fix the guard.")
-        title = runtime.thread_title("QA", "Review " + "dependency " * 20)
-        self.assertTrue(title.endswith("dependency…"))
-        self.assertNotIn("dependen…", title)
-
-    def test_strict_reply(self):
-        self.assertEqual(runtime.parse_reply('{"passed":true}', {"passed": bool}), {"passed": True})
-        for value in ['{"passed":1}', 'plain text', '{"passed":true,"extra":1}']:
-            with self.assertRaises(RuntimeError):
-                runtime.parse_reply(value, {"passed": bool})
-
-
-class PendingTests(unittest.TestCase):
-    def test_crash_in_timed_heartbeat_preserves_both_actions(self):
-        child = """
-import os, sys, threading
-from pathlib import Path
-sys.path.insert(0, str(Path(sys.argv[1]).parent))
-from swarm_runtime import Runtime
-class Worker:
-    def turn(self, thread, prompt):
-        threading.Event().wait()
-class Orchestrator:
-    def turn(self, thread, prompt):
-        os._exit(77)
-path = Path(sys.argv[2])
-run = Runtime(path, path, "unused", Worker(), 0.1, 1, Orchestrator())
-run.setup("Crash probe")
-run.s["threads"] = {"engineer": "worker", "orchestrator": "orchestrator"}
-run.j.guard = lambda: {"grant_revision": 1, "grant": {"actions": ["message", "tick"], "models": ["luna-medium"]}}
-run.j.call = lambda *args: {}
-run.persist()
-run.turn("turn-worker", "engineer", "synthetic")
-"""
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp)
-            result = subprocess.run([sys.executable, "-B", "-c", child, str(SCRIPT), str(path)],
-                                    capture_output=True, text=True, timeout=10)
-            self.assertEqual(result.returncode, 77, result.stderr)
-            state = json.loads((path / ".amp/swarm-runtime.json").read_text(encoding="utf-8"))
-            self.assertEqual(state["pending"], ["turn-worker", "heartbeat-0"])
-            resumed = runtime.Runtime(path, path, "unused", None, 0.1, 1)
-            with self.assertRaisesRegex(RuntimeError, "turn-worker, heartbeat-0"):
-                resumed.setup(None)
-
-    def test_successful_heartbeat_keeps_worker_pending_until_finished(self):
-        import threading
-        release = threading.Event()
-        class Worker:
-            def turn(self, thread, prompt):
-                if not release.wait(5):
-                    raise RuntimeError("heartbeat did not complete")
-                return "worker result"
-        class Orchestrator:
-            def turn(self, thread, prompt):
-                return '{"summary":"Check worker"}'
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp)
-            run = runtime.Runtime(path, path, "unused", Worker(), 0.1, 1, Orchestrator())
-            run.setup("Goal")
-            run.s["threads"] = {"engineer": "worker", "orchestrator": "orchestrator"}
-            run.j.guard = lambda: {"grant_revision": 1, "grant": {"actions": ["message", "tick"], "models": ["luna-medium"]}}
-            run.j.call = lambda *args: {}
-            run.write = lambda *args, **kwargs: None
-            run.persist()
-            heartbeat = run.heartbeat
-            observed = []
-            def checked_heartbeat():
-                heartbeat()
-                state = json.loads(run.file.read_text(encoding="utf-8"))
-                observed.append(state["pending"])
-                release.set()
-            run.heartbeat = checked_heartbeat
-            self.assertEqual(run.turn("turn-worker", "engineer", "synthetic"), "worker result")
-            self.assertEqual(observed, [["turn-worker"]])
-            self.assertEqual(run.s["pending"], [])
-
-    def test_legacy_scalar_and_invalid_pending_fail_closed(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp)
-            run = runtime.Runtime(path, path, "unused", None, 0.1, 1)
-            run.setup("Goal")
-            for pending, message in [("turn-old", "turn-old"), (["a", "b"], "a, b"),
-                                     ({"a": True}, "invalid pending")]:
-                run.s["pending"] = pending
-                run.persist()
-                resumed = runtime.Runtime(path, path, "unused", None, 0.1, 1)
-                with self.assertRaisesRegex(RuntimeError, message):
-                    resumed.setup(None)
-            del run.s["pending"]
-            run.persist()
-            with self.assertRaisesRegex(RuntimeError, "missing pending"):
-                runtime.Runtime(path, path, "unused", None, 0.1, 1).setup(None)
+                worker_timeout(interval)
+        self.assertGreater(worker_timeout(300), 0)
+        self.assertGreater(worker_timeout(900), 0)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / ".amp").mkdir()
+            import json
+            (root / ".amp/swarm-runtime.json").write_text(json.dumps({
+                "goal": "fix", "max_rounds": 4, "duration": 3600, "interval": 900,
+                "checks": [["test"]], "check_timeout": 900}))
+            script = Path(__file__).resolve().parents[1] / "skills/amp/scripts/swarm_runtime.py"
+            result = subprocess.run([sys.executable, str(script), str(root), "--cwd", str(root),
+                                     "--interval", "300", "--describe-approval"],
+                                    capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("heartbeat interval must match", result.stderr)
 
 
-class OwnershipTests(unittest.TestCase):
-    def test_parallel_requires_human_and_revalidation(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            base = Path(tmp)
-            cwd, root = base / "repo", base / "owners"
-            (cwd / ".git").mkdir(parents=True)
-            nested = cwd / "src"
-            nested.mkdir()
-            first = runtime.Ownership(cwd, base / "journal1", "first", root)
-            second = runtime.Ownership(nested, base / "journal2", "second", root)
-            third = runtime.Ownership(cwd, base / "journal3", "third", root)
-            self.assertEqual(first.path, second.path)
-            first.acquire()
-            first.set_thread("thread-one")
-            with self.assertRaisesRegex(RuntimeError, "active Orchestrator"):
-                second.acquire()
-            with self.assertRaisesRegex(RuntimeError, "stale"):
-                second.acquire("old", "goal")
-            denied = SimpleNamespace(confirm_parallel=lambda *args: False)
-            with patch.dict(sys.modules, {"swarm_confirmation": denied}):
-                with self.assertRaisesRegex(RuntimeError, "denied"):
-                    second.acquire("first", "goal")
-            with patch.dict(sys.modules, {"swarm_confirmation": None}):
-                with self.assertRaisesRegex(RuntimeError, "unavailable"):
-                    second.acquire("first", "goal")
-            calls = []
-            def confirm(*args):
-                calls.append(args)
-                return True
-            with patch.dict(sys.modules, {"swarm_confirmation": SimpleNamespace(confirm_parallel=confirm)}):
-                second.acquire("first", "goal")
-            self.assertEqual(len(calls), 1)
-            second.set_thread("thread-two")
-            self.assertNotEqual(first.check()["orchestrator_thread"], second.check()["orchestrator_thread"])
-            with self.assertRaisesRegex(RuntimeError, "two Swarms"):
-                third.acquire("second", "goal")
-            second.acquire()
-            first.release()
-            self.assertEqual(second.check()["approved_with"], "first")
-            second.release()
-            third.acquire()
-            third.release()
+class Flow(Runtime):
+    def __init__(self, root, passes):
+        super().__init__(root, root, "unused", None, 1, 3)
+        self.root = root
+        subprocess.run(["git", "init", "-q", str(root)], check=True)
+        self.passes = iter(passes)
+        self.events = []
+        self.messages = {}
+        self.j = self
+        self.s = {"phase": "plan", "round": 1, "max_rounds": 3, "goal": "fix",
+                  "beats": 0, "results": {}, "threads": {"qa": "qa"}, "baseline": {},
+                  "expires": time.time() + 60, "check_timeout": 10,
+                  "checks": [[sys.executable, "-c",
+                              "from pathlib import Path; assert Path('result.txt').read_text() == 'fixed'"]]}
+        self.host = SimpleNamespace(completed_checks={"qa": ["python -m unittest"]})
 
-    def test_approval_cannot_outlive_target(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            base = Path(tmp)
-            first = runtime.Ownership(base, base / "j1", "first", base / "owners")
-            second = runtime.Ownership(base, base / "j2", "second", base / "owners")
-            first.acquire()
-            def confirm(*args):
-                first.release()
-                return True
-            with patch.dict(sys.modules, {"swarm_confirmation": SimpleNamespace(confirm_parallel=confirm)}):
-                with self.assertRaisesRegex(RuntimeError, "changed"):
-                    second.acquire("first", "goal")
+    def initialize(self):
+        pass
 
-    def test_process_contention_and_crash_resume(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            base = Path(tmp)
-            cwd = base / "project"
-            cwd.mkdir()
-            child = """
-import importlib.util, os, sys
-from pathlib import Path
-script, cwd, journal, root, run, marker, mode = sys.argv[1:]
-spec = importlib.util.spec_from_file_location("runtime", script)
-mod = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(mod)
-try:
-    with mod.locked(Path(journal)):
-        owner = mod.Ownership(cwd, journal, run, root)
-        owner.acquire()
-        owner.set_thread("thread-" + run)
-        Path(marker).write_text("provisioned")
-        if mode == "hold":
-            print("READY", flush=True)
-            sys.stdin.readline()
-            os._exit(0)
-        owner.release()
-except RuntimeError as exc:
-    print(str(exc), flush=True)
-    sys.exit(3)
-"""
-            j1, j2 = base / "j1", base / "j2"
-            j1.mkdir()
-            j2.mkdir()
-            def command(journal, run, marker, mode):
-                return [sys.executable, "-c", child, str(SCRIPT), str(cwd), str(journal),
-                        str(base / "owners"), run, str(base / marker), mode]
-            p = subprocess.Popen(command(j1, "first", "first-marker", "hold"),
-                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-            try:
-                self.assertEqual(p.stdout.readline().strip(), "READY")
-                loser = subprocess.run(command(j2, "second", "second-marker", "once"),
-                                       capture_output=True, text=True, timeout=10)
-                self.assertEqual(loser.returncode, 3, loser.stdout + loser.stderr)
-                self.assertFalse((base / "second-marker").exists())
-                p.stdin.write("exit\n")
-                p.stdin.flush()
-                self.assertEqual(p.wait(timeout=10), 0)
-            finally:
-                if p.poll() is None:
-                    p.kill()
-                p.communicate()
-            resumed = subprocess.run(command(j1, "first", "resume-marker", "once"),
-                                     capture_output=True, text=True, timeout=10)
-            self.assertEqual(resumed.returncode, 0, resumed.stdout + resumed.stderr)
-            next_run = subprocess.run(command(j2, "second", "second-marker", "once"),
-                                      capture_output=True, text=True, timeout=10)
-            self.assertEqual(next_run.returncode, 0, next_run.stdout + next_run.stderr)
+    def persist(self):
+        pass
 
-    def test_independent_projects(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            base = Path(tmp)
-            a, b = base / "a", base / "b"
-            a.mkdir()
-            b.mkdir()
-            first = runtime.Ownership(a, base / "j1", "first", base / "owners")
-            second = runtime.Ownership(b, base / "j2", "second", base / "owners")
-            first.acquire()
-            second.acquire()
-            first.release()
-            second.release()
+    def heartbeat(self):
+        self.s["beats"] += 1
+
+    def call(self, verb):
+        assert verb == "report"
+        return {"summary": {"complete": ("verify", True) in self.events, "messages": self.messages}}
+
+    def guard(self):
+        pass
+
+    def send(self, key, sender, recipient, body, instructions, fields, allow_peer=False, handoff=None):
+        self.messages[key] = {"from": sender, "to": recipient, "status": "acknowledged", **(handoff or {})}
+        return {"summary": "acknowledged"}
+
+    def write(self, verb, key, **data):
+        if verb == "verify":
+            self.events.append((verb, data["passed"]))
+        else:
+            self.events.append((verb, key))
+
+    def collaborate(self, key, sender, recipient, body, instructions, fields):
+        self.messages[key] = {"from": sender, "to": recipient, "status": "acknowledged"}
+        self.s.setdefault("exchange_refs", {})[key] = ["runtime:" + key]
+        self.events.append((recipient, key))
+        if recipient == "engineer":
+            assert "implemented changes" in instructions
+            (self.root / "result.txt").write_text("fixed" if self.s["round"] > 1 else "partial")
+            return {"proposal": "result.txt updated"}
+        if recipient == "qa":
+            assert "A proposal alone is a failure" in instructions
+            observed = (self.root / "result.txt").read_text()
+            return {"passed": next(self.passes) and observed == "fixed", "evidence": "read result.txt"}
+        return {"summary": "next"}
 
 
+class ContinuationTests(unittest.TestCase):
+    def test_legacy_cli_probe_fails_closed(self):
+        from swarm_runtime import check_cli
+        class Legacy:
+            def __init__(self, executable, directory):
+                self.directory = directory
+            def write(self, *args, **kwargs):
+                pass
+            def call(self, verb):
+                return {"authorized": True}
+        with patch("swarm_runtime.Journal", Legacy):
+            with self.assertRaisesRegex(RuntimeError, "durable handoff support"):
+                check_cli("legacy-amp")
 
-@unittest.skipUnless(os.environ.get("AMP_SWARM_TEST_BIN"), "set AMP_SWARM_TEST_BIN to test real journal")
-class JournalTests(unittest.TestCase):
-    def test_rework_heartbeat_and_resume(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp)
-            host, supervisor = FakeHost(fail_first=True, slow=True), FakeHost()
-            run = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 0.1, 3, supervisor)
-            run.setup("Prevent early reactivation")
-            result = run.run()
-            self.assertTrue(result["report"]["summary"]["complete"])
-            self.assertEqual(len(host.starts) + len(supervisor.starts), 3)
-            self.assertEqual(run.s["round"], 2)
-            assignment = next(p for _, p in host.turns if 'Return {"proposal"' in p)
-            self.assertIn("Orchestrator plan: Review the current assignment", assignment)
-            self.assertGreaterEqual(result["heartbeats"], 5)
-            self.assertEqual(run.j.call("inbox", {"actor": "qa"}), {})
-            turns = len(host.turns) + len(supervisor.turns)
-            resumed = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], host, 0.1, 3, supervisor)
-            resumed.setup(None)
-            self.assertEqual(resumed.run(), result)
-            self.assertEqual(len(host.turns) + len(supervisor.turns), turns)
+    def test_handoff_requires_exact_durable_ack(self):
+        with tempfile.TemporaryDirectory() as directory:
+            flow = Flow(Path(directory), [True, True])
+            flow.run()
+            flow.require_results(2)
+            flow.messages["r2-feedback"]["status"] = "sent"
+            with self.assertRaisesRegex(RuntimeError, "acknowledgment"):
+                flow.require_results(2)
+            flow.messages["r2-feedback"]["status"] = "acknowledged"
+            flow.messages["r2-feedback"]["revision"] = 1
+            with self.assertRaisesRegex(RuntimeError, "acknowledgment"):
+                flow.require_results(2)
 
-    def test_completed_run_releases_only_matching_ownership(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            base = Path(tmp)
-            project, cwd = base / "journal", base / "repo"
-            project.mkdir()
-            cwd.mkdir()
-            host = FakeHost()
-            run = runtime.Runtime(project, cwd, os.environ["AMP_SWARM_TEST_BIN"], host, 0.1, 3)
-            run.setup("Goal")
-            owner = runtime.Ownership(cwd, project, run.s["id"], base / "owners")
-            owner.acquire()
-            run.owner = owner
-            result = run.run()
-            self.assertTrue(result["report"]["summary"]["complete"])
-            self.assertEqual(owner.check()["orchestrator_thread"], result["threads"]["orchestrator"])
-            owner.release()
-            other = runtime.Ownership(cwd, base / "other", "other", base / "owners")
-            other.acquire()
-            with self.assertRaisesRegex(RuntimeError, "ownership"):
-                owner.release()
-            other.release()
+    def test_completed_recovery_is_bounded_and_uncertain_is_never_retried(self):
+        from swarm_codex import CompletedWithoutAnswer, DeliveryUncertain
+        runtime = Runtime.__new__(Runtime)
+        runtime.s = {"phase": "engineer", "round": 1, "threads": {"engineer": "e"}}
+        runtime.cwd = Path.cwd()
+        runtime.owner = None
+        runtime.j = SimpleNamespace(guard=lambda: None)
+        runtime.check_approval = lambda: None
+        runtime.dispatch_guard = lambda action: None
+        calls = []
+        def turn(thread, prompt):
+            calls.append(prompt)
+            if len(calls) == 1:
+                runtime.host.completed_checks[thread] = ["test"]
+                raise CompletedWithoutAnswer("turn-1")
+            return '{"proposal":"report"}'
+        runtime.host = SimpleNamespace(turn=turn, completed_checks={})
+        with patch("swarm_runtime.workspace_snapshot", side_effect=[{}, {"file": "changed"}, {"file": "changed"}]), contextlib.redirect_stderr(io.StringIO()):
+            self.assertIn("proposal", runtime.invoke_turn("engineer", "work"))
+        self.assertIn("Do not perform new work", calls[1])
+        self.assertEqual(runtime.host.completed_checks["e"], ["test"])
+        calls.clear()
+        def uncertain(thread, prompt):
+            calls.append(prompt)
+            raise DeliveryUncertain("unknown")
+        runtime.host.turn = uncertain
+        with patch("swarm_runtime.workspace_snapshot", return_value={}), contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(DeliveryUncertain):
+                runtime.invoke_turn("engineer", "work")
+        self.assertEqual(len(calls), 1)
 
-    def test_uncertain_action_stops_resume(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp)
-            run = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], FakeHost(), 0, 3)
-            run.setup("Goal")
-            def fail():
-                raise RuntimeError("connection lost")
-            with self.assertRaises(RuntimeError):
-                run.external("start-orchestrator", fail, guarded=False)
-            resumed = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], FakeHost(), 0, 3)
-            with self.assertRaisesRegex(RuntimeError, "uncertain"):
-                resumed.setup(None)
+    def test_no_work_gets_one_actionable_retry(self):
+        runtime = Runtime.__new__(Runtime)
+        runtime.s = {"phase": "engineer", "round": 1, "threads": {"engineer": "e"}}
+        runtime.cwd, runtime.owner = Path.cwd(), None
+        runtime.j = SimpleNamespace(guard=lambda: None)
+        runtime.check_approval = lambda: None
+        runtime.dispatch_guard = lambda action: None
+        calls = []
+        def turn(thread, prompt):
+            calls.append(prompt)
+            return '{"status":"no_work"}'
+        runtime.host = SimpleNamespace(turn=turn, completed_checks={})
+        with patch("swarm_runtime.workspace_snapshot", return_value={}), contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaisesRegex(RuntimeError, "meaningful work"):
+                runtime.invoke_turn("engineer", "work")
+        self.assertEqual(len(calls), 2)
+        self.assertIn("Complete the assigned work", calls[1])
 
-    def test_existing_journal_refuses_provisioning(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp)
-            journal = path / ".amp/swarm"
-            journal.mkdir(parents=True)
-            (journal / "existing").write_text("x", encoding="utf-8")
-            run = runtime.Runtime(path, path, os.environ["AMP_SWARM_TEST_BIN"], FakeHost(), 0, 3)
-            with self.assertRaisesRegex(RuntimeError, "existing Swarm"):
-                run.setup("Goal")
+    def test_plausible_work_claim_without_evidence_is_retried_once(self):
+        for role, reply in (("engineer", '{"proposal":"working on it"}'),
+                            ("qa", '{"passed":true,"evidence":"looks good"}')):
+            with self.subTest(role=role):
+                runtime = Runtime.__new__(Runtime)
+                runtime.s = {"phase": role, "round": 1, "threads": {role: "thread"}}
+                runtime.cwd, runtime.owner = Path.cwd(), None
+                runtime.j = SimpleNamespace(guard=lambda: None)
+                runtime.check_approval = lambda: None
+                runtime.dispatch_guard = lambda action: None
+                calls = []
+                def turn(thread, prompt):
+                    calls.append(prompt)
+                    return reply
+                runtime.host = SimpleNamespace(turn=turn, completed_checks={})
+                with patch("swarm_runtime.workspace_snapshot", return_value={}), contextlib.redirect_stderr(io.StringIO()):
+                    with self.assertRaisesRegex(RuntimeError, "recovery did not deliver"):
+                        runtime.invoke_turn(role, "work")
+                self.assertEqual(len(calls), 2)
+
+    def test_peer_followup_preserves_assignment_evidence(self):
+        for role, final in (("engineer", '{"proposal":"implemented"}'),
+                            ("qa", '{"passed":true,"evidence":"checked"}')):
+            with self.subTest(role=role):
+                runtime = Runtime.__new__(Runtime)
+                runtime.s = {"phase": role, "round": 1, "threads": {role: "thread"}}
+                runtime.cwd, runtime.owner = Path.cwd(), None
+                calls = []
+                def turn(thread, prompt):
+                    calls.append(prompt)
+                    if len(calls) == 1:
+                        runtime.host.completed_checks[thread] = ["test"]
+                        return '{"peer":"other","question":"why"}'
+                    runtime.host.completed_checks[thread] = []
+                    return final
+                runtime.host = SimpleNamespace(turn=turn, completed_checks={})
+                snapshots = [{}, {"file": "changed"}] if role == "engineer" else [{}]
+                with patch("swarm_runtime.workspace_snapshot", side_effect=snapshots), contextlib.redirect_stderr(io.StringIO()):
+                    runtime.invoke_turn(role, "ask", "turn-r1-" + ("assignment" if role == "engineer" else "review"))
+                    runtime.invoke_turn(role, "return", "turn-r1-" + ("assignment" if role == "engineer" else "review") + "-peer0-return")
+                self.assertEqual(len(calls), 2)
+                self.assertEqual(runtime.host.completed_checks["thread"], ["test"])
+
+    def test_rejected_submit_has_no_submitted_event(self):
+        class Rejected(Flow):
+            def write(self, verb, key, **data):
+                if verb == "submit":
+                    raise RuntimeError("submit rejected")
+                return super().write(verb, key, **data)
+        with tempfile.TemporaryDirectory() as directory:
+            flow = Rejected(Path(directory), [True])
+            stream = io.StringIO()
+            with contextlib.redirect_stderr(stream), self.assertRaisesRegex(RuntimeError, "submit rejected"):
+                flow.run()
+            self.assertNotIn("event=submitted", stream.getvalue())
+
+    def test_cached_and_rejected_turns_do_not_announce_begin(self):
+        runtime = Runtime.__new__(Runtime)
+        runtime.s = {"phase": "engineer", "round": 1, "results": {"cached": "ok"}, "pending": []}
+        runtime.owner = None
+        runtime.check_approval = lambda: None
+        runtime.j = SimpleNamespace(guard=lambda: None)
+        runtime.persist = lambda: None
+        def reject(action):
+            raise RuntimeError("rejected")
+        runtime.dispatch_guard = reject
+        stream = io.StringIO()
+        with contextlib.redirect_stderr(stream):
+            self.assertEqual(runtime.turn("cached", "engineer", ""), "ok")
+            self.assertEqual(runtime.turn("cached", "orchestrator", ""), "ok")
+            with self.assertRaisesRegex(RuntimeError, "rejected"):
+                runtime.turn("new", "engineer", "")
+            with self.assertRaisesRegex(RuntimeError, "rejected"):
+                runtime.turn("new-orchestrator", "orchestrator", "")
+        self.assertNotIn("event=begin", stream.getvalue())
+
+    def test_visible_progress_is_separate_from_json_and_redacted(self):
+        with tempfile.TemporaryDirectory() as directory:
+            flow = Flow(Path(directory), [True, True])
+            flow.s["goal"] = "private goal text"
+            stderr, stdout = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(stdout):
+                flow.run()
+            events = stderr.getvalue()
+            self.assertIn("event=phase", events)
+            self.assertIn("event=checks", events)
+            self.assertIn("round=2", events)
+            self.assertNotIn("private goal text", events)
+            self.assertEqual(stdout.getvalue(), "")
+
+    def test_dispatched_turn_announces_begin_once(self):
+        runtime = Runtime.__new__(Runtime)
+        runtime.s = {"phase": "engineer", "round": 1, "threads": {"engineer": "thread"}}
+        runtime.host = SimpleNamespace(turn=lambda thread, prompt: "result", completed_checks={})
+        runtime.cwd = Path.cwd()
+        runtime.s["threads"]["engineer"] = "thread"
+        stream = io.StringIO()
+        with contextlib.redirect_stderr(stream), patch("swarm_runtime.workspace_snapshot", return_value={}):
+            self.assertEqual(runtime.invoke_turn("engineer", "private"), "result")
+        self.assertEqual(stream.getvalue().count("event=begin"), 1)
+
+    def test_waiting_is_liveness_only_and_flushes(self):
+        class Stream(io.StringIO):
+            def __init__(self):
+                super().__init__()
+                self.flushes = 0
+            def flush(self):
+                self.flushes += 1
+                super().flush()
+        runtime = Runtime.__new__(Runtime)
+        runtime.s = {"phase": "engineer", "round": 2}
+        stream = Stream()
+        with contextlib.redirect_stderr(stream):
+            self.assertEqual(runtime.waiting("engineer", 0, 0, now=29), 0)
+            self.assertEqual(runtime.waiting("engineer", 0, 0, now=30), 30)
+            self.assertEqual(runtime.waiting("engineer", 0, 30, now=59), 30)
+        self.assertIn("event=waiting", stream.getvalue())
+        self.assertIn("elapsed_seconds=30", stream.getvalue())
+        self.assertNotIn("event=phase", stream.getvalue())
+        self.assertEqual(stream.flushes, 1)
+
+    def setUp(self):
+        # Isolate disposable repositories from inherited Git command overrides.
+        clean = {k: v for k, v in os.environ.items() if not k.startswith("GIT_CONFIG_")}
+        self.environment = patch.dict(os.environ, clean, clear=True)
+        self.environment.start()
+        self.addCleanup(self.environment.stop)
+
+    def test_failed_review_returns_to_implementation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            flow = Flow(Path(directory), [True, True])
+            result = flow.run()
+            self.assertEqual(flow.s["phase"], "done")
+            self.assertEqual(flow.s["round"], 2)
+            self.assertEqual([e for e in flow.events if e[0] == "verify"],
+                             [("verify", False), ("verify", True)])
+            self.assertEqual((Path(directory) / "result.txt").read_text(), "fixed")
+            self.assertIn("report", result)
+
+    def test_unverified_work_never_finishes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            flow = Flow(Path(directory), [False, False, False])
+            with self.assertRaisesRegex(RuntimeError, "round limit"):
+                flow.run()
+            self.assertNotEqual(flow.s["phase"], "done")
+
+    def test_missing_host_check_never_finishes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            flow = Flow(Path(directory), [True, True, True])
+            flow.host.completed_checks.clear()
+            with self.assertRaisesRegex(RuntimeError, "round limit"):
+                flow.run()
+            self.assertIn("No successful QA command", flow.s["feedback"])
+
+    def test_unchanged_workspace_never_finishes(self):
+        class NoChange(Flow):
+            def collaborate(self, key, sender, recipient, body, instructions, fields):
+                self.s.setdefault("exchange_refs", {})[key] = ["runtime:" + key]
+                if recipient == "engineer":
+                    return {"proposal": "suggested fix"}
+                if recipient == "qa":
+                    return {"passed": True, "evidence": "looks good"}
+                return {"summary": "next"}
+        with tempfile.TemporaryDirectory() as directory:
+            flow = NoChange(Path(directory), [])
+            with self.assertRaisesRegex(RuntimeError, "round limit"):
+                flow.run()
+            self.assertIn("No workspace change", flow.s["feedback"])
+
+    def test_unrelated_change_and_successful_qa_command_cannot_finish(self):
+        class Unrelated(Flow):
+            def collaborate(self, key, sender, recipient, body, instructions, fields):
+                self.s.setdefault("exchange_refs", {})[key] = ["runtime:" + key]
+                if recipient == "engineer":
+                    (self.root / "unrelated.txt").write_text("changed")
+                    return {"proposal": "changed unrelated file"}
+                if recipient == "qa":
+                    return {"passed": True, "evidence": "claimed success"}
+                return {"summary": "next"}
+        with tempfile.TemporaryDirectory() as directory:
+            flow = Unrelated(Path(directory), [])
+            with self.assertRaisesRegex(RuntimeError, "round limit"):
+                flow.run()
+            self.assertIn("Approved acceptance command failed", flow.s["feedback"])
+            self.assertNotEqual(flow.s["check_results"][0]["exit_code"], 0)
+
+    def test_check_validation_and_exact_results(self):
+        for value in (None, [], ["python test.py"], [[]], [[""]], [["cmd", "/c", "echo ok"]]):
+            with self.assertRaises(ValueError):
+                validate_checks(value)
+        self.assertFalse(checks_passed([["test"]], [{"argv": ["other"], "exit_code": 0}]))
+        self.assertFalse(checks_passed([["test"]], [{"argv": ["test"], "exit_code": 0, "timeout": True}]))
+
+    def test_acceptance_command_timeout(self):
+        with tempfile.TemporaryDirectory() as directory:
+            flow = Flow(Path(directory), [])
+            flow.s["checks"] = [[sys.executable, "-c", "import time; time.sleep(10)"]]
+            flow.s["check_timeout"] = 1
+            results = flow.run_checks()
+            self.assertTrue(results[0]["timeout"])
+            self.assertFalse(checks_passed(flow.s["checks"], results))
 
 
 if __name__ == "__main__":

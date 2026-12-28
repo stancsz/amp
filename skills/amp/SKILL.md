@@ -9,7 +9,9 @@ description: "amp — Use $amp to keep multi-step work tied to the user's goal a
 
 For `$amp swarm`, read [AMP Swarm](references/swarm.md). Use the project journal to validate ownership, grants and capacity before coordinating agents. The Orchestrator owns project outcomes and reconciles uncertain delivery. Keep Watch heartbeats within their existing thread-only boundary. Simple requests can stay with one agent. Only the user or an authorized host can grant additional authority.
 
-For a live, bounded Codex review, use the `docs/swarm-runtime.md` guide from the repository checkout. It provisions three read-only conversations and supervises worker turns. Cross-host coordination remains described in the Swarm playbook.
+For a live, bounded Codex Swarm, use the `docs/swarm-runtime.md` guide from the repository checkout. It provisions an implementation worker, independent QA and a read-only Orchestrator and supervises worker turns. Cross-host coordination remains described in the Swarm playbook.
+
+For approved Swarms, the runtime runs in the background by default with 5-minute supervision. Use `--foreground` for an explicit foreground preference. Check progress against the latest inbound request and verify acknowledgment by the direct asker and manager or Orchestrator before completion. Preserve scope, stops and expiry. The originating lead monitors `--status`. When delivery is pending, post the exact `delivery_report` in the originating thread, then run `--confirm-delivery` to verify readback. No additional human acknowledgment is required.
 
 ## Watch selected threads
 

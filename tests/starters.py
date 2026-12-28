@@ -192,6 +192,8 @@ with tempfile.TemporaryDirectory() as temp:
             assert target.is_relative_to(folder.resolve()) and target.is_file(), target
         if path == folder / "references/watch.md":
             assert "## Setup and changes" in body and "## Self-contained heartbeat" in body
+            assert "5-minute interval" in body and "latest inbound" in body
+            assert "direct asker" in body and "verified acknowledgment" in body
             assert body.count("{{COORDINATOR}}") == 2 and body.count("{{ROSTER}}") == 2
             assert len(re.findall(r"```text\n.*?\n```", body, re.S)) == 1
             continue

@@ -28,6 +28,9 @@ python -B experiments/boundary/test_harness.py
 python -B tests/watch.py
 python -B tests/swarm_codex.py
 python -B tests/swarm_runtime.py
+python -B tests/swarm_regression.py
+python -B tests/swarm_detached.py
+python -B tests/swarm_persistent.py
 python -B tests/test_codex_setup.py
 python -B tests/test_semantic_setup.py
 python -B tests/rule_matrix.py

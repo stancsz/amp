@@ -29,3 +29,14 @@ __pycache__/
 /experiments/rustfall/*
 !/experiments/rustfall/*/
 /vendor/*
+
+# Private local Swarm journals, execution logs and working notes
+.amp/swarm/
+.amp/swarm-detached/
+.amp/swarm-runtime.*
+/.codex/config.toml
+/GOAL.md
+# Local transcript inspection and duplicate quota samples
+/skills/amp/scripts/_a.py
+/skills/amp/scripts/quota_sample/delegation_audit.py
+/skills/amp/scripts/quota_sample/test_delegation_audit.py

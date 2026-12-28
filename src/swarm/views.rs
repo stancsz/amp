@@ -64,7 +64,7 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
     for (id, t) in &s.tasks {
         match t.status {
             Status::Verified => {
-                verified.insert(id,json!({"revision":t.revision,"evidence":t.evidence,"verification":t.verification}));
+                verified.insert(id,json!({"revision":t.revision,"goal":t.goal,"checks":t.checks,"evidence":t.evidence,"verification":t.verification}));
                 continue;
             }
             Status::Stopped => {
@@ -85,25 +85,38 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
         .filter(|(_, m)| m.status != "acknowledged")
         .map(|(id, _)| id)
         .collect();
+    let missing_handoffs: Vec<_> = s
+        .tasks
+        .iter()
+        .filter(|(id, t)| {
+            t.status == Status::Verified
+                && s.result_handoff(id, t)
+                    .is_none_or(|(_, m)| m.status != "acknowledged")
+        })
+        .map(|(id, _)| id)
+        .collect();
+    let messages: BTreeMap<_, _> = s.messages.iter().map(|(id, m)|
+        (id, json!({"from":m.from,"to":m.to,"status":m.status,"task":m.task,"revision":m.revision})))
+        .collect();
     match verb {
         "status" => Ok(json!({"project":s.project,"orchestrator":s.orchestrator,
             "online":s.online,"grant":s.grant,"grant_revision":s.grant_revision,"authorized":authorized,
             "active_agents":s.agents.values().filter(|a|a.active).count(), "spent":s.spent,"lease":s.lease,"active_tasks":active,"verified":verified.len(),"blocked":blockers,
-            "stopped":stopped,"review":review,"pending":pending,"approvals":approvals})),
+            "stopped":stopped,"review":review,"pending":pending,"missing_handoffs":missing_handoffs,"approvals":approvals})),
         "heartbeat" => {
             let last = args
                 .get("last_check")
                 .map(|v| v.as_u64().filter(|t| *t <= now).ok_or("invalid_last_check"))
                 .transpose()?;
-            let interval = if active > 0 || !pending.is_empty() {
-                900
+            let interval = if active > 0 || !pending.is_empty() || !missing_handoffs.is_empty() {
+                300
             } else {
                 3600
             };
-            let immediate = s
-                .tasks
-                .values()
-                .any(|t| t.status == Status::Blocked && last.is_none_or(|l| t.updated_at > l));
+            let immediate = !missing_handoffs.is_empty()
+                || s.tasks
+                    .values()
+                    .any(|t| t.status == Status::Blocked && last.is_none_or(|l| t.updated_at > l));
             let due_at = if immediate {
                 now
             } else {
@@ -113,29 +126,26 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
                 .tasks
                 .iter()
                 .filter(|(_, t)| {
-                    t.status == Status::Assigned
-                        && now.saturating_sub(
-                            t.owner
-                                .as_ref()
-                                .and_then(|id| s.agents.get(id))
-                                .map_or(t.updated_at, |a| a.last_seen.max(t.updated_at)),
-                        ) >= 1800
+                    t.status == Status::Assigned && now.saturating_sub(t.updated_at) >= 600
                 })
                 .map(|(id, _)| id)
                 .collect();
             Ok(
                 json!({"due":authorized && due_at<=now,"authorized":authorized,"online":s.online,
-                "due_at":due_at,"interval_seconds":interval,"blocked":blockers,"review":review,"pending":pending,"check_progress":stale}),
+                "due_at":due_at,"interval_seconds":interval,"blocked":blockers,"review":review,"pending":pending,"missing_handoffs":missing_handoffs,"check_progress":stale}),
             )
         }
         "report" => {
             let summary = json!({"project":s.project,"verified":verified,"blocked":blockers,"stopped":stopped,
-                "complete":!s.tasks.is_empty() && s.tasks.len()==verified.len(),"authorized":authorized,"online":s.online});
+                "complete":!s.tasks.is_empty() && s.tasks.len()==verified.len() && missing_handoffs.is_empty() && pending.is_empty(),
+                "missing_handoffs":missing_handoffs,"pending":pending,"messages":messages,"authorized":authorized,"online":s.online});
             let fingerprint = format!("{:x}", Sha256::digest(summary.to_string().as_bytes()));
             let changed = match args.get("since") {
                 Some(v) => v.as_str().ok_or("invalid_since")? != fingerprint,
                 None => {
                     !verified.is_empty()
+                        || !messages.is_empty()
+                        || !missing_handoffs.is_empty()
                         || !blockers.is_empty()
                         || !stopped.is_empty()
                         || !authorized
@@ -171,8 +181,8 @@ mod tests {
         ] {
             s.apply(event, 2).unwrap();
         }
-        assert_eq!(beat(&s, 2, 901)["due"], false);
-        assert_eq!(beat(&s, 2, 902)["due"], true);
+        assert_eq!(beat(&s, 2, 301)["due"], false);
+        assert_eq!(beat(&s, 2, 302)["due"], true);
         s.apply(
             json!({"op":"block","actor":"l","task":"fix","revision":1,"reason":"missing fixture"}),
             3,
@@ -181,5 +191,25 @@ mod tests {
         assert_eq!(beat(&s, 2, 3)["due"], true);
         assert_eq!(beat(&s, 3, 4)["due"], false);
         assert_eq!(beat(&s, 3, 5000)["due"], false);
+    }
+    #[test]
+    fn agent_liveness_does_not_hide_stalled_task_progress() {
+        let mut s = State::default();
+        for event in [
+            json!({"op":"init","project":"p","orchestrator":"o","grant":{"actions":["*"],"models":["luna"],"max_agents":3,"budget":10}}),
+            json!({"op":"team","actor":"o","id":"a","lead":"l"}),
+            json!({"op":"agent","actor":"o","id":"l","team":"a","role":"Lead","model":"luna","thread":"t","host":"codex"}),
+            json!({"op":"task","actor":"l","id":"fix","team":"a","goal":"fix","scope":"checkout","checks":["retry"],"deps":[],"budget":5}),
+            json!({"op":"assign","actor":"l","task":"fix","owner":"l","revision":1}),
+        ] {
+            s.apply(event, 2).unwrap();
+        }
+        s.apply(json!({"op":"tick","actor":"l"}), 602).unwrap();
+        let beat = |s: &State, now| read("heartbeat", s, &json!({}), now).unwrap();
+        assert_eq!(beat(&s, 602)["check_progress"], json!(["fix"]));
+        s.apply(json!({"op":"progress","actor":"l","task":"fix","revision":1,"evidence":"retry test now passes"}),603).unwrap();
+        assert_eq!(beat(&s, 603)["check_progress"], json!([]));
+        assert!(s.apply(json!({"op":"progress","actor":"l","task":"fix","revision":1,"evidence":"retry test now passes"}),604).is_err());
+        assert_eq!(beat(&s, 1203)["check_progress"], json!(["fix"]));
     }
 }

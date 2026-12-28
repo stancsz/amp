@@ -155,7 +155,7 @@ fn checkout_handoff_restart_and_stale_review() {
         "evidence":["retry independently checked","ordinary purchase checked"]}),
     );
     let report = p.ok("report", json!({}));
-    assert_eq!(report["result"]["summary"]["complete"], true);
+    assert_eq!(report["result"]["summary"]["complete"], false);
     assert_eq!(
         report["result"]["summary"]["verified"]["checkout"]["revision"],
         2
@@ -165,6 +165,52 @@ fn checkout_handoff_restart_and_stale_review() {
     assert!(quiet["result"]["summary"].is_null());
     let status = p.ok("status", json!({}));
     assert_eq!(status["result"]["active_tasks"], 0);
+    assert_eq!(status["result"]["missing_handoffs"], json!(["checkout"]));
+    p.reject(
+        "message",
+        json!({"request_id":"wrong-recipient","actor":"reviewer",
+        "id":"wrong","to":"fixer2","body":"passed","task":"checkout","revision":2}),
+        "invalid result handoff",
+    );
+    p.reject(
+        "message",
+        json!({"request_id":"old-revision","actor":"reviewer",
+        "id":"old","to":"orch","body":"passed","task":"checkout","revision":1}),
+        "invalid result handoff",
+    );
+    p.write(
+        "message",
+        json!({"actor":"reviewer","id":"result","to":"orch",
+        "body":"Independent checks passed","task":"checkout","revision":2}),
+    );
+    assert_eq!(
+        p.ok("report", json!({}))["result"]["summary"]["complete"],
+        false
+    );
+    p.write(
+        "delivery",
+        json!({"actor":"reviewer","id":"result","status":"sent"}),
+    );
+    assert_eq!(
+        p.ok("report", json!({}))["result"]["summary"]["complete"],
+        false
+    );
+    p.write("ack", json!({"actor":"orch","id":"result"}));
+    let final_report = p.ok("report", json!({}));
+    assert_eq!(final_report["result"]["summary"]["complete"], true);
+    assert_eq!(
+        final_report["result"]["summary"]["messages"]["result"]["status"],
+        "acknowledged"
+    );
+    p.write(
+        "direction",
+        json!({"actor":"user","task":"checkout","revision":2,
+        "goal":"Recheck retry","checks":["retry charges once"]}),
+    );
+    assert_eq!(
+        p.ok("report", json!({}))["result"]["summary"]["complete"],
+        false
+    );
 }
 
 #[test]
@@ -213,7 +259,7 @@ fn heartbeat_is_quiet_and_stale_sequence_is_rejected() {
     let state = p.ok("status", json!({}));
     let seq = state["sequence"].as_u64().unwrap();
     let beat = p.ok("heartbeat", json!({}));
-    assert_eq!(beat["result"]["interval_seconds"], 900);
+    assert_eq!(beat["result"]["interval_seconds"], 300);
     let report = p.ok("report", json!({}));
     assert_eq!(report["result"]["changed"], false);
     p.write(

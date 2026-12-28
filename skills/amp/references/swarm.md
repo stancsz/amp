@@ -105,7 +105,7 @@ Report to: {lead ID}; notify {reviewer ID} when ready
 
 ## Assign and collaborate
 
-Start in the project Orchestrator thread. Translate the user's request into one outcome and the smallest independently verifiable tasks. Use `teams`, `agents` and `tasks` to find owners before staffing. For each turn, read the agent's `inbox` and request `context` for the specific task. Check the current revision and the latest authorized user messages. Send only the relevant changes since the previous turn. Record `tick` on observed progress. After 30 minutes without progress, inspect the thread before intervening.
+Start in the project Orchestrator thread. Translate the user's request into one outcome and the smallest independently verifiable tasks. Use `teams`, `agents` and `tasks` to find owners before staffing. For each turn, read the agent's `inbox` and request `context` for the specific task. Check the current revision and the latest authorized user messages. Send only the relevant changes since the previous turn. Use `tick` for liveness. Record `progress` with the owner, task, revision and new evidence. Check active tasks every five minutes. After ten minutes without new evidence, inspect the thread before intervening. Leave healthy work running.
 
 For a direct handoff, create a `message` with a stable ID and evidence references. Send it once through the authorized host. Record `delivery` with the observed status, then have the recipient record `ack` after reading it. The Orchestrator handles delivery for system-generated user notices. When coordinating across hosts without shared workspace access, the Orchestrator records the verified recipient's acknowledgment on their behalf. Check approval scope and grant revision again before acting. Reconfirm approval after a change of owner, scope or revision.
 
@@ -130,7 +130,7 @@ For cross-host work, send only authorized assignment details, evidence and the r
 
 ## Separate scheduled management run
 
-Configure this only after explicit authorization and the capability checks above. Use the following template for the standalone Orchestrator run, substituting the project, grant reference, model, cadence and limits. It requires workspace access and is separate from the Watch heartbeat.
+For an approved Swarm, use the runtime's background by default with 300-second supervision. Use `--foreground` for an explicit foreground preference. The existing scoped launch or resume approval covers routine supervision. Preserve pauses, stops, expiry and host approvals. Configure separate scheduled management only after explicit authorization and the capability checks above. Use the following template for the standalone Orchestrator run, substituting the project, grant reference, model, cadence and limits. It requires workspace access and is separate from the Watch heartbeat.
 
 ```text
 AMP Swarm management | project {{PROJECT}} | grant {{GRANT}}
@@ -148,9 +148,13 @@ Use end with the same run ID. Report only verified milestones, material risks,
 decisions needing the user or completion. Stay quiet when unchanged.
 ```
 
-Schedule active work every 15 minutes and less often when idle if supported. Wake on reported blockers only when the host supports authorized immediate triggers. Otherwise disclose that recovery waits for the next scheduled run. Serialize overlapping runs, recheck ownership and capacity after restart, and never treat an expired reservation as permission to duplicate work. If the host cannot enforce the required coordination, hold conflicting operations.
+Schedule active work every 5 minutes and less often when idle if supported. Wake on reported blockers only when the host supports authorized immediate triggers. Otherwise disclose that recovery waits for the next scheduled run. Serialize overlapping runs, recheck ownership and capacity after restart, and never treat an expired reservation as permission to duplicate work. If the host cannot enforce the required coordination, hold conflicting operations.
 
 ## Recovery and delivery
+
+Anchor progress to the latest inbound request or correction and its revision. Compare subsequent results with the unmet checks. Leave healthy workers running through credible checkpoints. For an idle thread, inspect the last verified result and pending delivery before requesting the smallest authorized next action. Bound retries by underlying cause across handoffs, and pivot only on a distinct prediction. Hold uncertain delivery for reconciliation. Stop on revocation, pause or expiry.
+
+Before declaring completion, verify that the direct asker and manager or Orchestrator received the current result with verified acknowledgment. Send missing reports under the existing grant and reconcile acknowledgment separately. A sent message or worker completion claim alone cannot close the handoff. Keep responsibility until acknowledgment.
 
 During coordination outages continue authorized independent work, queue notifications and hold potentially conflicting changes. Reconcile pending sends and acknowledgments after reconnecting. Retry only after confirmed non-delivery and a current grant check. Honor stops immediately. Preserve bounded recovery attempts across handoffs. Reopen exhausted routes only on changed evidence or authority.
 

@@ -548,5 +548,23 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(sim.memory[w].attempts["binding"], {"A", "B"})
 
 
+class PersistentWatchPolicy(unittest.TestCase):
+    def test_default_cadence_and_inbound_progress(self):
+        guide = GUIDE.read_text(encoding="utf8")
+        heartbeat = guide.split("```text", 1)[1].split("```", 1)[0]
+        for phrase in ("every 5 minutes", "latest inbound", "direct asker", "manager or Orchestrator", "verified acknowledgment", "healthy workers"):
+            self.assertIn(phrase, heartbeat)
+        self.assertIn("5-minute interval", guide.split("## Self-contained heartbeat")[0])
+
+    def test_swarm_defaults_and_delivery(self):
+        skill = (GUIDE.parents[1] / "SKILL.md").read_text(encoding="utf8")
+        swarm = (GUIDE.parent / "swarm.md").read_text(encoding="utf8")
+        for policy in (skill, swarm):
+            self.assertIn("background by default", policy)
+            self.assertIn("foreground", policy)
+        for phrase in ("latest inbound", "direct asker", "verified acknowledgment", "healthy workers"):
+            self.assertIn(phrase, swarm)
+
+
 if __name__ == "__main__":
     unittest.main()
