@@ -317,7 +317,9 @@ Use a sanitized packet such as
 {
   "schema_version": 1,
   "operation": "ask",
-  "goal": "Which check distinguishes an expired worker from a healthy host turn?",
+  "goal": "Objective: Determine worker health.\nProposed approach: Compare the lease with host turn status.\nUnresolved question: Which check distinguishes an expired worker from a healthy host turn?",
+  "evidence": ["A lease can expire while the host turn is still running."],
+  "constraints": ["Use read-only status checks."],
   "payload": {}
 }
 ```

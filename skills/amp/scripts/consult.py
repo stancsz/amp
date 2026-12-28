@@ -10,6 +10,63 @@ import time
 MODEL = "gpt-6.2-sol"
 
 
+def context_issues(packet):
+    """Check diagnostic structure locally. Semantic truth still needs review."""
+    if (not isinstance(packet, dict) or type(packet.get("schema_version")) is not int
+            or packet.get("schema_version") != 1 or packet.get("operation") != "ask"):
+        return ["invalid_packet"]
+    if set(packet) - {"schema_version", "operation", "goal", "evidence", "constraints", "payload"} or packet.get("payload") != {}:
+        return ["invalid_packet"]
+
+    def words(text):
+        return tuple(re.findall(r"[^\W_]+", text.lower()))
+
+    def meaningful(text):
+        if not isinstance(text, str):
+            return False
+        normalized = " ".join(words(text))
+        return bool(normalized) and normalized not in {
+            "todo", "tbd", "placeholder", "unknown", "none", "n a", "no evidence yet",
+        }
+
+    labels = ("objective", "proposed approach", "unresolved question")
+    fields = {}
+    issues = []
+    goal = packet.get("goal")
+    if not isinstance(goal, str):
+        return ["invalid_goal"]
+    for line in goal.splitlines():
+        if not line.strip():
+            continue
+        label, separator, value = line.partition(":")
+        label = label.strip().lower()
+        if not separator or label not in labels or label in fields:
+            issues.append("invalid_goal_fields")
+            continue
+        fields[label] = value.strip()
+        if not meaningful(value):
+            issues.append("invalid_" + label.replace(" ", "_"))
+    for label in labels:
+        if label not in fields:
+            issues.append("missing_" + label.replace(" ", "_"))
+    values = [words(fields[label]) for label in labels if label in fields]
+    if len(set(values)) != len(values):
+        issues.append("repeated_goal")
+    seen = set(values) | {words(goal)}
+    for key in ("evidence", "constraints"):
+        entries = packet.get(key)
+        if not isinstance(entries, list) or not entries or not all(meaningful(v) for v in entries):
+            issues.append("invalid_" + key)
+        if isinstance(entries, list):
+            for value in entries:
+                if isinstance(value, str):
+                    normalized = words(value)
+                    if normalized in seen:
+                        issues.append("repeated_" + key)
+                    seen.add(normalized)
+    return sorted(set(issues))
+
+
 def triggers(failures, minutes, symptoms, negligible, replacement):
     reasons = []
     if failures >= 2:
@@ -45,6 +102,13 @@ def check_receipt(result, receipt, marker, code, model=MODEL, provider="codex", 
             and not marker.exists()):
         return "inspect-and-revalidate"
     answer = result.get("contribution") or {}
+    profile = receipt.get("profile") or {}
+    if (code == 2 and marker.is_file() and count == 1
+            and result.get("status") == receipt.get("outcome") == "insufficient"
+            and result.get("code") is None and not answer
+            and receipt.get("provider") == provider and profile.get("effort") == effort
+            and receipt.get("served_model") == profile.get("model") == model):
+        return "insufficient"
     if (code == 0 and marker.is_file() and count == 1
             and result.get("status") == receipt.get("outcome") == "completed"
             and receipt.get("provider") == provider
@@ -61,6 +125,11 @@ def consult(packet, marker, attachments, journal, run=invoke, tier="routine", pq
         raise ValueError("legacy intent occupies first slot")
     if marker.exists() or not marker.with_name("SCRATCH.md").is_file():
         raise ValueError("check scratch and existing intent before dispatch")
+    if pqg is None:
+        issues = context_issues(json.loads(packet))
+        if issues:
+            return dict(state="insufficient", code="insufficient_context", tier=tier,
+                        dispatch_count=0, served_model=None, receipt_file=None, issues=issues)
     if json.loads(packet)["operation"] != "ask":
         raise ValueError("diagnostic ask required")
     staged = None
@@ -74,6 +143,9 @@ def consult(packet, marker, attachments, journal, run=invoke, tier="routine", pq
     if config.returncode:
         raise ValueError("tier configuration rejected")
     resolved = json.loads(config.stdout)
+    if not resolved.get("provider_enabled", True):
+        return dict(state="unavailable", code="provider_disabled_in_build", tier=tier,
+                    dispatch_count=0, served_model=None, receipt_file=None)
     provider, model, effort = resolved["provider"], resolved["model"], resolved["effort"]
     if provider not in ("codex", "openrouter", "openai-compatible"):
         raise ValueError("unsupported tier provider")
@@ -116,6 +188,10 @@ def consult(packet, marker, attachments, journal, run=invoke, tier="routine", pq
     receipt = json.loads(log.read_bytes())
     state = check_receipt(result, receipt, marker, proc.returncode, model, provider, effort)
     report = dict(state=state, tier=tier, model=model, provider=provider, effort=effort, receipt_file=log.name, seconds=round(time.monotonic()-start, 2))
+    report["receipt"] = receipt
+    report.update({key: receipt.get(key) for key in (
+        "receipt_id", "served_model", "dispatch_count", "input_tokens", "output_tokens",
+        "cached_tokens", "reasoning_tokens", "request_metrics")})
     if pqg is not None:
         report["review_sha256"] = digest
         product_quality.bind_consultation(pqg["candidate"],pqg["scratch"],pqg["slot"],report)
@@ -124,6 +200,20 @@ def consult(packet, marker, attachments, journal, run=invoke, tier="routine", pq
     else:
         report["code"] = result.get("code")
     return report
+
+
+def record_decision(scratch, report, reasons):
+    verified = report["state"] == "advice-pending-verification"
+    decision = "CONSULT" if verified else "UNAVAILABLE"
+    fields = ("state", "code", "tier", "provider", "model", "served_model",
+              "receipt_id", "receipt_file", "dispatch_count", "input_tokens",
+              "output_tokens", "cached_tokens", "reasoning_tokens", "request_metrics", "issues")
+    evidence = {key: report[key] for key in fields if key in report}
+    evidence["trigger"] = reasons or ["authorized ask"]
+    evidence["next"] = ("Verify advice locally" if verified else
+                        "Unresolved decision. Reconcile provider and evidence before further calls.")
+    with scratch.open("a", encoding="utf8") as note:
+        note.write(f"\n- {decision} {json.dumps(evidence)}\n")
 
 
 def main():

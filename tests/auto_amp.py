@@ -1042,7 +1042,10 @@ class Automatic(unittest.TestCase):
             run.return_value.returncode = 0
             run.return_value.stdout = json.dumps(dict(provider="openrouter", model="minimax/minimax-m4", effort="medium"))
             with self.assertRaisesRegex(ValueError, "unexpected trial route"):
-                hook.installed_ask(b'{"operation":"ask"}', marker, [], None, tier="strong", trial=self.home, event=self.event)
+                hook.installed_ask(json.dumps(dict(schema_version=1, operation="ask", payload={},
+                    goal="Objective: Recover the task.\nProposed approach: Compare the control.\nUnresolved question: Which stage failed?",
+                    evidence=["The control passed."], constraints=["Use read-only checks."])).encode(),
+                    marker, [], None, tier="strong", trial=self.home, event=self.event)
             self.assertEqual(run.call_count, 1)
             self.assertFalse(marker.exists())
 

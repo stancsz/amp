@@ -11,6 +11,8 @@ import sys
 import tempfile
 
 root = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(root / 'skills/amp/scripts'))
+import consult
 binary = Path(os.environ.get("AMP_BIN") or os.environ.get("BABYASTRA_BIN", root / "target/debug/amp")).resolve()
 if os.name == "nt":
     binary = binary.with_suffix(".exe")

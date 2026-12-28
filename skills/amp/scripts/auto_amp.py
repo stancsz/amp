@@ -1007,6 +1007,9 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, project_
             "What smallest reversible test separates a shared cause from a local failure before another change? "
             "Challenge the approach. Give a control, predictions and an inconclusive result.",
         )
+        goal = ("Objective: Recover the stalled task.\n"
+                "Proposed approach: Compare one reversible change against a working control.\n"
+                "Unresolved question: " + goal)
         packet = dict(schema_version=1, operation="ask", payload={}, evidence=[evidence],
                       goal=goal,
                       constraints=["Use only these observations. Unknown details stay unknown. No patch. Keep unrelated inputs fixed."])
