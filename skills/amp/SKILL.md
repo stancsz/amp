@@ -39,7 +39,7 @@ In an active Watch coordinator, follow the [AMP Watch recovery loop](references/
 
 Honor explicit stops immediately. Before ending substantive work, including a blocked handoff, reconstruct every requested outcome and later correction. Check each against current evidence. Reopen stale passes. Check claimed permission gaps against the actual grant and separate limits. Execute the highest-impact authorized next action now, before reporting. A ready plan, partial tests or spent consultation budget cannot justify stopping.
 
-Run [delivery_gate.py](scripts/delivery_gate.py) with Python and the [delivery checklist](delivery.md) on standard input when shell use is allowed. Otherwise apply the same rules in context. Watch uses only its embedded audit. Park only when every gap has an observed constraint or exhausted routes and an exact unlock. Continue independent work. Never turn an audit into permission or override a pause.
+Run delivery_gate.py (`scripts/delivery_gate.py`) with Python and the [delivery checklist](delivery.md) on standard input when shell use is allowed. Otherwise apply the same rules in context. Watch uses only its embedded audit. Park only when every gap has an observed constraint or exhausted routes and an exact unlock. Continue independent work. Never turn an audit into permission or override a pause.
 
 ## Optional Codex delegation
 
@@ -156,7 +156,23 @@ If plausible readings would materially change the result and only the user can c
 
 Continue independent authorized work. Keep the affected step pending until answered. Silence and preselected options are not consent. Apply the answer to the original task without asking again. Asking the user leaves the consultation allowance intact.
 
-Carry earlier commitments through follow-ups unless superseded. Answer a progress question, then resume the work. After each small check, return to the larger objective. If a route stalls, revisit the assumption behind it and pursue an authorized alternative under the recovery gate.
+Carry earlier commitments through follow-ups unless superseded. Answer a progress question, then resume the work. After each small check, return to the larger objective.
+
+### Work independently between check-ins
+
+For ongoing work, assume the user may be away for a day. Within the agreed scope, choose methods, tools and reversible defaults yourself. Make a short working plan, act on it and revise it as evidence changes. Do not invoke a planning-only workflow unless requested or required. Honor existing approval gates. Ask only when a necessary decision cannot be resolved from the user's instructions, evidence or a safe reversible choice. Group outstanding questions and continue independent work.
+
+After each verified result, save the next action and its pass condition, then continue without waiting for acknowledgment. On interruption, check what actually finished before retrying. A supervisor should resume an idle worker with the next authorized check, leave healthy work running and skip exhausted routes until their reopening condition changes. A status report, accepted prompt or elapsed time proves no progress by itself.
+
+Treat a day as a planning horizon, never a runtime quota or permission to schedule jobs, incur new charges or broaden scope. Finish early when the goal is verified. If only external dependencies remain, leave a concise handoff with verified results, the exact dependency and how to resume.
+
+### Explore before declaring a blocker
+
+When a route stalls, name the blocked action and the unmet user outcome. Before declaring it blocked, compare materially different ways to meet the same criterion. Respect stops, permissions, planning-only limits and recovery checks. Test the best authorized, reversible alternative with the smallest check that could change your decision. If it works, switch routes and verify the original criterion.
+
+Try at most two distinct alternatives per underlying blocker. Try a second only if the first result leaves a specific, testable reason it could work. Stop sooner if no viable option remains. Count detours and failed workarounds against the same limit across agents, handoffs, resumes and scheduled checks. Record the cause, attempts, results and reopening condition in scratch. Reopen only when new evidence or authorization changes feasibility.
+
+At the limit, park that action and pivot to the highest-priority remaining authorized outcome. Never invent extra work. Report the goal blocked only when nothing useful remains within scope. State what would unblock it.
 
 For research, check primary evidence against a competing explanation and explain what the findings change for the user's decision. For creative work, compare directions against the audience and inspect the result as they will experience it. For implementation, follow the user's action through to the result they can use.
 
@@ -167,6 +183,8 @@ Lead with the answer or finished artifact. Use the requested language and length
 ## Before the first consequential action
 
 After reading the guides and checking the baseline, choose **LOCAL**, **CONSULT** or **UNAVAILABLE** before committing to the method. Repeat when a failure changes the plan or passing checks leave a required outcome in doubt. In scratch, record the decision, allowance, decisive observation and next action. For example, `LOCAL | reserved | two outputs differ | compare with the existing reader`.
+
+Record each consequential choice in scratch. Use `LOCAL | choice | deciding check and result | next action`, `CONSULT | choice | receipt ID, served model, marker, dispatch_count=1 | verification and action`, or `UNAVAILABLE | choice | unresolved risk and concrete boundary | next check`. Mark CONSULT only after verifying the non-synthetic receipt, matching served model and one-use marker. Preserve unknown dispatches as spent until reconciled.
 
 - **LOCAL** — Name the evidence that settles the choice or the specific check that will decide it. Run that check now. If it leaves materially different options open, reassess before editing. Confidence in a proposed fix is insufficient.
 - **CONSULT** — Once the user's direction is clear, if an unresolved judgment changes what you would do and the allowance, evidence and authorization are available, validate and dispatch now, before acting on that choice. Follow the same path for an explicit authorized request for Astra advice. Reading this skill, drafting a question and validating a packet do not consult Astra.
@@ -192,13 +210,13 @@ Inspect the exact artifact and target directly first. If evidence is missing, ga
 
 The automatic handler requests the routine tier. If a consequential decision remains unresolved after local checks, request the strong tier manually. Verify the served model from the receipt.
 
-Amp includes [one PostToolUse handler](scripts/auto_amp.py). A normal install leaves hook settings alone. The [hook installer](scripts/install_hook.py) defaults to local detection. For automatic consultation in one project, use `--mode selected --project-root PATH`. Add `--project-cwd PATH` for each permitted nested directory. Use absolute paths to existing directories. Only exact matches qualify. Replace legacy `--project` and `--warlink` registrations before enabling hooks. Review the command in Codex and avoid duplicate registrations. Choose `--mode all` only if you intend to allow consultations across projects.
+Amp includes one PostToolUse handler (`scripts/auto_amp.py`). A normal install leaves hook settings alone. The hook installer (`scripts/install_hook.py`) defaults to local detection. For automatic consultation in one project, use `--mode selected --project-root PATH`. Add `--project-cwd PATH` for each permitted nested directory. Use absolute paths to existing directories. Only exact matches qualify. Replace legacy `--project` and `--warlink` registrations before enabling hooks. Review the command in Codex and avoid duplicate registrations. Choose `--mode all` only if you intend to allow consultations across projects.
 
 The handler checks for repeated failures, ineffective changes and related regressions after tool results. A successful rerun clears the failed operation. The handler cannot see a final answer written after the last tool call. Before ending a turn, compare the actual outcome with the request. If a local check passed but the result still fails, report what changed, what remains wrong and which check would distinguish the remaining causes. Test any advice before acting on it.
 
 Create .codex/NO_AUTO_AMP in a working directory to opt out. NO_DISPATCH on its own line in task scratch holds calls. A fresh thread without kickoff gets a private ledger at its first signal. Keep the same task across retries. An active journal, conflicting receipts or missing evidence require manual reconciliation. When a host does not surface hook events, use the manual check below.
 
-At each failed prediction, resume and ten-minute checkpoint, update the same symptom's consecutive ineffective attempts, related symptoms and minutes of active debugging since measurable progress. Reframing the same edit, compiling or changing agents does not reset them. Run the [offline check](scripts/consult.py) before another edit. Example with two affected regions and a weak result:
+At each failed prediction, resume and ten-minute checkpoint, update the same symptom's consecutive ineffective attempts, related symptoms and minutes of active debugging since measurable progress. Reframing the same edit, compiling or changing agents does not reset them. Run the offline check (`scripts/consult.py`) before another edit. Example with two affected regions and a weak result:
 
 ```sh
 python "<amp-skill-dir>/scripts/consult.py" SCRATCH.md --failures 1 --minutes 8 --symptoms 2 --negligible
@@ -341,7 +359,7 @@ For shell-executable broad QA after this trigger, use the native guard from the 
 echo '{"preflight":["python","qa.py","identity"],"broad":["python","qa.py","full"]}' | amp guard --request - --timeout 60
 ```
 
-The timeout applies to each command. The guard enforces order, not relevance. If the guard is unavailable, leave broad execution blocked. The [legacy wrapper](scripts/recovery_gate.py) requires the same CLI. For UI tools explicitly verify the prerequisite before proceeding. If preflight fails, change the diagnostic and reconcile any surviving jobs before retrying. Record failed assumption, changed action, expected evidence and actual result in one line.
+The timeout applies to each command. The guard enforces order, not relevance. If the guard is unavailable, leave broad execution blocked. The legacy wrapper (`scripts/recovery_gate.py`) requires the same CLI. For UI tools explicitly verify the prerequisite before proceeding. If preflight fails, change the diagnostic and reconcile any surviving jobs before retrying. Record failed assumption, changed action, expected evidence and actual result in one line.
 
 ## Deliver
 
@@ -380,7 +398,7 @@ Validate examples locally. Synthetic responses test plumbing only.
 {
   "schema_version": 1,
   "operation": "ask",
-  "goal": "Should we extend v1 in place or offer a separate v2? Give the reason, a counterexample and a test.",
+  "goal": "Objective: Keep old readers working while adding a field.\nProposed approach: Extend v1 with an optional field.\nUnresolved question: Should we extend v1 in place or offer a separate v2? Give the reason, a counterexample and a test.",
   "evidence": ["Luna proposes extending v1. Existing readers reject unknown fields."],
   "constraints": [
     "Existing readers must keep working."
@@ -388,3 +406,5 @@ Validate examples locally. Synthetic responses test plumbing only.
   "payload": {}
 }
 ```
+
+See [Recovery lessons](references/lessons.md) for verified project observations.

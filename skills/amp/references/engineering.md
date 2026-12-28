@@ -4,7 +4,7 @@ Choose verification by the uncertainty it resolves. Start with the smallest fait
 
 After local evidence passes, test changed integration boundaries. Batch related changes and reuse artifacts only when source, configuration and dependency identities match. Run full builds, renders, packages and end-to-end checks when the user requires them, when integration is ready, or when the claim needs that scope. Preserve required final checks even if local checks pass. Simple tasks need no extra reports or consultations.
 
-For an optional offline decision replay, run `python -B tests/verification_loop.py`. The [policy helper](../scripts/verification_loop.py) accepts JSON on stdin with `choose` or `summarize`. It recommends a boundary from supplied evidence and does not run checks or establish acceptance. Verify the actual final artifact independently.
+For an optional offline decision replay, run `python -B tests/verification_loop.py`. The policy helper (`../scripts/verification_loop.py`) accepts JSON on stdin with `choose` or `summarize`. It recommends a boundary from supplied evidence and does not run checks or establish acceptance. Verify the actual final artifact independently.
 
 For `choose`, set `evidence_fresh` only after observing the current target. Otherwise provide complete matching `cache_identity` and `current_identity` objects with source, config and dependencies. Missing identities require a local check. For example, `{"local_evidence_current":true,"evidence_fresh":true,"full_required":true}` still selects full verification.
 
@@ -38,7 +38,7 @@ Check the baseline fails for the intended reason, the repair passes and a delibe
 {
   "schema_version": 1,
   "operation": "ask",
-  "goal": "Where should retries be owned to prevent duplicate writes? Give one failure sequence that distinguishes the designs and its expected result.",
+  "goal": "Objective: Prevent duplicate writes while preserving eventual delivery.\nProposed approach: Compare queue-only retries with stable IDs across client and queue retries.\nUnresolved question: Which retry ownership and ID scheme prevents duplicate writes after a timeout?",
   "evidence": [
     "Client retries and queue redelivery each passed isolated timeout tests. In combination we observed two writes for one job.",
     "The client preserves a request ID across retries. Redelivery preserves the job ID but creates a new request ID. The service deduplicates by request ID.",

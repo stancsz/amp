@@ -9,7 +9,101 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
 
 binary = Path(sys.argv[1]).resolve()
-packet = b'{"schema_version":1,"operation":"ask","goal":"Return OK.","payload":{}}'
+if os.name == "nt":
+    binary = binary.with_suffix(".exe")
+def context_preflight():
+    goal = ("Objective: Preserve provider availability after upgrades\n"
+            "Proposed approach: Reject builds that disable enabled providers\n"
+            "Unresolved question: Which negative control detects silent loss?")
+    good = dict(schema_version=1, operation="ask", goal=goal,
+                evidence=["The installed build enables Codex"],
+                constraints=["No network calls during installation"], payload={})
+    with tempfile.TemporaryDirectory() as folder:
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith(("BABY_ASTRA_", "AMP_", "OPENAI_", "OPENROUTER_"))}
+        env.update(HOME=folder, USERPROFILE=folder, CODEX_HOME=folder, AMP_TELEMETRY="0")
+
+        def invoke(packet, *args):
+            p = subprocess.run([binary, *args], input=json.dumps(packet).encode(),
+                               env=env, cwd=folder, capture_output=True, timeout=8)
+            return p.returncode, json.loads(p.stdout)
+
+        bad = [
+            dict(good, goal="Which negative control detects silent loss?"),
+            dict(good, evidence=[]),
+            dict(good, constraints=[]),
+            dict(good, evidence=["TODO"]),
+            dict(good, constraints=["N/A"]),
+            dict(good, evidence=[goal]),
+            dict(good, evidence=["Which negative control detects silent loss?"]),
+            dict(good, constraints=good["evidence"]),
+            dict(good, goal=goal + "\nObjective: Duplicate label"),
+        ]
+        for tier in ("routine", "strong"):
+            for packet in bad:
+                code, result = invoke(packet, "validate", "--review", "--request", "-", "--tier", tier)
+                assert code == 4 and result["code"] == "insufficient_context", result
+                marker = Path(folder) / "intent"
+                code, result = invoke(packet, "run", "--provider", "advisor", "--tier", tier,
+                                      "--request", "-", "--once", str(marker))
+                assert code == 4 and result["code"] == "insufficient_context", result
+                assert result["receipt"]["dispatch_count"] == 0 and not marker.exists()
+            code, result = invoke(good, "validate", "--review", "--request", "-", "--tier", tier)
+            assert code == 0 and "review_sha256" in result, result
+        code, result = invoke(bad[1], "run", "--provider", "codex", "--model", "gpt-6.2-sol",
+                              "--request", "-", "--once", str(Path(folder) / "intent"))
+        assert code == 4 and result["code"] == "insufficient_context", result
+        code, result = invoke(bad[1], "validate", "--review", "--request", "-", "--model", "gpt-6.2-sol")
+        assert code == 4 and result["code"] == "insufficient_context", result
+        code, result = invoke(bad[1], "validate", "--request", "-")
+        assert code == 0 and result["valid"], result
+        code, result = invoke(bad[1], "run", "--provider", "fake", "--request", "-")
+        assert code == 0 and result["status"] == "completed", result
+        unicode = dict(good, evidence=["La versión instalada incluye Codex"],
+                       constraints=["保留所有历史记录"])
+        code, result = invoke(unicode, "validate", "--review", "--request", "-", "--tier", "routine")
+        assert code == 0, result
+
+
+if len(sys.argv) > 2 and sys.argv[2] == "--context-only":
+    context_preflight()
+    print("Codex context preflight passed.")
+    sys.exit(0)
+
+# Optional build-only check. Pass comma-separated enabled Cargo features as the
+# second argument (use 'none' for the default feature set).
+if len(sys.argv) > 2:
+    features = set(sys.argv[2].split(","))
+    with tempfile.TemporaryDirectory() as folder:
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith(("BABY_ASTRA_", "AMP_", "OPENAI_", "OPENROUTER_"))}
+        env.update(HOME=folder, USERPROFILE=folder, CODEX_HOME=folder)
+        settings = Path(folder) / ".env"
+        for provider, feature in (("codex", "codex"), ("openrouter", "openrouter"),
+                                  ("openai-compatible", "openrouter")):
+            for tier in ("routine", "strong"):
+                prefix = "AMP_" + tier.upper()
+                config = f"{prefix}_PROVIDER={provider}\n"
+                if provider != "codex":
+                    config += f"{prefix}_MODEL=test-model\n{prefix}_API_KEY=private-test-key\n"
+                if provider == "openai-compatible":
+                    config += f"{prefix}_BASE_URL=http://127.0.0.1:1234/v1\n"
+                settings.write_text(config, encoding="utf-8")
+                p = subprocess.run([binary, "config", "resolve", "--tier", tier],
+                                   env=env, cwd=folder, capture_output=True, timeout=8)
+                assert p.returncode == 0, (p.returncode, p.stdout, p.stderr)
+                result = json.loads(p.stdout)
+                assert result["provider"] == provider
+                assert result["provider_enabled"] is (feature in features), result
+                assert b"private-test-key" not in p.stdout + p.stderr
+    print("Configured provider build capabilities passed.")
+    sys.exit(0)
+
+
+packet = json.dumps(dict(schema_version=1, operation="ask", payload={},
+    goal="Objective: Verify tier routing.\nProposed approach: Compare loopback results.\nUnresolved question: Does each tier use its configured model?",
+    evidence=["The loopback server returns the requested model."],
+    constraints=["No external network requests."])).encode()
 requests = []
 
 
@@ -45,6 +139,7 @@ with tempfile.TemporaryDirectory() as folder, HTTPServer(("127.0.0.1", 0), Handl
 
     def resolve(tier):
         result = cli("config", "resolve", "--tier", tier)
+        assert isinstance(result["provider_enabled"], bool)
         return result["provider"], result["model"], result["effort"]
 
     settings.write_text("AMP_ROUTINE_PROVIDER=\nAMP_STRONG_MODEL=\n")
@@ -99,7 +194,10 @@ AMP_STRONG_API_KEY=${OPENROUTER_API_KEY}
     assert body["reasoning_effort"] == "medium" and body["model"] == "test-model"
     assert "provider" not in body and "reasoning" not in body
     assert body["messages"][1]["role"] == "user"
-    assert json.loads(body["messages"][1]["content"])["goal"] == "Return OK."
+    forwarded = json.loads(body["messages"][1]["content"])
+    original = json.loads(packet)
+    for field in ("goal", "evidence", "constraints"):
+        assert forwarded[field] == original[field], field
     # Run the shipped helper against the same stub, this time on the strong tier.
     helper = Path(__file__).resolve().parents[1] / "skills/amp/scripts/consult.py"
     scratch = Path(folder) / "SCRATCH.md"

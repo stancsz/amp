@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -13,10 +14,17 @@ BIN = Path(os.environ.get("AMP_BIN", ROOT / "target/debug/amp")).resolve()
 if os.name == "nt":
     BIN = BIN.with_suffix(".exe")
 MODEL = "gpt-6.3-astra"
-ASK = dict(schema_version=1, operation="ask", goal="What changed?", payload={})
+ASK = dict(schema_version=1, operation="ask", payload={},
+           goal="Objective: Explain a regression.\nProposed approach: Compare the two builds.\nUnresolved question: What changed?",
+           evidence=["Only the new build times out."], constraints=["Use offline logs only."])
 
 
 class Review(unittest.TestCase):
+    def test_context_preflight(self):
+        result = subprocess.run([sys.executable, "-B", ROOT / "tests/tiers.py", BIN, "--context-only"],
+                                check=True, capture_output=True, text=True)
+        self.assertIn("Codex context preflight passed.", result.stdout)
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)

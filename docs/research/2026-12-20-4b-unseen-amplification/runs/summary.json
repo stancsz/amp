@@ -1,0 +1,398 @@
+{
+  "suite_sha256": "133646ec9d6fb3dc95dc680645fb9dfa782f605132b57fa067ee515965a4dbfd",
+  "rows": 80,
+  "hint_leaks": 0,
+  "arms": {
+    "direct": {
+      "ok": 35,
+      "n": 80,
+      "rate": 0.4375
+    },
+    "extra_local": {
+      "ok": 31,
+      "n": 80,
+      "rate": 0.3875
+    },
+    "astra_hint": {
+      "ok": 44,
+      "n": 80,
+      "rate": 0.55
+    },
+    "astra_direct": {
+      "ok": 79,
+      "n": 80,
+      "rate": 0.9875
+    }
+  },
+  "by_group": {
+    "all": {
+      "direct": {
+        "ok": 35,
+        "n": 80,
+        "rate": 0.4375
+      },
+      "extra_local": {
+        "ok": 31,
+        "n": 80,
+        "rate": 0.3875
+      },
+      "astra_hint": {
+        "ok": 44,
+        "n": 80,
+        "rate": 0.55
+      },
+      "astra_direct": {
+        "ok": 79,
+        "n": 80,
+        "rate": 0.9875
+      }
+    },
+    "unfamiliar": {
+      "direct": {
+        "ok": 28,
+        "n": 60,
+        "rate": 0.4666666666666667
+      },
+      "extra_local": {
+        "ok": 21,
+        "n": 60,
+        "rate": 0.35
+      },
+      "astra_hint": {
+        "ok": 35,
+        "n": 60,
+        "rate": 0.5833333333333334
+      },
+      "astra_direct": {
+        "ok": 59,
+        "n": 60,
+        "rate": 0.9833333333333333
+      }
+    },
+    "familiar_control": {
+      "direct": {
+        "ok": 7,
+        "n": 20,
+        "rate": 0.35
+      },
+      "extra_local": {
+        "ok": 10,
+        "n": 20,
+        "rate": 0.5
+      },
+      "astra_hint": {
+        "ok": 9,
+        "n": 20,
+        "rate": 0.45
+      },
+      "astra_direct": {
+        "ok": 20,
+        "n": 20,
+        "rate": 1.0
+      }
+    }
+  },
+  "by_category": {
+    "basic_lookup": {
+      "direct": {
+        "ok": 7,
+        "n": 20,
+        "rate": 0.35
+      },
+      "extra_local": {
+        "ok": 10,
+        "n": 20,
+        "rate": 0.5
+      },
+      "astra_hint": {
+        "ok": 9,
+        "n": 20,
+        "rate": 0.45
+      },
+      "astra_direct": {
+        "ok": 20,
+        "n": 20,
+        "rate": 1.0
+      }
+    },
+    "design_judgment": {
+      "direct": {
+        "ok": 9,
+        "n": 10,
+        "rate": 0.9
+      },
+      "extra_local": {
+        "ok": 4,
+        "n": 10,
+        "rate": 0.4
+      },
+      "astra_hint": {
+        "ok": 10,
+        "n": 10,
+        "rate": 1.0
+      },
+      "astra_direct": {
+        "ok": 10,
+        "n": 10,
+        "rate": 1.0
+      }
+    },
+    "invented_spec": {
+      "direct": {
+        "ok": 6,
+        "n": 10,
+        "rate": 0.6
+      },
+      "extra_local": {
+        "ok": 6,
+        "n": 10,
+        "rate": 0.6
+      },
+      "astra_hint": {
+        "ok": 6,
+        "n": 10,
+        "rate": 0.6
+      },
+      "astra_direct": {
+        "ok": 10,
+        "n": 10,
+        "rate": 1.0
+      }
+    },
+    "novel_rule": {
+      "direct": {
+        "ok": 0,
+        "n": 10,
+        "rate": 0.0
+      },
+      "extra_local": {
+        "ok": 0,
+        "n": 10,
+        "rate": 0.0
+      },
+      "astra_hint": {
+        "ok": 0,
+        "n": 10,
+        "rate": 0.0
+      },
+      "astra_direct": {
+        "ok": 10,
+        "n": 10,
+        "rate": 1.0
+      }
+    },
+    "planning": {
+      "direct": {
+        "ok": 2,
+        "n": 10,
+        "rate": 0.2
+      },
+      "extra_local": {
+        "ok": 4,
+        "n": 10,
+        "rate": 0.4
+      },
+      "astra_hint": {
+        "ok": 6,
+        "n": 10,
+        "rate": 0.6
+      },
+      "astra_direct": {
+        "ok": 10,
+        "n": 10,
+        "rate": 1.0
+      }
+    },
+    "root_cause": {
+      "direct": {
+        "ok": 8,
+        "n": 10,
+        "rate": 0.8
+      },
+      "extra_local": {
+        "ok": 7,
+        "n": 10,
+        "rate": 0.7
+      },
+      "astra_hint": {
+        "ok": 9,
+        "n": 10,
+        "rate": 0.9
+      },
+      "astra_direct": {
+        "ok": 9,
+        "n": 10,
+        "rate": 0.9
+      }
+    },
+    "unfamiliar_docs": {
+      "direct": {
+        "ok": 3,
+        "n": 10,
+        "rate": 0.3
+      },
+      "extra_local": {
+        "ok": 0,
+        "n": 10,
+        "rate": 0.0
+      },
+      "astra_hint": {
+        "ok": 4,
+        "n": 10,
+        "rate": 0.4
+      },
+      "astra_direct": {
+        "ok": 10,
+        "n": 10,
+        "rate": 1.0
+      }
+    }
+  },
+  "frontier_gap_closed": {
+    "all": {
+      "absolute_frontier_gap": 0.55,
+      "fraction_closed": 0.2045454545454546,
+      "gain_over_4b": 0.11250000000000004
+    },
+    "unfamiliar": {
+      "absolute_frontier_gap": 0.5166666666666666,
+      "fraction_closed": 0.2258064516129033,
+      "gain_over_4b": 0.1166666666666667
+    },
+    "familiar_control": {
+      "absolute_frontier_gap": 0.65,
+      "fraction_closed": 0.15384615384615388,
+      "gain_over_4b": 0.10000000000000003
+    }
+  },
+  "astra_usage": {
+    "hint": {
+      "tokens": 24525,
+      "seconds": 189.29199999999994,
+      "additional_completions_vs_direct": 9,
+      "tokens_per_additional_completion": 2725.0,
+      "seconds_per_additional_completion": 21.032444444444437
+    },
+    "direct": {
+      "tokens": 21493,
+      "seconds": 161.6580000000001,
+      "additional_completions_vs_direct": 44,
+      "tokens_per_additional_completion": 488.47727272727275,
+      "seconds_per_additional_completion": 3.674045454545457
+    }
+  },
+  "integrity": {
+    "calls": 480,
+    "accepted": 480,
+    "statuses": {
+      "completed": 480
+    }
+  },
+  "paired": {
+    "all": {
+      "direct_vs_hint": {
+        "n": 80,
+        "wins": 11,
+        "losses": 2,
+        "ties": 67,
+        "absolute_delta": 0.1125,
+        "bootstrap_95pct": [
+          0.025,
+          0.2
+        ]
+      },
+      "extra_local_vs_hint": {
+        "n": 80,
+        "wins": 18,
+        "losses": 5,
+        "ties": 57,
+        "absolute_delta": 0.1625,
+        "bootstrap_95pct": [
+          0.05,
+          0.275
+        ]
+      },
+      "direct_vs_astra": {
+        "n": 80,
+        "wins": 44,
+        "losses": 0,
+        "ties": 36,
+        "absolute_delta": 0.55,
+        "bootstrap_95pct": [
+          0.4375,
+          0.6625
+        ]
+      }
+    },
+    "unfamiliar": {
+      "direct_vs_hint": {
+        "n": 60,
+        "wins": 7,
+        "losses": 0,
+        "ties": 53,
+        "absolute_delta": 0.11666666666666667,
+        "bootstrap_95pct": [
+          0.05,
+          0.2
+        ]
+      },
+      "extra_local_vs_hint": {
+        "n": 60,
+        "wins": 15,
+        "losses": 1,
+        "ties": 44,
+        "absolute_delta": 0.23333333333333334,
+        "bootstrap_95pct": [
+          0.11666666666666667,
+          0.35
+        ]
+      },
+      "direct_vs_astra": {
+        "n": 60,
+        "wins": 31,
+        "losses": 0,
+        "ties": 29,
+        "absolute_delta": 0.5166666666666667,
+        "bootstrap_95pct": [
+          0.38333333333333336,
+          0.6333333333333333
+        ]
+      }
+    },
+    "familiar_control": {
+      "direct_vs_hint": {
+        "n": 20,
+        "wins": 4,
+        "losses": 2,
+        "ties": 14,
+        "absolute_delta": 0.1,
+        "bootstrap_95pct": [
+          -0.15,
+          0.35
+        ]
+      },
+      "extra_local_vs_hint": {
+        "n": 20,
+        "wins": 3,
+        "losses": 4,
+        "ties": 13,
+        "absolute_delta": -0.05,
+        "bootstrap_95pct": [
+          -0.3,
+          0.2
+        ]
+      },
+      "direct_vs_astra": {
+        "n": 20,
+        "wins": 13,
+        "losses": 0,
+        "ties": 7,
+        "absolute_delta": 0.65,
+        "bootstrap_95pct": [
+          0.45,
+          0.85
+        ]
+      }
+    }
+  }
+}

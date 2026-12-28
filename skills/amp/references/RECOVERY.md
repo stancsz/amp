@@ -10,7 +10,7 @@ Track elapsed wall time to independently accepted outcomes where timing is avail
 
 When the budget is exhausted or at risk, replan the next slice around a cheaper faithful check, a prerequisite or independent work. Keep required final checks open. If the budget prevents them, report the constraint and leave acceptance unverified.
 
-The optional [timing helper](../scripts/verification_loop.py) accepts an array of intervals through `summarize` on stdin. Its wall span includes gaps, while active union excludes them. For a speed claim, compare matched tasks and configurations, include failures and false successes, and report accepted-task success plus median and tail time to acceptance. Offline replays establish policy behavior only.
+The optional timing helper (`../scripts/verification_loop.py`) accepts an array of intervals through `summarize` on stdin. Its wall span includes gaps, while active union excludes them. For a speed claim, compare matched tasks and configurations, include failures and false successes, and report accepted-task success plus median and tail time to acceptance. Offline replays establish policy behavior only.
 
 Separate a wrong diagnosis from a failed implementation. Check whether the patch actually applied the proposed change within scope and parses. Fix a known syntax or scope error locally. If the cause remains disputed and the consultation is available, send the smallest failing input, expected and actual results, last passing behavior and competing explanations. Ask for one experiment with a prediction for each cause. Run it, then retest the original failure and the behavior that must survive.
 
@@ -20,7 +20,7 @@ Check stop requests, permissions and the original acceptance criteria first. If 
 
 On a user pause, stop immediately. Otherwise reconstruct the active goal from the request and subsequent changes. Read Mission, Focus and Return to in scratch, reconstructing missing lines from the request and evidence. Recheck the last result and test the parent outcome before resuming a detour. A successful preflight or accepted handoff closes only that step. Continue the highest-priority actionable outcome.
 
-Example handoff for an optional journal. Use the same task ID and check `consultation.once` beside scratch. Run `amp task show JOURNAL`. If the allowance is reserved, a replacement export is at version 2 and advice to reopen it is pending, reopen the replacement locally. Append `act` for the advice ID then `observe` for the actual version 2 result. Check `next` again. Only a ready final review can spend the reservation. Run `amp task --help` for all numbered examples.
+Example handoff for an optional journal. Use the same task ID and check all consultation markers beside scratch. Run `amp task show JOURNAL`. If the allowance is reserved, a replacement export is at version 2 and advice to reopen it is pending, reopen the replacement locally. Append `act` for the advice ID then `observe` for the actual version 2 result. Check `next` again. Only a ready final review can spend the reservation. Run `amp task --help` for all numbered examples.
 
 A changed or contradicted fact needs a fresh rejection or block if it still applies. If `next.verify_review` reappears after changes, recheck the same advice locally before confirming it. A missing result after intent means diagnose locally.
 
@@ -36,7 +36,7 @@ When measuring recovery compare independently accepted work units. Record elapse
 {
   "schema_version": 1,
   "operation": "ask",
-  "goal": "What observation distinguishes a stale status from an off-screen cursor?",
+  "goal": "Objective: Determine why the cursor remains invisible.\nProposed approach: Inspect cursor position and status without changing the display.\nUnresolved question: Which observation distinguishes stale status from an off-screen cursor?",
   "evidence": [
     "The tool twice reported success.",
     "The user still cannot see the cursor."

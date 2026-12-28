@@ -14,7 +14,7 @@ Return the time range, observation, confidence and one reversible A/B check. Use
 {
   "schema_version": 1,
   "operation": "ask",
-  "goal": "What local comparison would distinguish a cut artifact from a drum transient?",
+  "goal": "Objective: Identify the source of the click near 4.2 s.\nProposed approach: Compare the cut against the uncut drum passage.\nUnresolved question: Which local comparison distinguishes a cut artifact from a drum transient?",
   "evidence": [
     "The editor reports a click near 4.2 s in an excerpt starting at 30 s."
   ],

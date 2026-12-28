@@ -19,6 +19,7 @@ python -B tests/continuity.py
 python -B tests/evidence.py
 python -B tests/review.py
 python -B tests/install.py
+python -B tests/swarm_sync.py
 python -B tests/cost_setup.py
 python -B tests/delivery_evidence.py
 python -B tests/verification_loop.py
@@ -36,7 +37,23 @@ cargo clippy --locked --offline --all-targets --all-features -- -D warnings
 cargo test --locked --offline --all-features
 python tests/starters.py
 python -X utf8 tests/replay.py
+cargo build --offline --locked --features codex,openrouter
+python -B tests/tiers.py target/debug/amp codex,openrouter
+python -B tests/tiers.py target/debug/amp
+python -B tests/ci_modes.py
+python -B tests/archive.py
 """.strip().splitlines()
+
+
+FAST = ["python -B tests/swarm_sync.py", "python -B tests/cost_setup.py", "python -B tests/ci_modes.py"]
+
+
+def commands_for(fast=False, schemas=False):
+    if fast and schemas:
+        raise ValueError("Choose fast or schemas")
+    if schemas:
+        return ["python tests/contracts.py --schemas"]
+    return FAST if fast else OFFLINE
 
 
 def run(*args):
@@ -48,9 +65,11 @@ def run(*args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--schemas", action="store_true", help="Run only the schema consumer job")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--schemas", action="store_true", help="Run only the schema consumer job")
+    modes.add_argument("--fast", action="store_true", help="Run focused Python checks")
     args = parser.parse_args()
-    commands = ["python tests/contracts.py --schemas"] if args.schemas else OFFLINE
+    commands = commands_for(args.fast, args.schemas)
     inputs = ["Cargo.toml", "Cargo.lock", *[word for cmd in commands
                                          for word in cmd.split() if word.endswith(".py")]]
     for name in inputs:
@@ -68,7 +87,7 @@ def main():
             run(python, "tests/contracts.py", "--schemas")
             return
 
-        for command in OFFLINE:
+        for command in commands:
             program, *flags = command.split()
             run(sys.executable if program == "python" else program, *flags)
 

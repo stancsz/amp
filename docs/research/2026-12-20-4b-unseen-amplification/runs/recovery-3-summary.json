@@ -1,0 +1,355 @@
+{
+  "suite_sha256": "133646ec9d6fb3dc95dc680645fb9dfa782f605132b57fa067ee515965a4dbfd",
+  "tasks": 80,
+  "first_pass": {
+    "pass": 35,
+    "n": 80,
+    "rate": 0.4375,
+    "failures_eligible_for_retry": 45
+  },
+  "local_three_retry": {
+    "final_pass": 46,
+    "n": 80,
+    "rate": 0.575,
+    "recovered": 11,
+    "recovery_rate_among_failures": 0.24444444444444444,
+    "accepted_on_retry": [
+      10,
+      1,
+      0
+    ],
+    "attempted_by_trial": [
+      45,
+      35,
+      34
+    ],
+    "any_trial_passed": 46
+  },
+  "astra_hint_three_retry": {
+    "final_pass": 53,
+    "n": 80,
+    "rate": 0.6625,
+    "recovered": 18,
+    "recovery_rate_among_failures": 0.4,
+    "accepted_on_retry": [
+      8,
+      5,
+      5
+    ],
+    "attempted_by_trial": [
+      45,
+      37,
+      32
+    ],
+    "any_trial_passed": 53,
+    "hint_leaks": 0
+  },
+  "by_category": {
+    "invented_spec": {
+      "baseline": {
+        "pass": 6,
+        "n": 10,
+        "rate": 0.6
+      },
+      "local_final": {
+        "pass": 6,
+        "n": 10,
+        "rate": 0.6
+      },
+      "astra_final": {
+        "pass": 9,
+        "n": 10,
+        "rate": 0.9
+      }
+    },
+    "root_cause": {
+      "baseline": {
+        "pass": 8,
+        "n": 10,
+        "rate": 0.8
+      },
+      "local_final": {
+        "pass": 10,
+        "n": 10,
+        "rate": 1.0
+      },
+      "astra_final": {
+        "pass": 10,
+        "n": 10,
+        "rate": 1.0
+      }
+    },
+    "unfamiliar_docs": {
+      "baseline": {
+        "pass": 3,
+        "n": 10,
+        "rate": 0.3
+      },
+      "local_final": {
+        "pass": 3,
+        "n": 10,
+        "rate": 0.3
+      },
+      "astra_final": {
+        "pass": 8,
+        "n": 10,
+        "rate": 0.8
+      }
+    },
+    "planning": {
+      "baseline": {
+        "pass": 2,
+        "n": 10,
+        "rate": 0.2
+      },
+      "local_final": {
+        "pass": 7,
+        "n": 10,
+        "rate": 0.7
+      },
+      "astra_final": {
+        "pass": 4,
+        "n": 10,
+        "rate": 0.4
+      }
+    },
+    "novel_rule": {
+      "baseline": {
+        "pass": 0,
+        "n": 10,
+        "rate": 0.0
+      },
+      "local_final": {
+        "pass": 0,
+        "n": 10,
+        "rate": 0.0
+      },
+      "astra_final": {
+        "pass": 0,
+        "n": 10,
+        "rate": 0.0
+      }
+    },
+    "design_judgment": {
+      "baseline": {
+        "pass": 9,
+        "n": 10,
+        "rate": 0.9
+      },
+      "local_final": {
+        "pass": 10,
+        "n": 10,
+        "rate": 1.0
+      },
+      "astra_final": {
+        "pass": 10,
+        "n": 10,
+        "rate": 1.0
+      }
+    },
+    "basic_lookup": {
+      "baseline": {
+        "pass": 7,
+        "n": 20,
+        "rate": 0.35
+      },
+      "local_final": {
+        "pass": 10,
+        "n": 20,
+        "rate": 0.5
+      },
+      "astra_final": {
+        "pass": 12,
+        "n": 20,
+        "rate": 0.6
+      }
+    }
+  },
+  "by_group": {
+    "unfamiliar": {
+      "baseline": {
+        "pass": 28,
+        "n": 60,
+        "rate": 0.4666666666666667
+      },
+      "local_final": {
+        "pass": 36,
+        "n": 60,
+        "rate": 0.6
+      },
+      "astra_final": {
+        "pass": 41,
+        "n": 60,
+        "rate": 0.6833333333333333
+      }
+    },
+    "familiar_control": {
+      "baseline": {
+        "pass": 7,
+        "n": 20,
+        "rate": 0.35
+      },
+      "local_final": {
+        "pass": 10,
+        "n": 20,
+        "rate": 0.5
+      },
+      "astra_final": {
+        "pass": 12,
+        "n": 20,
+        "rate": 0.6
+      }
+    }
+  },
+  "failed_case_recovery_by_assisted_execution_status": {
+    "assisted_execution_anomaly": {
+      "cases": 11,
+      "assisted_only": 1,
+      "both_recovered": 1,
+      "neither_recovered": 5,
+      "local_only": 4
+    },
+    "all_assisted_calls_completed": {
+      "cases": 34,
+      "assisted_only": 10,
+      "neither_recovered": 18,
+      "both_recovered": 6
+    }
+  },
+  "paired": {
+    "local_final_vs_first_pass": {
+      "n": 80,
+      "wins": 11,
+      "losses": 0,
+      "ties": 69,
+      "absolute_delta": 0.1375,
+      "bootstrap_95pct": [
+        0.0625,
+        0.2125
+      ]
+    },
+    "astra_final_vs_first_pass": {
+      "n": 80,
+      "wins": 18,
+      "losses": 0,
+      "ties": 62,
+      "absolute_delta": 0.225,
+      "bootstrap_95pct": [
+        0.1375,
+        0.325
+      ]
+    },
+    "astra_final_vs_local_final": {
+      "n": 80,
+      "wins": 11,
+      "losses": 4,
+      "ties": 65,
+      "absolute_delta": 0.0875,
+      "bootstrap_95pct": [
+        0.0,
+        0.1875
+      ]
+    }
+  },
+  "paired_by_group": {
+    "unfamiliar": {
+      "local_vs_first_pass": {
+        "n": 60,
+        "wins": 8,
+        "losses": 0,
+        "ties": 52,
+        "absolute_delta": 0.13333333333333333,
+        "bootstrap_95pct": [
+          0.05,
+          0.21666666666666667
+        ]
+      },
+      "astra_vs_first_pass": {
+        "n": 60,
+        "wins": 13,
+        "losses": 0,
+        "ties": 47,
+        "absolute_delta": 0.21666666666666667,
+        "bootstrap_95pct": [
+          0.11666666666666667,
+          0.31666666666666665
+        ]
+      },
+      "astra_vs_local": {
+        "n": 60,
+        "wins": 9,
+        "losses": 4,
+        "ties": 47,
+        "absolute_delta": 0.08333333333333333,
+        "bootstrap_95pct": [
+          -0.03333333333333333,
+          0.2
+        ]
+      }
+    },
+    "familiar_control": {
+      "local_vs_first_pass": {
+        "n": 20,
+        "wins": 3,
+        "losses": 0,
+        "ties": 17,
+        "absolute_delta": 0.15,
+        "bootstrap_95pct": [
+          0.0,
+          0.3
+        ]
+      },
+      "astra_vs_first_pass": {
+        "n": 20,
+        "wins": 5,
+        "losses": 0,
+        "ties": 15,
+        "absolute_delta": 0.25,
+        "bootstrap_95pct": [
+          0.1,
+          0.45
+        ]
+      },
+      "astra_vs_local": {
+        "n": 20,
+        "wins": 2,
+        "losses": 0,
+        "ties": 18,
+        "absolute_delta": 0.1,
+        "bootstrap_95pct": [
+          0.0,
+          0.25
+        ]
+      }
+    }
+  },
+  "usage": {
+    "local_tokens": 39574,
+    "astra_tokens": 40950,
+    "aided_local_tokens": 37847,
+    "local_seconds": 31.701000000000004,
+    "astra_seconds": 272.21900000000005,
+    "aided_local_seconds": 60.53100000000001,
+    "astra_tokens_per_recovered_case": 2275.0,
+    "astra_seconds_per_recovered_case": 15.12327777777778,
+    "local_tokens_per_recovered_case": 3597.6363636363635,
+    "combined_aided_tokens_per_recovered_case": 4377.611111111111
+  },
+  "integrity": {
+    "local_calls": 114,
+    "accepted_local_receipts": 114,
+    "astra_hint_calls": 114,
+    "accepted_astra_receipts": 113,
+    "hint_leaks": 0,
+    "aided_local_calls": 113,
+    "accepted_aided_local_receipts": 91,
+    "retry_attempts": 228,
+    "status_counts": {
+      "local:completed": 114,
+      "astra:once_marker_preexisting_uncertain": 1,
+      "astra:completed": 113,
+      "aided_local:completed": 91,
+      "aided_local:incomplete": 22
+    }
+  }
+}

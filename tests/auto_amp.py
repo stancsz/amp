@@ -1042,7 +1042,10 @@ class Automatic(unittest.TestCase):
             run.return_value.returncode = 0
             run.return_value.stdout = json.dumps(dict(provider="openrouter", model="minimax/minimax-m4", effort="medium"))
             with self.assertRaisesRegex(ValueError, "unexpected trial route"):
-                hook.installed_ask(b'{"operation":"ask"}', marker, [], None, tier="strong", trial=self.home, event=self.event)
+                hook.installed_ask(json.dumps(dict(schema_version=1, operation="ask", payload={},
+                    goal="Objective: Recover the task.\nProposed approach: Compare the control.\nUnresolved question: Which stage failed?",
+                    evidence=["The control passed."], constraints=["Use read-only checks."])).encode(),
+                    marker, [], None, tier="strong", trial=self.home, event=self.event)
             self.assertEqual(run.call_count, 1)
             self.assertFalse(marker.exists())
 
@@ -1684,6 +1687,14 @@ class Automatic(unittest.TestCase):
             tickets = list(pool.map(lambda i: hook.reserve(self.home, str(i)), range(30)))
         self.assertEqual(sum(bool(t) for t in tickets), 4)
         self.assertIsNone(hook.reserve(self.home, "retry"))
+
+    def test_warlink_escalation_requires_explicit_scope(self):
+        self.assertEqual(hook.classify("Driven mesh still stretches", warlink=True), "deformation")
+        for reason in ("grip", "deformation", "shared"):
+            self.assertEqual(hook.tier_for(reason, warlink=True), "strong")
+            self.assertEqual(hook.tier_for(reason), "routine")
+        for reason in ("repeat", "stall", "weak"):
+            self.assertEqual(hook.tier_for(reason, warlink=True), "routine")
 
     def test_trace_without_payload(self):
         hook.trace(self.home, self.event, "test")

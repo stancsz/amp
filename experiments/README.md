@@ -1,3 +1,5 @@
+> [Orbit uses CursorTouch Windows MCP directly](rustfall/README.md). Earlier Orbit plans and results below are archived.
+
 # Paired evaluation
 
 ## Freefall-inspired Rust prototype
@@ -24,3 +26,11 @@ Run `python experiments/compare.py matched.jsonl`. Each comparison reports IDs t
 - Keep the disputed option and compatibility constraint in product packets. Test compact-v1 only when the decisive evidence fits. Use full-evidence-v1 for long counterexamples.
 - Keep the hint to one actionable correction. Compare a fresh unaided case after teaching and test a similar case where the method should be avoided.
 - Do not promote routing based on self-reported confidence. Require a held-out gain over both controls and account for every arm's total usage before claiming savings.
+
+The one-click boundary also now requires a structurally valid typed UIA postcondition before any backend/verifier probe; adversarial tests confirm missing/invalid specs stop with zero backend and verifier calls. The action boundary remains dormant.
+
+[E118](../docs/research/2026-12-22-orbit-e118-action-intent-binding/README.md) adds an untrusted typed UIA Invoke proposal that must exactly match a pinned catalog control before the dormant boundary's local review gate. Matching synthetic proposals still stop before probes; no native input backend or production caller was added.
+
+[E121](rustfall/experiment-121-2026-12-22-calc102-uia-clear-control-discovery/README.md) records the historical broad read-only UIA scan that identified Calculator's Clear button, distinguished it from Clear Entry, pinned a one-click `Display is 102` → `Display is 0` contract, and left the action route disabled. That scan materialized descendants before its size check and its saved reports lacked ordered timestamps. [E122](rustfall/experiment-122-2026-12-22-bounded-calc102-clear-inspection/README.md) adds the targeted incremental scan and sequenced receipt; action execution and final readback remain pending.
+
+[E122](rustfall/experiment-122-2026-12-22-bounded-calc102-clear-inspection/README.md) adds a targeted incremental `uia-control` scan with node and cooperative elapsed-time budgets, minimized-window rejection, exact-control-only name reads, bounds, and a sequenced five-command receipt. Two current Calculator scans each traversed 88 nodes and found the same Clear button; three readbacks remained `Display is 102`. Small node/time budgets failed closed without partial JSON. Action execution and the `Display is 0` postcondition remain untested.

@@ -89,15 +89,15 @@ Use the [tier template](profiles/tiers.env.example) to select providers and mode
 
 ## Where did a second opinion help?
 
-| Study · scoring unit | Luna alone | Luna with Astra | Direct Astra |
+| Study Â· scoring unit | Luna alone | Luna with Astra | Direct Astra |
 |---|---:|---:|---:|
-| [Delayed hint](docs/research/2026-12-19-r56/README.md) · tasks passed | 37/40 | **38/40** | 37/40 |
-| [Detailed work order](docs/research/2026-12-20-workflow/FINDINGS.md) · extra checks passed on one Rust task | 6/8 | **7/8** | 8/8 |
-| [Luna designs the tests](docs/research/2026-12-20-ownership64/FINDINGS.md) · fixes passing both the upstream suite and a regression test that caught the bug | 3/8 | **4/8** | 1/8 |
+| [Delayed hint](docs/research/2026-12-19-r56/README.md) Â· tasks passed | 37/40 | **38/40** | 37/40 |
+| [Detailed work order](docs/research/2026-12-20-workflow/FINDINGS.md) Â· extra checks passed on one Rust task | 6/8 | **7/8** | 8/8 |
+| [Luna designs the tests](docs/research/2026-12-20-ownership64/FINDINGS.md) Â· fixes passing both the upstream suite and a regression test that caught the bug | 3/8 | **4/8** | 1/8 |
 
 **Who writes the test matters.** On identical patches, moving test design from Astra to Luna raised joint passes from 1/8 to 4/8. The tests were scored separately and did not guide repairs.
 
-Compare within each row. These experiments used different workflows and attempt counts. In the first, Luna’s second retry also reached 38/40 after a retrospective syntax fix. The results don’t establish model parity.
+Compare within each row. These experiments used different workflows and attempt counts. In the first, Lunaâ€™s second retry also reached 38/40 after a retrospective syntax fix. The results donâ€™t establish model parity.
 
 ## Replay 40 tasks in a minute
 
@@ -109,7 +109,7 @@ python -X utf8 docs/research/2026-12-19-r56/replay.py
 
 The last line should read `Retrospective self plus syntax correction [2] 38`. The script checks saved observations and recomputes scores. It never runs submitted patches or calls a model.
 
-## v0.2 — Reliable Execution (in development)
+## v0.2 â€” Reliable Execution (in development)
 
 The [local Rust commands](docs/reference/EXECUTION.md) verify file identity and captured test results and run a prerequisite before broad QA. They work offline without Python or provider credentials. The [amp workflow](skills/README.md) uses these checks to verify delivery.
 
@@ -131,4 +131,4 @@ We're looking for **ten fresh cases**. Describe a failure and a way to tell whet
 
 [Start with one hint](CONTRIBUTING.md) · [Choose an experiment](docs/RESEARCH.md) · [Open an issue](https://github.com/stancsz/amp/issues/new/choose)
 
-[Roadmap](docs/ROADMAP.md) · [Documentation](docs/README.md) · [Release notes](CHANGELOG.md) · [MIT](LICENSE) · [Third-party materials and branding](NOTICE.md)
+[Roadmap](docs/ROADMAP.md) Â· [Documentation](docs/README.md) Â· [Release notes](CHANGELOG.md) Â· [MIT](LICENSE) Â· [Third-party materials and branding](NOTICE.md)

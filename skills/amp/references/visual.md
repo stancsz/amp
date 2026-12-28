@@ -14,7 +14,7 @@ Return the region, observable fact and uncertainty. Confirm a proposed change on
 {
   "schema_version": 1,
   "operation": "ask",
-  "goal": "What additional observation would establish whether the total is clipped?",
+  "goal": "Objective: Verify whether the total is clipped at 390 px.\nProposed approach: Inspect a capture that includes the viewport boundary.\nUnresolved question: What additional observation would establish whether the total is clipped?",
   "evidence": [
     "At 390 px the rightmost digit touches the crop edge.",
     "The viewport boundary is outside the crop."

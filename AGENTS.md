@@ -4,9 +4,13 @@ Internal codename: Baby Astra.
 
 Use skills/amp/SKILL.md and all its guides together. Keep one discoverable skill named amp.
 
-Before the first consequential edit, a changed recovery approach or a disputed completion claim, apply the amp decision rule. Name the deciding local check or consult once when a material choice survives local checks and dispatch is authorized. Preserve the decision and allowance across handoffs. Reserve the call for final judgment when required.
+Before the first consequential edit, a changed recovery approach or a disputed completion claim, apply the amp decision rule. Name the deciding local check or consult once when a material choice survives local checks and dispatch is authorized. Preserve the decision and allowance across handoffs. Allow up to 20 focused consultations per task. Reserve a separate final review only on explicit user request.
 
 Keep the Rust CLI standalone. Respect the one-request boundary and separate subscription credentials from custom endpoints. Preserve historical evidence. Use a new dated folder for new research. Never run live inference in CI.
+
+## Skydive comparison boundary
+
+Do not open, activate, prompt, or otherwise use the Skydive application or its private/runtime interfaces for this project. Compare Orbit with Skydive only using publicly documented product and benchmark metrics from primary sources. Cite source URLs and keep vendor-reported metrics separate from Orbit or Freefall measurements; do not present unlike benchmark protocols as directly comparable. Historical Skydive preflight notes remain evidence of prior state only.
 
 Before delivery run cargo fmt --check, cargo clippy --offline --locked --all-targets -- -D warnings, cargo test --offline --locked and python tests/archive.py. Keep measured behavior separate from proposed features.
 

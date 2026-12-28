@@ -235,6 +235,76 @@ fn parse_stream(reader: impl BufRead, stats: &mut Stats, start: Instant) -> Tran
 mod tests {
     use super::*;
     #[test]
+    fn grounded_ask_preserves_complete_prompt_for_both_models() {
+        let evidence = format!(
+            "Observed provider loss in build 417. {}END-OF-EVIDENCE",
+            "trace detail ".repeat(1000)
+        );
+        let packet = json!({
+            "schema_version": 1,
+            "operation": "ask",
+            "goal": "Objective: Preserve Codex availability\nProposed approach: Compare enabled providers\nUnresolved question: Which control catches silent loss?",
+            "evidence": [evidence, "Build 416 retained Codex"],
+            "constraints": ["Keep historical receipts", "Never dispatch during CI"],
+            "payload": {}
+        });
+        let request = crate::parse(&serde_json::to_vec(&packet).unwrap())
+            .unwrap()
+            .validate()
+            .unwrap();
+        assert!(crate::context::check(request.request()).is_ok());
+        for model in ["gpt-6.2-sol", "gpt-6.3-astra"] {
+            let profile = Profile {
+                route: None,
+                schema_version: 1,
+                name: "test".into(),
+                revision: 1,
+                model: model.into(),
+                effort: crate::config::Effort::Medium,
+                context: 800,
+                answer: 100,
+                edit_words: 25,
+                prompt_tokens: 250,
+                timeout_ms: 30000,
+            };
+            let body: Value =
+                serde_json::from_slice(&payload(&request, &profile, &[]).unwrap()).unwrap();
+            assert_eq!(body["model"], model);
+            let content = body["input"][0]["content"].as_array().unwrap();
+            assert_eq!(content.len(), 1);
+            assert_eq!(content[0]["type"], "input_text");
+            let sent: Value = serde_json::from_str(content[0]["text"].as_str().unwrap()).unwrap();
+            assert_eq!(sent, packet);
+        }
+    }
+
+    #[test]
+    fn insufficient_completion_preserves_usage_and_model() {
+        let stream = concat!(
+            "data: {\"type\":\"response.output_text.delta\",\"delta\":\"INSUFFICIENT\"}\n",
+            "data: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\",",
+            "\"model\":\"gpt-6.2-sol\",\"usage\":{\"input_tokens\":31,\"output_tokens\":7,",
+            "\"output_tokens_details\":{\"reasoning_tokens\":3},",
+            "\"input_tokens_details\":{\"cached_tokens\":11}}}}\n"
+        );
+        let mut stats = Stats::default();
+        assert!(matches!(
+            parse_stream(stream.as_bytes(), &mut stats, Instant::now()),
+            Transport::Insufficient
+        ));
+        assert_eq!(stats.model.as_deref(), Some("gpt-6.2-sol"));
+        assert_eq!(
+            (
+                stats.input_tokens,
+                stats.output_tokens,
+                stats.reasoning_tokens,
+                stats.cached_tokens
+            ),
+            (Some(31), Some(7), Some(3), Some(11))
+        );
+    }
+
+    #[test]
     fn decision_has_only_one_reason_but_diagnostics_can_span_lines() {
         let decision = crate::parse(br#"{"schema_version":1,"operation":"decide","goal":"Pick","payload":{"options":[{"id":"A","text":"First"},{"id":"B","text":"Second"}],"why":true}}"#).unwrap();
         let ask = crate::parse(

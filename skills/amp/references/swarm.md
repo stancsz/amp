@@ -215,7 +215,7 @@ Report a real blocker once and keep independent work moving within the grant.
 Honor stops and host permissions before acting.
 Repeated reports that work is ready do not complete verification or routing.
 
-## Recover repeated blocked routing
+## Reconcile repeated blocked routing
 
 Apply the recovery rule in [SKILL.md](../SKILL.md), under “Zoom in and out
 without losing the mission”, to successful manager turns too. After two
@@ -274,9 +274,9 @@ Example
 The retry fix is ready for review. The nested investigation remains blocked
 on a fixture.
 
-- [Engineer](codex://threads/ENGINEER_THREAD_ID) - Submitted the retry fix for QA.
-- [QA](codex://threads/QA_THREAD_ID) - Reviewing the current revision next.
-- [Engineering Lead](codex://threads/LEAD_THREAD_ID) (relay from [Analyst](codex://threads/ANALYST_THREAD_ID)) - Waiting for
+- Engineer (`codex://threads/ENGINEER_THREAD_ID`) - Submitted the retry fix for QA.
+- QA (`codex://threads/QA_THREAD_ID`) - Reviewing the current revision next.
+- Engineering Lead (`codex://threads/LEAD_THREAD_ID`) (relay from Analyst (`codex://threads/ANALYST_THREAD_ID`)) - Waiting for
   the fixture; the lead will request it from the owner.
 
 Verify the brief against current task revisions, host readback and available
@@ -285,7 +285,7 @@ from verified work, and omit unchanged heartbeat noise. If host readback is
 unavailable, label the update unknown or reported. Keep structured evidence
 available separately for authorized inspection.
 
-## Leases and recovery
+## Leases and interruptions
 
 Workers record `tick` on observed progress before their 30-minute lease expires.
 An expired worker cannot reactivate itself. After checking the host thread and
@@ -317,7 +317,9 @@ Use a sanitized packet such as
 {
   "schema_version": 1,
   "operation": "ask",
-  "goal": "Which check distinguishes an expired worker from a healthy host turn?",
+  "goal": "Objective: Determine worker health.\nProposed approach: Compare the lease with host turn status.\nUnresolved question: Which check distinguishes an expired worker from a healthy host turn?",
+  "evidence": ["A lease can expire while the host turn is still running."],
+  "constraints": ["Use read-only status checks."],
   "payload": {}
 }
 ```
@@ -342,3 +344,62 @@ handoff remains current even when the task is verified. Unlinked messages
 remain unknown regardless of their names or text. Delivery status stays
 separate from task relationship. Superseded intents remain visible until
 resolved, and the view never withdraws, sends or acknowledges anything.
+
+
+## Scaffold a team
+
+For `$amp-swarm scaffold a team for this plan`, prepare the team and wait
+for a separate run request. Scaffolding authorizes coordination setup within
+the user's scope, including assignment delivery and acknowledgment. It does
+not authorize implementing the assigned tasks.
+
+1. Read the plan and relevant project instructions. Inspect existing Swarm
+   state and host threads before choosing roles. For a small task, keep one
+   accountable lead. Add an engineer and independent reviewer for a feature
+   when their work warrants separate ownership. Add specialists only for
+   distinct deliverables. Explain each role and name one owner per task.
+2. Check the actual grant, available models, capacity, budget and host
+   permissions. A preview may show roles and assignments without creating
+   threads or writing a journal. If setup lacks authority, show the proposed
+   team and the exact missing permission. Continue independent authorized
+   setup without expanding the grant.
+3. Reuse healthy qualified threads after verifying their identity and
+   ownership. Create only missing authorized threads. Register their actual
+   host, thread and model with the existing team and agent operations.
+   Never register a guessed identity or duplicate a host thread.
+4. Record tasks with scope, checks, dependencies, budget and one owner.
+   Assign the current revision. Deliver each responsibility through the
+   host with the goal, scope, checks, dependencies, manager, reporting route,
+   task revision and an explicit instruction to wait for a separate run
+   request before implementation. Require the recipient's acknowledgment.
+   Record that waiting boundary in the task context.
+5. Show the actual team links, ownership and acknowledgments. Identify
+   incomplete setup and missing permissions. Remain ready until the user
+   separately requests a run within a current grant. Do not start work merely
+   because a responsibility was acknowledged.
+
+Use a short assignment message such as
+
+```text
+Role: Engineer | Manager: Engineering Lead | Task: retry-fix, revision 1
+Goal: Handle a transient retry failure.
+Scope: Retry handling and its tests. Check: Retry succeeds after one failure.
+Dependencies: None. Report evidence and blockers to Engineering Lead.
+Please acknowledge these responsibilities. Wait for a separate run request
+before implementing the task.
+```
+
+Use the actual task, manager, checks and revision from the journal. Include
+the plan reference and budget when applicable.
+
+Host operations and journal writes can fail separately. On interruption,
+inspect the journal and actual host ownership and receipts before continuing
+the incomplete step. Preserve request IDs and revisions. Reconcile uncertain
+sends without resending or creating replacement threads. An expired lease
+does not prove a worker stopped. Report the exact unlock when recovery needs
+authority or evidence unavailable to the host.
+
+Use AMP locally for small tasks. For an authorized extended project, use the
+project journal and a small set of role threads. Create a thread only when
+there is work for it. Reuse qualified idle threads. A role can help another
+team while keeping one home manager.

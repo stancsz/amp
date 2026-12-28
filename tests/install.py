@@ -5,10 +5,112 @@ import os
 import subprocess
 import sys
 import tempfile
+import importlib.util
+import runpy
+import shutil
+from unittest.mock import patch
 
 root = Path(__file__).resolve().parents[1]
 exe = "amp.exe" if os.name == "nt" else "amp"
 binary = Path(os.environ.get("AMP_BIN") or root / "target/debug" / exe).resolve()
+
+
+def provider_fixtures():
+    spec = importlib.util.spec_from_file_location("amp_installer", root / "tools/install.py")
+    installer = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(installer)
+    with tempfile.TemporaryDirectory() as temp:
+        base = Path(temp).resolve()
+        home = base / "home"
+        bundle = base / "bundle"
+        bundle.mkdir()
+        (bundle / "SKILL.md").write_text("name: amp\n", encoding="utf8")
+        full = base / "full"
+        full.write_text("full")
+        providers = ["Codex", "OpenRouter", "Ollama", "OpenAI API"]
+        for provider in providers:
+            (base / ("without-" + provider.replace(" ", "-"))).write_text(provider)
+        (base / "unknown").write_text("unknown")
+
+        def help_output(command, **kwargs):
+            binary, *args = command
+            if args == ["--version"]:
+                return "amp fixture"
+            if args == ["run", "--help"]:
+                label = Path(binary).read_text()
+                if label == "unknown":
+                    return "Unrecognized help format"
+                return "\n".join(f"{p} provider: {'disabled' if p == label else 'enabled'}." for p in providers)
+            raise AssertionError(args)
+
+        with patch.object(installer.subprocess, "check_output", side_effect=help_output), \
+             patch.object(installer.subprocess, "run"):
+            installer.install(home, full, bundle, False)
+            installed = home / ".cargo/bin" / exe
+            skill = home / ".agents/skills/amp"
+            notes = home / ".codex/project-notes/example"
+            sentinels = [
+                home / ".amp/telemetry.jsonl",
+                notes / "MEMORY.md",
+                notes / "tasks/demo/consultation.01-123.jsonl",
+            ]
+            for path in sentinels:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"preserve original evidence\n")
+
+            def check_sentinels():
+                assert all(path.read_bytes() == b"preserve original evidence\n" for path in sentinels)
+
+            for provider in providers:
+                candidate = base / ("without-" + provider.replace(" ", "-"))
+                before = set((home / ".amp-backups").iterdir())
+                try:
+                    installer.install(home, candidate, bundle, True)
+                except ValueError as error:
+                    assert provider.lower() in str(error).lower(), error
+                else:
+                    raise AssertionError(f"upgrade dropped {provider}")
+                assert installed.read_text() == "full"
+                assert (skill / "SKILL.md").read_text() == "name: amp\n"
+                assert set((home / ".amp-backups").iterdir()) == before
+                check_sentinels()
+            try:
+                installer.install(home, base / "unknown", bundle, True)
+            except ValueError as error:
+                assert "capabilities" in str(error), error
+            else:
+                raise AssertionError("upgrade accepted unknown capabilities")
+
+            # Exercise the actual restore CLI with a trusted older backup.
+            backup = home / ".amp-backups/older"
+            backup.mkdir()
+            shutil.copy2(base / "without-Codex", backup / exe)
+            shutil.copytree(bundle, backup / "amp-skill")
+            before = set((home / ".amp-backups").iterdir())
+            with patch.object(sys, "argv", ["install.py", "--home", str(home), "--restore", str(backup)]):
+                try:
+                    runpy.run_path(str(root / "tools/install.py"), run_name="__main__")
+                except ValueError as error:
+                    assert "codex" in str(error).lower(), error
+                else:
+                    raise AssertionError("restore dropped Codex")
+            assert installed.read_text() == "full"
+            assert (skill / "SKILL.md").read_text() == "name: amp\n"
+            assert set((home / ".amp-backups").iterdir()) == before
+            check_sentinels()
+            saved = installer.install(home, full, bundle, True)
+            check_sentinels()
+            with patch.object(sys, "argv", ["install.py", "--home", str(home), "--restore", str(saved)]):
+                runpy.run_path(str(root / "tools/install.py"), run_name="__main__")
+            assert installed.read_text() == "full"
+            check_sentinels()
+
+
+provider_fixtures()
+if "--provider-fixtures" in sys.argv:
+    print("Provider fixtures passed.")
+    sys.exit(0)
+
 with tempfile.TemporaryDirectory() as temp:
     home = Path(temp).resolve()
     cmd = [sys.executable, str(root / "tools/install.py"), "--home", str(home)]
@@ -90,6 +192,11 @@ with tempfile.TemporaryDirectory() as temp:
     subprocess.run(fresh + ["--upgrade"], check=True)
     backup, = set((home / ".amp-backups").iterdir()) - previous
     assert not (skill / "local-marker").exists()
+    assert swarm_guide.read_bytes() == (root / "skills/amp/references/swarm.md").read_bytes()
+    assert (skill / "references/watch.md").read_bytes() == (root / "skills/amp/references/watch.md").read_bytes()
+    assert list((home / ".agents").rglob("SKILL.md")) == [skill / "SKILL.md"]
+    assert not list((skill / "scripts").glob("swarm_*.py"))
+    assert (skill / "SKILL.md").read_text(encoding="utf8").splitlines().count("## Swarm intents") == 1
     subprocess.run(cmd + ["--restore", str(backup)], check=True)
     assert (skill / "local-marker").read_text() == "old"
     assert installed.read_bytes() == binary.read_bytes()

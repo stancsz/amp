@@ -93,6 +93,40 @@ macro_rules! requests {
 }
 requests!(Decide:Decision,Improve:Edit,Ask:Question,Prompt:Brief);
 impl Request {
+    /// Counts only, with size measured as compact serialized UTF-8 JSON.
+    pub fn metrics(&self, attachment_count: usize) -> Result<RequestMetrics, &'static str> {
+        let (evidence, constraints) = match self {
+            Self::Decide {
+                evidence,
+                constraints,
+                ..
+            }
+            | Self::Improve {
+                evidence,
+                constraints,
+                ..
+            }
+            | Self::Ask {
+                evidence,
+                constraints,
+                ..
+            }
+            | Self::Prompt {
+                evidence,
+                constraints,
+                ..
+            } => (evidence, constraints),
+        };
+        Ok(RequestMetrics {
+            evidence_count: evidence.len(),
+            constraints_count: constraints.len(),
+            attachment_count,
+            request_size_bytes: serde_json::to_vec(self)
+                .map_err(|_| "invalid_request")?
+                .len(),
+        })
+    }
+
     fn valid_payload(&self) -> bool {
         match self {
             Self::Decide { payload, .. } => {
@@ -179,6 +213,39 @@ pub enum Outcome {
     Uncertain { code: &'static str },
     Failed { code: &'static str },
 }
+
+#[derive(Serialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct RequestMetrics {
+    pub evidence_count: usize,
+    pub constraints_count: usize,
+    pub attachment_count: usize,
+    pub request_size_bytes: usize,
+}
+
+#[cfg(test)]
+mod metrics_tests {
+    use super::*;
+
+    #[test]
+    fn counts_without_recording_content() {
+        let request: Request = serde_json::from_str(
+            r#"{"schema_version":1,"operation":"ask","goal":"café","evidence":["one","two"],"constraints":["limit"],"payload":{}}"#,
+        )
+        .unwrap();
+        let metrics = request.metrics(3).unwrap();
+        assert_eq!(metrics.evidence_count, 2);
+        assert_eq!(metrics.constraints_count, 1);
+        assert_eq!(metrics.attachment_count, 3);
+        assert_eq!(
+            metrics.request_size_bytes,
+            serde_json::to_vec(&request).unwrap().len()
+        );
+        let value = serde_json::to_value(metrics).unwrap();
+        assert_eq!(value.as_object().unwrap().len(), 4);
+        assert!(!value.to_string().contains("café"));
+    }
+}
 impl Outcome {
     pub fn status(&self) -> (&'static str, u8) {
         match self {
@@ -207,6 +274,8 @@ pub struct Receipt<'a> {
     pub served_model: Option<&'a str>,
     #[serde(skip_serializing_if = "<[crate::attachments::Info]>::is_empty")]
     pub attachments: &'a [crate::attachments::Info],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub request_metrics: Option<RequestMetrics>,
     #[cfg_attr(test, schemars(range(max = 1)))]
     pub dispatch_count: u8,
     pub outcome: &'static str,

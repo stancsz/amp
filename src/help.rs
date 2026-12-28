@@ -36,8 +36,9 @@ const REQUEST: &str = r#"Request format (v1):
   {"schema_version":1,"operation":"improve","goal":"Correct the arithmetic","payload":{"draft":"2 + 2 = 5"}}
 
   ask     Resolve one question. Put the question in goal, evidence at the
-          top level, and leave payload empty.
-  {"schema_version":1,"operation":"ask","goal":"What is the code?","evidence":["The code is 7193."],"payload":{}}
+          top level, and leave payload empty. Sol and Astra need all three
+          labeled lines, distinct observations and binding constraints.
+  {"schema_version":1,"operation":"ask","goal":"Objective: Restore exports.\nProposed approach: Revert the parser.\nUnresolved question: Which test isolates the cause?","evidence":["CSV fails while JSON works."],"constraints":["Keep the schema unchanged."],"payload":{}}
 
   prompt  Prepare a complete brief for one task.
   {"schema_version":1,"operation":"prompt","goal":"Write a test brief","payload":{"task":"Fail when zero tests execute."}}

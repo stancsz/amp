@@ -45,7 +45,42 @@ For lightweight delegation, review the [short global AGENTS.md reference](../set
 
 ## Set up a project
 
-Installation copies the CLI and skill. The agent creates notes on the first substantive task in each project. To enable the workflow outside amp sessions, have the setup agent merge the Project notes section of [AGENTS.md](../AGENTS.md) into `~/.codex/AGENTS.md` with permission. Preserve existing instructions and check for duplicates. No hooks are needed.
+Installation copies the CLI and skill. It leaves global instructions and hooks unchanged. No hook is required.
+
+### Optional cost-efficient setup
+
+Use this when Luna can handle routine work at lower cost. Keep Astra for decisions and final checks. The [setup script](../tools/cost_setup.py) sets automatic compaction to 64,000 tokens for Astra only. It preserves context windows, Luna defaults and your usual model. Savings depend on your workload and pricing.
+
+From the repository root with Python 3.11+ and Codex on PATH, preview and then apply.
+
+```sh
+python tools/cost_setup.py
+python tools/cost_setup.py --apply
+```
+
+If a global compaction threshold blocks setup, review it before running `python tools/cost_setup.py --apply --remove-global-limit`. This returns other models to their catalog defaults. Keep the printed backup path. Restart Codex and check `codex debug models` for `auto_compact_token_limit` on Astra and unchanged Luna entries.
+
+**Refresh automatically.** The script rebuilds the catalog from Codex’s local `models_cache.json`. On Windows, preview and enable the daily task in PowerShell from a trusted checkout that will stay in place.
+
+```powershell
+./tools/cost_refresh.ps1
+./tools/cost_refresh.ps1 -Enable
+```
+
+This refreshes immediately and schedules a daily run at 09:00 local time while signed in. On other hosts, schedule `python /absolute/path/to/tools/cost_setup.py --refresh` daily with the same Codex home and Codex on PATH.
+
+Refresh reads the latest models Codex has cached. A missing cache or one older than seven days leaves the previous catalog in place. Check your Codex sign-in, let Codex update its cache and retry `python tools/cost_setup.py --refresh`. Restart Codex to load a changed catalog.
+
+**Undo.** Run `./tools/cost_refresh.ps1 -Disable` or remove your scheduled refresh. Restore the previous catalog and compaction settings from the backup, keeping later edits. Restart Codex.
+
+### Optional global setup
+
+Start with the [short global AGENTS.md reference](../setup/AGENTS.md). Keep repository commands local. The [Astra/Luna profile](../setup/luna-execution.md) is optional. Apply worker rules only to workers. If a mandatory rule requires file access or delegation during a scheduled check, resolve it before enabling the monitor.
+
+1. With permission, back up `~/.codex/AGENTS.md` if it exists. Merge [Project notes](../AGENTS.md#project-notes) for continuity outside AMP sessions. For Astra/Luna delegation, also merge [Recommended delegation workflow](../AGENTS.md#recommended-delegation-workflow). Preserve personal settings, model choices and approval limits.
+2. On upgrade, compare the existing sections with the current recommendations. Merge changes once, remove duplicate rules and review the diff. Keep project-specific instructions in the project.
+3. Start a new session. Check that a simple question gets a direct answer and a reversible task has a clear handoff and acceptance check. Verify that the first substantive task creates private project notes and that resuming reuses the task ID.
+4. To undo the instructions, restore the saved sections or remove only the additions. Preserve later edits. The installer restore command covers the CLI and skill separately.
 
 From the target project root, use PowerShell or a POSIX shell. Choose a fresh lowercase task ID using letters, digits, hyphens or underscores.
 
@@ -76,11 +111,11 @@ The helper works offline. It leaves the [optional task journal](../docs/referenc
 Upgrade the skill and executable together. Verify that `amp validate --help`
 includes `--review` and that `amp task --help` shows the resume example.
 The skill pins an authorized Astra model, checks [reviewed inputs](../docs/reference/CONTRACTS.md)
-and reuses `consultation.once` beside task scratch. An optional journal records
+and uses a fresh numbered marker per decision beside task scratch. An optional journal records
 the reservation and attempt. Keep the marker through interruptions. With no
 permission for model calls, do the verification locally.
 
-Luna investigates locally and reserves one consultation for the unresolved choice with the largest consequences. For example, when several deployment steps depend on a disputed compatibility rule, resolve that rule before reviewing individual edits. When a test filter clearly selected zero tests, correct the filter locally. If advice fixes ranking but breaks dependency tracking, reopen the dependency result and retest locally. A resumed task inherits the original allowance.
+Luna investigates locally and uses up to 20 consultations per task for distinct decisions or changed evidence. Only an explicit user request reserves a separate final review. For example, when several deployment steps depend on a disputed compatibility rule, resolve that rule before reviewing individual edits. When a test filter clearly selected zero tests, correct the filter locally. If advice fixes ranking but breaks dependency tracking, reopen the dependency result and retest locally. A resumed task inherits the original allowance.
 
 For a delegated creative decision, the amp skill records Luna's initial choice, follows Astra's determinate choice, and checks the preserved structured Astra response and referenced artifact hashes with the packaged `scripts/taste_gate.py`. A trusted host must capture that response directly because its JSON hash is not a cryptographic signature. A reviewer still checks that the artifact implements the declared option. Luna's personal preference and audience preference cannot override Astra under the user's standing mandate; safety, factual, accessibility, infeasibility, or later explicit user-instruction exceptions need evidence and review.
 

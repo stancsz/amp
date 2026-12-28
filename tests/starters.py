@@ -1,6 +1,7 @@
 """One isolated amp installation covers every guide. No credentials or network required."""
 import json
 import hashlib
+import importlib.util
 import os
 from pathlib import Path
 import re
@@ -10,6 +11,8 @@ import sys
 import tempfile
 
 root = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(root / 'skills/amp/scripts'))
+import consult
 binary = Path(os.environ.get("AMP_BIN") or os.environ.get("BABYASTRA_BIN", root / "target/debug/amp")).resolve()
 if os.name == "nt":
     binary = binary.with_suffix(".exe")
@@ -206,6 +209,19 @@ with tempfile.TemporaryDirectory() as temp:
         request = json.loads(example)
         if path == entry:
             assert request["operation"] == "ask" and request["payload"] == {}
+            main_packet = request
+        if request["operation"] == "ask":
+            assert not consult.context_issues(request), (path, consult.context_issues(request))
+            review_env = {k: v for k, v in env.items()
+                          if not k.startswith(("AMP_", "OPENAI_", "OPENROUTER_"))}
+            review_env.update(HOME=str(cwd), USERPROFILE=str(cwd), CODEX_HOME=str(cwd / "empty"))
+            for tier in ("routine", "strong"):
+                result = subprocess.run([binary, "validate", "--review", "--tier", tier, "--request", "-"],
+                                        input=json.dumps(request).encode(), cwd=cwd, env=review_env,
+                                        capture_output=True, timeout=20)
+                assert result.returncode == 0, (path, tier, result.stdout, result.stderr)
+                review = json.loads(result.stdout)
+                assert review["valid"] and re.fullmatch(r"[0-9a-f]{64}", review["review_sha256"]), (path, tier)
         assert invoke(cwd, request)["valid"]
         r = invoke(cwd, request, command="run", provider="fake")
         assert r["receipt"]["dispatch_count"] == 1 and r["receipt"]["synthetic"]
@@ -250,7 +266,7 @@ with tempfile.TemporaryDirectory() as temp:
     r = invoke(cwd, ask, *files, command="run", provider="fake")
     assert r["receipt"]["attachments"] == info and r["receipt"]["dispatch_count"] == 1
     assert "4 attachments" in r["contribution"]["text"]
-    no_login = invoke(cwd, ask, code, command="run", provider="codex", expect=4)
+    no_login = invoke(cwd, main_packet, code, command="run", provider="codex", expect=4)
     assert no_login["receipt"]["dispatch_count"] == 0
     assert no_login["code"] in ("codex_feature_disabled", "codex_login_required")
     for name, data in [("empty.txt", b""), ("binary.rs", b"\0x"), ("invalid.py", b"\xff"),
