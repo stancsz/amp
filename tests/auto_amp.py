@@ -1685,6 +1685,14 @@ class Automatic(unittest.TestCase):
         self.assertEqual(sum(bool(t) for t in tickets), 4)
         self.assertIsNone(hook.reserve(self.home, "retry"))
 
+    def test_warlink_escalation_requires_explicit_scope(self):
+        self.assertEqual(hook.classify("Driven mesh still stretches", warlink=True), "deformation")
+        for reason in ("grip", "deformation", "shared"):
+            self.assertEqual(hook.tier_for(reason, warlink=True), "strong")
+            self.assertEqual(hook.tier_for(reason), "routine")
+        for reason in ("repeat", "stall", "weak"):
+            self.assertEqual(hook.tier_for(reason, warlink=True), "routine")
+
     def test_trace_without_payload(self):
         hook.trace(self.home, self.event, "test")
         content = (self.home/"events.jsonl").read_text()
