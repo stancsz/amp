@@ -7,9 +7,27 @@ description: "amp — Use $amp to keep multi-step work tied to the user's goal a
 
 ## AMP Swarm
 
-For `$amp swarm`, read [AMP Swarm](references/swarm.md). Use the project journal to validate ownership, grants and capacity before coordinating agents. The Orchestrator owns project outcomes and reconciles uncertain delivery. Keep Watch heartbeats within their existing thread-only boundary. Simple requests can stay with one agent. Only the user or an authorized host can grant additional authority.
+For authorized extended work, use the Rust project journal and
+[AMP Swarm](references/swarm.md). Keep simple requests local. Confirm scope,
+grant, models, budget and capacity before staffing. An explicit Swarm request
+authorizes launch and resume within the current grant. Create role threads only
+when work needs them. Ask before expanding authority or when the host requires it.
 
-For a live, bounded Codex review, use the `docs/swarm-runtime.md` guide from the repository checkout. It provisions three read-only conversations and supervises worker turns. Cross-host coordination remains described in the Swarm playbook.
+Read `amp swarm org PROJECT_DIR` and `amp swarm leases PROJECT_DIR` to check
+managers and ownership. Send directly to the named agent, record delivery,
+and require acknowledgment. Escalate to the home lead, then to the Orchestrator
+for cross-team conflicts. Any agent can lead a child team while retaining
+its home manager. The Orchestrator may own work. Verify current-revision
+behavior and artifact evidence independently. The CLI records claims and
+does not execute host checks.
+
+## Swarm intents
+
+Use `$amp swarm status` to inspect the project journal. Check host ownership
+before resuming interrupted work. Honor stops, expiry and budget limits.
+Leave healthy workers running. An expired lease alone does not prove a
+thread stopped. Record unresolved handoffs and verify acknowledgment before
+closing work.
 
 ## Watch selected threads
 

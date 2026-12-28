@@ -41,3 +41,8 @@
 # AMP Watch
 - Use $amp-watch for interactive supervision. Leave healthy workers running. Request missing evidence from the responsible worker. Resume stalled work with the next actionable check.
 - Scheduled checks follow only the saved heartbeat’s thread reads and messages. Skip skills, files, notes, goal tracking, delegation and tests.
+
+# AMP Swarm
+
+- An explicit Swarm request authorizes launch and resume within the current grant. Ask before expanding scope or when the host requires confirmation.
+- Use the Rust CLI and Swarm guide to check ownership, route messages and verify receipts. Respect stops, expiry and budget.

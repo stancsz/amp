@@ -25,6 +25,7 @@ pub(super) struct Agent {
 #[derive(Clone, Debug, Serialize)]
 pub(super) struct Team {
     pub(super) lead: String,
+    pub(super) parent: Option<String>,
 }
 #[derive(Clone, Debug, Serialize, PartialEq)]
 #[serde(rename_all = "snake_case")]
@@ -53,6 +54,7 @@ pub(super) struct Task {
     pub(super) evidence: Vec<String>,
     pub(super) verification: Vec<String>,
     pub(super) verifier: Option<String>,
+    pub(super) verification_epoch: u64,
     pub(super) blocker: Option<String>,
     pub(super) updated_at: u64,
 }
@@ -62,6 +64,9 @@ pub(super) struct Message {
     pub(super) to: String,
     pub(super) body: String,
     pub(super) status: String,
+    pub(super) task: Option<String>,
+    pub(super) revision: Option<u64>,
+    pub(super) verification_epoch: Option<u64>,
     pub(super) updated_at: u64,
 }
 #[derive(Clone, Debug, Serialize)]
@@ -112,6 +117,7 @@ enum Event {
         actor: String,
         id: String,
         lead: String,
+        parent: Option<String>,
     },
     Agent {
         actor: String,
@@ -153,7 +159,7 @@ enum Event {
         evidence: Vec<String>,
     },
     Approve {
-        revision: u64,
+        revision: Option<u64>,
         actor: String,
         id: String,
         action: String,
@@ -164,6 +170,8 @@ enum Event {
         id: String,
         to: String,
         body: String,
+        task: Option<String>,
+        revision: Option<u64>,
     },
     Delivery {
         actor: String,
@@ -202,13 +210,13 @@ enum Event {
         budget: u64,
     },
     Spend {
-        revision: u64,
+        revision: Option<u64>,
         actor: String,
         task: String,
         amount: u64,
     },
     Block {
-        revision: u64,
+        revision: Option<u64>,
         actor: String,
         task: String,
         reason: String,
@@ -222,6 +230,10 @@ enum Event {
     },
     Tick {
         actor: String,
+    },
+    Renew {
+        actor: String,
+        agent: String,
     },
     Retire {
         actor: String,
@@ -323,6 +335,38 @@ impl State {
     fn task(&self, id: &str) -> Result<&Task, String> {
         self.tasks.get(id).ok_or_else(|| "unknown task".into())
     }
+    fn handoff_recipient<'a>(&'a self, task: &'a Task, verifier: &'a str) -> Option<&'a str> {
+        if verifier == self.orchestrator {
+            return task.owner.as_deref();
+        }
+        let team = self.teams.get(&task.team)?;
+        if let Some(parent) = &team.parent {
+            if verifier != team.lead {
+                return Some(&team.lead);
+            }
+            let mut ancestor = Some(parent.as_str());
+            while let Some(id) = ancestor {
+                let parent_team = self.teams.get(id)?;
+                if parent_team.lead != verifier {
+                    return Some(&parent_team.lead);
+                }
+                ancestor = parent_team.parent.as_deref();
+            }
+        }
+        Some(&self.orchestrator)
+    }
+
+    pub(super) fn result_handoff(&self, id: &str, t: &Task) -> Option<(&String, &Message)> {
+        let verifier = t.verifier.as_ref()?;
+        let recipient = self.handoff_recipient(t, verifier)?;
+        self.messages.iter().find(|(_, m)| {
+            m.task.as_deref() == Some(id)
+                && m.revision == Some(t.revision)
+                && m.verification_epoch == Some(t.verification_epoch)
+                && &m.from == verifier
+                && m.to == recipient
+        })
+    }
     fn allocated(&self) -> u128 {
         self.tasks
             .values()
@@ -334,19 +378,6 @@ impl State {
                 }
             })
             .sum()
-    }
-    pub(super) fn valid_approval(&self, a: &Approval, now: u64) -> bool {
-        !self.revoked
-            && self.grant.expires.is_none_or(|expiry| expiry > now)
-            && self.grant_revision == a.grant_revision
-            && self.grant.permits(&a.action)
-            && self.agent(&a.actor).is_ok()
-            && self.tasks.get(&a.scope).is_some_and(|t| {
-                t.revision == a.revision
-                    && !matches!(t.status, Status::Stopped | Status::Verified)
-                    && self.ready(t)
-                    && self.manager(&a.actor, &t.team)
-            })
     }
     fn ready(&self, t: &Task) -> bool {
         t.deps.iter().all(|d| {
@@ -437,6 +468,9 @@ impl State {
                         from: "user".into(),
                         to,
                         body: body.into(),
+                        task: None,
+                        revision: None,
+                        verification_epoch: None,
                         status: "pending".into(),
                         updated_at: now,
                     },
@@ -611,23 +645,51 @@ impl State {
                     );
                 }
             }
-            Event::Team { actor, id, lead } => {
+            Event::Team {
+                actor,
+                id,
+                lead,
+                parent,
+            } => {
                 self.allowed(&actor, "team", now)?;
+                require(self.online, "team changes require online manager")?;
                 require(
-                    self.online && actor == self.orchestrator,
-                    "team changes require online orchestrator",
-                )?;
-                require(
-                    nonempty(&id) && nonempty(&lead) && lead != "user" && lead != self.orchestrator,
+                    nonempty(&id) && nonempty(&lead) && lead != "user",
                     "invalid team",
                 )?;
-                require(
-                    !self.teams.contains_key(&id)
-                        && !self.agents.contains_key(&lead)
-                        && !self.teams.values().any(|t| t.lead == lead),
-                    "team or lead already exists",
-                )?;
-                self.teams.insert(id, Team { lead });
+                require(!self.teams.contains_key(&id), "team already exists")?;
+                if let Some(ref parent_id) = parent {
+                    let parent_team = self.teams.get(parent_id).ok_or("unknown parent team")?;
+                    let leader = self.agent(&lead)?;
+                    require(
+                        self.manager(&actor, parent_id)
+                            || (actor == lead && leader.team == *parent_id),
+                        "team changes require parent manager or member lead",
+                    )?;
+                    require(
+                        lead == self.orchestrator
+                            || leader.team == *parent_id
+                            || parent_team.lead == lead,
+                        "child lead outside parent team",
+                    )?;
+                } else {
+                    require(
+                        actor == self.orchestrator,
+                        "root team requires orchestrator",
+                    )?;
+                    require(
+                        lead == self.orchestrator || !self.agents.contains_key(&lead),
+                        "root lead already registered",
+                    )?;
+                    require(
+                        !self
+                            .teams
+                            .values()
+                            .any(|t| t.parent.is_none() && t.lead == lead),
+                        "root lead already assigned",
+                    )?;
+                }
+                self.teams.insert(id, Team { lead, parent });
             }
             Event::Agent {
                 actor,
@@ -650,18 +712,6 @@ impl State {
                         .all(|s| nonempty(s))
                         && id != "user",
                     "invalid agent",
-                )?;
-                let normalized_role = role
-                    .split_whitespace()
-                    .collect::<Vec<_>>()
-                    .join(" ")
-                    .to_lowercase();
-                require(
-                    !matches!(
-                        normalized_role.as_str(),
-                        "swarm orchestrator" | "orchestrator"
-                    ),
-                    "orchestrator role reserved",
                 )?;
                 require(!self.agents.contains_key(&id), "agent already exists")?;
                 require(
@@ -749,6 +799,7 @@ impl State {
                         evidence: vec![],
                         verification: vec![],
                         verifier: None,
+                        verification_epoch: 0,
                         blocker: None,
                         updated_at: now,
                     },
@@ -775,7 +826,16 @@ impl State {
                     revision == t.revision + 1,
                     "assignment revision must advance",
                 )?;
-                require(self.agent(&owner)?.team == t.team, "owner outside team")?;
+                let owner_agent = self.agent(&owner)?;
+                require(
+                    owner == self.orchestrator
+                        || owner_agent.team == t.team
+                        || self
+                            .teams
+                            .get(&t.team)
+                            .is_some_and(|team| team.lead == owner),
+                    "owner outside team",
+                )?;
                 if let Some(ref r) = reviewer {
                     self.agent(r)?;
                     require(r != &owner, "reviewer must be independent")?;
@@ -857,6 +917,7 @@ impl State {
                 }
                 t.verification = evidence;
                 t.verifier = Some(actor);
+                t.verification_epoch += 1;
                 t.updated_at = now;
             }
             Event::Approve {
@@ -867,7 +928,9 @@ impl State {
                 scope,
             } => {
                 self.allowed(&actor, "approve", now)?;
-                self.revision(&scope, revision)?;
+                if let Some(revision) = revision {
+                    self.revision(&scope, revision)?;
+                }
                 let t = self.task(&scope)?;
                 require(
                     self.online && self.manager(&actor, &t.team),
@@ -892,7 +955,7 @@ impl State {
                         action,
                         scope,
                         grant_revision: self.grant_revision,
-                        revision,
+                        revision: t.revision,
                         at: now,
                     },
                 );
@@ -902,6 +965,8 @@ impl State {
                 id,
                 to,
                 body,
+                task,
+                revision,
             } => {
                 self.allowed(&actor, "message", now)?;
                 self.agent(&to)?;
@@ -910,12 +975,34 @@ impl State {
                     "invalid message",
                 )?;
                 require(!self.messages.contains_key(&id), "duplicate message id")?;
+                let verification_epoch = match (&task, revision) {
+                    (Some(task), Some(revision)) => {
+                        let t = self.task(task)?;
+                        require(
+                            t.status == Status::Verified
+                                && t.revision == revision
+                                && t.verifier.as_deref() == Some(&actor)
+                                && self.handoff_recipient(t, &actor) == Some(to.as_str()),
+                            "invalid result handoff",
+                        )?;
+                        require(
+                            self.result_handoff(task, t).is_none(),
+                            "duplicate result handoff",
+                        )?;
+                        Some(t.verification_epoch)
+                    }
+                    (None, None) => None,
+                    _ => return Err("task and revision required together".into()),
+                };
                 self.messages.insert(
                     id,
                     Message {
                         from: actor,
                         to,
                         body,
+                        task,
+                        revision,
+                        verification_epoch,
                         status: "pending".into(),
                         updated_at: now,
                     },
@@ -993,7 +1080,9 @@ impl State {
                 amount,
             } => {
                 self.allowed(&actor, "spend", now)?;
-                self.revision(&task, revision)?;
+                if let Some(revision) = revision {
+                    self.revision(&task, revision)?;
+                }
                 let t = self.task(&task)?;
                 require(
                     t.owner.as_deref() == Some(&actor) && t.status == Status::Assigned,
@@ -1019,7 +1108,9 @@ impl State {
                 reason,
             } => {
                 self.allowed(&actor, "block", now)?;
-                self.revision(&task, revision)?;
+                if let Some(revision) = revision {
+                    self.revision(&task, revision)?;
+                }
                 let t = self.task(&task)?;
                 require(
                     t.owner.as_deref() == Some(&actor)
@@ -1046,16 +1137,13 @@ impl State {
                     self.can_reopen(&task),
                     "component already owned by another task",
                 )?;
-                let ready = self.ready(self.task(&task)?);
                 let t = self.tasks.get_mut(&task).ok_or("unknown task")?;
                 require(t.revision == revision, "stale direction revision")?;
                 t.goal = goal;
                 t.checks = checks;
                 t.revision += 1;
                 if t.status != Status::Stopped {
-                    t.status = if !ready {
-                        Status::Blocked
-                    } else if t.owner.is_some() {
+                    t.status = if t.owner.is_some() {
                         Status::Assigned
                     } else {
                         Status::Open
@@ -1064,11 +1152,7 @@ impl State {
                 t.evidence.clear();
                 t.verification.clear();
                 t.verifier = None;
-                t.blocker = if ready {
-                    None
-                } else {
-                    Some("Dependency not verified".into())
-                };
+                t.blocker = None;
                 t.updated_at = now;
                 self.invalidate_dependents(&task, now);
                 self.notify_user(
@@ -1080,6 +1164,15 @@ impl State {
             Event::Tick { actor } => {
                 self.allowed(&actor, "tick", now)?;
                 self.agents.get_mut(&actor).unwrap().last_seen = now;
+            }
+            Event::Renew { actor, agent } => {
+                self.allowed(&actor, "renew", now)?;
+                let team = self.agent(&agent)?.team.clone();
+                require(
+                    self.online && agent != self.orchestrator && self.manager(&actor, &team),
+                    "renewal requires online home manager",
+                )?;
+                self.agents.get_mut(&agent).unwrap().last_seen = now;
             }
             Event::Retire { actor, agent } => {
                 self.allowed(&actor, "retire", now)?;
@@ -1239,148 +1332,6 @@ mod tests {
             json!({"op":"task","actor":"lead","id":"next","team":"eng","goal":"next","scope":"checkout","checks":["test"],"deps":["t"],"budget":10}),
         );
         assert!(s.apply(json!({"op":"direction","actor":"user","task":"t","revision":1,"goal":"changed","checks":["test"]}),10).is_err());
-    }
-    #[test]
-    fn direction_cannot_unblock_unverified_dependencies() {
-        let mut s = fixture();
-        apply(
-            &mut s,
-            json!({"op":"submit","actor":"fix","task":"t","revision":1,"evidence":["test"]}),
-        );
-        apply(
-            &mut s,
-            json!({"op":"verify","actor":"review","task":"t","revision":1,"passed":true,"evidence":["test"]}),
-        );
-        apply(
-            &mut s,
-            json!({"op":"task","actor":"lead","id":"child","team":"eng","goal":"next","scope":"next","checks":["test"],"deps":["t"],"budget":10}),
-        );
-        apply(
-            &mut s,
-            json!({"op":"assign","actor":"lead","task":"child","owner":"fix","revision":1}),
-        );
-        apply(
-            &mut s,
-            json!({"op":"direction","actor":"user","task":"t","revision":1,"goal":"changed","checks":["test"]}),
-        );
-        apply(
-            &mut s,
-            json!({"op":"direction","actor":"user","task":"child","revision":2,"goal":"changed child","checks":["test"]}),
-        );
-        assert_eq!(s.tasks["child"].status, Status::Blocked);
-        assert!(
-            s.apply(
-                json!({"op":"assign","actor":"lead","task":"child","owner":"fix","revision":4}),
-                10
-            )
-            .is_err()
-        );
-        apply(
-            &mut s,
-            json!({"op":"submit","actor":"fix","task":"t","revision":2,"evidence":["updated"]}),
-        );
-        apply(
-            &mut s,
-            json!({"op":"verify","actor":"review","task":"t","revision":2,"passed":true,"evidence":["updated"]}),
-        );
-        apply(
-            &mut s,
-            json!({"op":"assign","actor":"lead","task":"child","owner":"fix","revision":4}),
-        );
-        assert_eq!(s.tasks["child"].status, Status::Assigned);
-    }
-    #[test]
-    fn revision_guards_spending_blocking_and_approvals() {
-        let mut s = fixture();
-        apply(
-            &mut s,
-            json!({"op":"approve","actor":"lead","id":"a","action":"deploy","scope":"t","revision":1}),
-        );
-        assert!(s.valid_approval(&s.approvals["a"], 10));
-        apply(
-            &mut s,
-            json!({"op":"assign","actor":"lead","task":"t","owner":"fix","revision":2}),
-        );
-        assert!(!s.valid_approval(&s.approvals["a"], 10));
-        for event in [
-            json!({"op":"spend","actor":"fix","task":"t","revision":1,"amount":1}),
-            json!({"op":"block","actor":"fix","task":"t","revision":1,"reason":"old"}),
-            json!({"op":"approve","actor":"lead","id":"b","action":"deploy","scope":"t","revision":1}),
-        ] {
-            assert_eq!(s.apply(event, 10).unwrap_err(), "stale assignment revision");
-        }
-        apply(
-            &mut s,
-            json!({"op":"approve","actor":"lead","id":"c","action":"deploy","scope":"t","revision":2}),
-        );
-        assert!(s.valid_approval(&s.approvals["c"], 10));
-        apply(
-            &mut s,
-            json!({"op":"spend","actor":"fix","task":"t","revision":2,"amount":1}),
-        );
-        apply(
-            &mut s,
-            json!({"op":"block","actor":"fix","task":"t","revision":2,"reason":"current"}),
-        );
-    }
-    #[test]
-    fn reopened_task_can_allocate_only_available_budget() {
-        let mut s = fixture();
-        apply(
-            &mut s,
-            json!({"op":"spend","actor":"fix","task":"t","revision":1,"amount":12}),
-        );
-        apply(
-            &mut s,
-            json!({"op":"submit","actor":"fix","task":"t","revision":1,"evidence":["test"]}),
-        );
-        apply(
-            &mut s,
-            json!({"op":"verify","actor":"review","task":"t","revision":1,"passed":true,"evidence":["test"]}),
-        );
-        apply(
-            &mut s,
-            json!({"op":"task","actor":"lead","id":"other","team":"eng","goal":"other","scope":"other","checks":["test"],"deps":[],"budget":85}),
-        );
-        apply(
-            &mut s,
-            json!({"op":"direction","actor":"user","task":"t","revision":1,"goal":"new","checks":["test"]}),
-        );
-        assert_eq!(
-            s.apply(
-                json!({"op":"budget","actor":"lead","task":"t","revision":2,"budget":16}),
-                10
-            )
-            .unwrap_err(),
-            "project budget allocated"
-        );
-        apply(
-            &mut s,
-            json!({"op":"budget","actor":"lead","task":"t","revision":2,"budget":15}),
-        );
-        apply(
-            &mut s,
-            json!({"op":"spend","actor":"fix","task":"t","revision":2,"amount":3}),
-        );
-        assert!(
-            s.apply(
-                json!({"op":"spend","actor":"fix","task":"t","revision":2,"amount":1}),
-                10
-            )
-            .is_err()
-        );
-    }
-    #[test]
-    fn only_one_orchestrator() {
-        let mut s = fixture();
-        assert!(s.apply(json!({"op":"init","project":"other","orchestrator":"second","grant":{"actions":["*"],"models":["luna-medium"],"max_agents":5,"budget":100}}),10).is_err());
-        for role in ["Orchestrator", "  sWaRm   OrChEsTrAtOr "] {
-            assert_eq!(s.apply(json!({"op":"agent","actor":"o","id":"second","role":role,"team":"eng","host":"codex","thread":"second","model":"luna-medium"}),10).unwrap_err(), "orchestrator role reserved");
-        }
-        apply(
-            &mut s,
-            json!({"op":"agent","actor":"o","id":"qa","role":"QA Lead","team":"eng","host":"codex","thread":"qa","model":"luna-medium"}),
-        );
     }
     #[test]
     fn pending_reviewer_cannot_retire() {

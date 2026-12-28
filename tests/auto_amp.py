@@ -90,6 +90,7 @@ class Automatic(unittest.TestCase):
         self.assertFalse(hook.observe_only_scope(trial, dict(self.event, cwd=str(self.root/"other")), lambda:1000))
         self.assertFalse(hook.observe_only_scope(trial, self.event, lambda:1500))
         self.assertFalse(hook.observe_only_scope(trial, self.event, lambda:599))
+        self.assertTrue(hook.observe_only_scope(trial, self.event, lambda:600))
         self.assertFalse(hook.observe_only_scope(trial, dict(self.event, cwd=None), lambda:1000))
         self.assertFalse(hook.observe_only_scope(trial, self.event, lambda:599))
         self.assertFalse(hook.observe_only_scope(trial, dict(self.event, cwd=None), lambda:1000))
@@ -169,7 +170,7 @@ class Automatic(unittest.TestCase):
                  dict(sessions={"replay":str(self.root/"other")}, additional_cwds={},
                       until=time.time()+600, observe_only=True),
                  dict(sessions={"replay":str(self.root)}, additional_cwds={},
-                      until=time.time()+901, observe_only=True)]
+                      until=time.time()+3600, observe_only=True)]
         for scope in cases:
             with self.subTest(scope=scope):
                 scope_path=trial/"scope.json"

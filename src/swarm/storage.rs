@@ -36,6 +36,131 @@ fn checksum(entry: &Entry) -> Result<String> {
     Ok(format!("{:x}", Sha256::digest(bytes)))
 }
 
+#[cfg(test)]
+mod compatibility_tests {
+    use super::*;
+
+    #[test]
+    fn version_two_checksum_uses_the_same_entry_tuple() {
+        let mut entry = Entry {
+            version: 2,
+            sequence: 1,
+            timestamp: 10,
+            previous: String::new(),
+            request_id: "legacy".into(),
+            event: json!({"op":"init","project":"p","orchestrator":"o",
+                "grant":{"actions":["*"],"models":["luna-medium"],"max_agents":2,"budget":10}}),
+            checksum: String::new(),
+        };
+        entry.checksum = checksum(&entry).unwrap();
+        let mut state = State::default();
+        state.apply(entry.event.clone(), entry.timestamp).unwrap();
+        assert_eq!(state.project, "p");
+        let original = entry.checksum.clone();
+        entry.event["project"] = json!("changed");
+        assert_ne!(checksum(&entry).unwrap(), original);
+    }
+
+    #[test]
+    fn replay_legacy_revisioned_budget_and_approval_events() {
+        let root = std::env::temp_dir().join(format!(
+            "amp-legacy-replay-{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let directory = root.join(".amp/swarm");
+        fs::create_dir_all(&directory).unwrap();
+        let events = [
+            json!({"op":"init","project":"p","orchestrator":"o","grant":{"actions":["*"],"models":["m"],"max_agents":3,"budget":10}}),
+            json!({"op":"team","actor":"o","id":"eng","lead":"lead"}),
+            json!({"op":"agent","actor":"o","id":"lead","role":"Lead","team":"eng","host":"local","thread":"lead","model":"m"}),
+            json!({"op":"agent","actor":"o","id":"worker","role":"Worker","team":"eng","host":"local","thread":"worker","model":"m"}),
+            json!({"op":"task","actor":"lead","id":"t","team":"eng","goal":"fix","scope":"fix","checks":["check"],"deps":[],"budget":3}),
+            json!({"op":"assign","actor":"lead","task":"t","owner":"worker","revision":1}),
+            json!({"op":"budget","actor":"lead","task":"t","revision":1,"budget":4}),
+            json!({"op":"approve","actor":"lead","scope":"t","revision":1,"id":"a","action":"edit"}),
+            json!({"op":"spend","actor":"worker","task":"t","revision":1,"amount":1}),
+            json!({"op":"block","actor":"worker","task":"t","revision":1,"reason":"input"}),
+        ];
+        let mut previous = String::new();
+        for (index, event) in events.into_iter().enumerate() {
+            let sequence = index as u64 + 1;
+            let mut entry = Entry {
+                version: 1,
+                sequence,
+                timestamp: 10,
+                previous,
+                request_id: format!("legacy-{sequence}"),
+                event,
+                checksum: String::new(),
+            };
+            entry.checksum = checksum(&entry).unwrap();
+            previous = entry.checksum.clone();
+            fs::write(
+                directory.join(format!("{sequence:020}.json")),
+                serde_json::to_vec(&entry).unwrap(),
+            )
+            .unwrap();
+        }
+        let journal = Journal::open(&root).unwrap();
+        assert_eq!(journal.sequence(), 10);
+        assert_eq!(journal.state().tasks["t"].spent, 1);
+        assert_eq!(journal.state().tasks["t"].budget, 4);
+        drop(journal);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn replay_preserves_version() {
+        let root = std::env::temp_dir().join(format!(
+            "amp-compat-{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        for version in [1, 2, 99] {
+            let project = root.join(version.to_string());
+            let directory = project.join(".amp/swarm");
+            fs::create_dir_all(&directory).unwrap();
+            let mut entry = Entry {
+                version,
+                sequence: 1,
+                timestamp: 10,
+                previous: String::new(),
+                request_id: "legacy".into(),
+                event: json!({"op":"init","project":"p","orchestrator":"o",
+                    "grant":{"actions":["*"],"models":["luna-medium"],"max_agents":2,"budget":10}}),
+                checksum: String::new(),
+            };
+            entry.checksum = checksum(&entry).unwrap();
+            fs::write(
+                directory.join("00000000000000000001.json"),
+                serde_json::to_vec(&entry).unwrap(),
+            )
+            .unwrap();
+            if version == 99 {
+                assert!(Journal::open(&project).is_err());
+                continue;
+            }
+            let mut journal = Journal::open(&project).unwrap();
+            journal
+                .append("tick", json!({"request_id":"tick","actor":"o"}), 11)
+                .unwrap();
+            drop(journal);
+            let second: Entry = serde_json::from_slice(
+                &fs::read(directory.join("00000000000000000002.json")).unwrap(),
+            )
+            .unwrap();
+            assert_eq!(second.version, version);
+            assert!(Journal::open(&project).is_ok());
+        }
+        fs::remove_dir_all(root).unwrap();
+    }
+}
+
 pub(super) struct Journal {
     _lock: File,
     directory: PathBuf,
@@ -104,10 +229,8 @@ impl Journal {
             let bytes = fs::read(path).map_err(|_| "journal_unavailable")?;
             let entry: Entry = serde_json::from_slice(&bytes).map_err(|_| "journal_corrupt")?;
             let previous = self.entries.last().map_or("", |e| e.checksum.as_str());
-            if entry.version != 2 {
-                return Err("unsupported_journal_version".into());
-            }
-            if entry.sequence != sequence
+            if !matches!(entry.version, 1 | 2)
+                || entry.sequence != sequence
                 || entry.previous != previous
                 || entry.checksum != checksum(&entry)?
                 || entry.request_id.trim().is_empty()
@@ -166,11 +289,30 @@ impl Journal {
         if expected.is_some_and(|n| n != self.sequence()) {
             return Err("stale_sequence".into());
         }
+        // Historical entries replay with their original rules. Fence new
+        // orchestrator writes even after expiry until a fresh run takes over.
+        if !matches!(verb, "begin" | "end")
+            && input.get("actor").and_then(Value::as_str) == Some(&self.state.orchestrator)
+            && let Some(lease) = &self.state.lease
+            && lease.until <= now
+        {
+            return Err("stale management run".into());
+        }
+        if let Some(actor) = input.get("actor").and_then(Value::as_str)
+            && actor != self.state.orchestrator
+            && let Some(agent) = self.state.agents.get(actor)
+            && now
+                >= agent
+                    .last_seen
+                    .saturating_add(super::registry::AGENT_LEASE_SECONDS)
+        {
+            return Err("expired agent lease".into());
+        }
         let sequence = self.sequence() + 1;
         let mut next = self.state.clone();
         next.apply(input.clone(), now)?;
         let mut entry = Entry {
-            version: 2,
+            version: self.entries.last().map_or(1, |entry| entry.version),
             sequence,
             timestamp: now,
             previous: self
@@ -231,32 +373,128 @@ mod tests {
     }
 
     #[test]
-    fn unsupported_v1_is_preserved_and_fresh_v2_replays() {
+    fn expired_management_runs_are_fenced_at_write_time() {
         let path = project();
         {
-            let mut journal = Journal::open(&path).unwrap();
-            journal.append("init", init(), 1).unwrap();
-            assert_eq!(journal.entries[0].version, 2);
+            let mut j = Journal::open(&path).unwrap();
+            j.append("init", init(), 10).unwrap();
+            j.append(
+                "begin",
+                json!({"request_id":"begin-a","actor":"boss","run":"a"}),
+                11,
+            )
+            .unwrap();
+            j.append(
+                "tick",
+                json!({"request_id":"tick-a","actor":"boss","run":"a"}),
+                910,
+            )
+            .unwrap();
+            for token in [None, Some("a")] {
+                let mut event = json!({"request_id":"expired","actor":"boss"});
+                if let Some(token) = token {
+                    event["run"] = json!(token);
+                }
+                assert_eq!(
+                    j.append("tick", event, 911).unwrap_err(),
+                    "stale management run"
+                );
+            }
+            j.append(
+                "begin",
+                json!({"request_id":"begin-b","actor":"boss","run":"b"}),
+                911,
+            )
+            .unwrap();
+            assert_eq!(
+                j.append(
+                    "tick",
+                    json!({"request_id":"old","actor":"boss","run":"a"}),
+                    911
+                )
+                .unwrap_err(),
+                "stale management run"
+            );
+            j.append(
+                "tick",
+                json!({"request_id":"new","actor":"boss","run":"b"}),
+                911,
+            )
+            .unwrap();
         }
+        assert!(Journal::open(&path).is_ok());
+        fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn worker_lease_requires_manager_after_expiry() {
+        let path = project();
         {
-            let journal = Journal::open(&path).unwrap();
-            assert_eq!(journal.sequence(), 1);
-            assert_eq!(journal.state.project, "test");
+            let mut j = Journal::open(&path).unwrap();
+            j.append("init", init(), 10).unwrap();
+            j.append(
+                "team",
+                json!({"request_id":"team","actor":"boss","id":"eng","lead":"lead"}),
+                10,
+            )
+            .unwrap();
+            for id in ["lead", "worker"] {
+                j.append(
+                    "agent",
+                    json!({"request_id":id,"actor":"boss","id":id,"role":id,
+                    "team":"eng","host":"local","thread":id,"model":"luna"}),
+                    10,
+                )
+                .unwrap();
+            }
+            j.append(
+                "message",
+                json!({"request_id":"msg","actor":"worker","id":"m","to":"lead","body":"Review"}),
+                11,
+            )
+            .unwrap();
+            j.append(
+                "delivery",
+                json!({"request_id":"sent","actor":"worker","id":"m","status":"sent"}),
+                11,
+            )
+            .unwrap();
+            j.append(
+                "ack",
+                json!({"request_id":"ack","actor":"lead","id":"m"}),
+                11,
+            )
+            .unwrap();
+            j.append("tick", json!({"request_id":"live","actor":"worker"}), 1809)
+                .unwrap();
+            assert_eq!(
+                j.append("tick", json!({"request_id":"expired","actor":"lead"}), 1810)
+                    .unwrap_err(),
+                "expired agent lease"
+            );
+            assert_eq!(
+                j.append(
+                    "tick",
+                    json!({"request_id":"expired-worker","actor":"worker"}),
+                    3609
+                )
+                .unwrap_err(),
+                "expired agent lease"
+            );
+            j.append(
+                "renew",
+                json!({"request_id":"renew","actor":"boss","agent":"worker"}),
+                3609,
+            )
+            .unwrap();
+            j.append(
+                "tick",
+                json!({"request_id":"resumed","actor":"worker"}),
+                3610,
+            )
+            .unwrap();
         }
-        let dir = path.join(".amp/swarm");
-        let entry_path = dir.join("00000000000000000001.json");
-        let mut entry: Entry = serde_json::from_slice(&fs::read(&entry_path).unwrap()).unwrap();
-        entry.version = 1;
-        entry.checksum = checksum(&entry).unwrap();
-        let original = serde_json::to_vec(&entry).unwrap();
-        fs::write(&entry_path, &original).unwrap();
-        fs::write(dir.join("pending"), b"preserve pending evidence").unwrap();
-        assert!(matches!(Journal::open(&path), Err(e) if e == "unsupported_journal_version"));
-        assert_eq!(fs::read(entry_path).unwrap(), original);
-        assert_eq!(
-            fs::read(dir.join("pending")).unwrap(),
-            b"preserve pending evidence"
-        );
+        assert!(Journal::open(&path).is_ok());
         fs::remove_dir_all(path).unwrap();
     }
 

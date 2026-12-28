@@ -1,3 +1,5 @@
+> Historical guide for the retired Python Swarm runtime. Current instructions are in [AMP Swarm](../skills/amp/references/swarm.md). The commands below describe the previous implementation.
+
 # Run AMP Swarm in Codex
 
 The runtime provisions three persistent Codex conversations, connects them

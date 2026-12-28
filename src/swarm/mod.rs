@@ -1,4 +1,5 @@
 mod domain;
+mod registry;
 mod storage;
 mod views;
 
@@ -49,6 +50,11 @@ fn execute(args: &[String]) -> Result<(Value, u64), String> {
     if verb == "history" {
         return Ok((journal.history(), journal.sequence()));
     }
+    let registry = registry::Registry::open(path)?;
+    registry.sync(journal.state(), journal.sequence())?;
+    if matches!(verb, "org" | "leases") {
+        return Ok((registry.read(verb, now)?, journal.sequence()));
+    }
     if matches!(
         verb,
         "status" | "agents" | "teams" | "tasks" | "inbox" | "heartbeat" | "report" | "context"
@@ -59,7 +65,12 @@ fn execute(args: &[String]) -> Result<(Value, u64), String> {
         ));
     }
     let mut journal = journal;
-    let value = journal.append(verb, input, now)?;
+    let mut value = journal.append(verb, input, now)?;
+    // The journal is authoritative. A failed projection update cannot undo
+    // the append, so report the committed write and the repair warning.
+    if let Err(error) = registry.sync(journal.state(), journal.sequence()) {
+        value["registry_warning"] = json!(error);
+    }
     Ok((value, journal.sequence()))
 }
 
