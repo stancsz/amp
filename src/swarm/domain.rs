@@ -68,6 +68,20 @@ pub(super) struct Message {
     pub(super) revision: Option<u64>,
     pub(super) verification_epoch: Option<u64>,
     pub(super) updated_at: u64,
+    pub(super) delivery_observation: Option<Observation>,
+    pub(super) ack_observation: Option<Observation>,
+    pub(super) ack_recorded_by: Option<String>,
+    pub(super) acknowledgment: Option<String>,
+}
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Observation {
+    message_id: String,
+    recipient: String,
+    body: String,
+    host: String,
+    thread: String,
+    turn: String,
 }
 #[derive(Clone, Debug, Serialize)]
 pub(super) struct Approval {
@@ -183,10 +197,13 @@ enum Event {
         actor: String,
         id: String,
         status: String,
+        observation: Option<Observation>,
     },
     Ack {
         actor: String,
         id: String,
+        observation: Option<Observation>,
+        acknowledgment: Option<String>,
     },
     Outage {
         actor: String,
@@ -276,6 +293,24 @@ impl Grant {
     }
 }
 impl State {
+    // New writes require provenance. Replay retains compatibility with older
+    // journal entries that predate recipient observations.
+    pub(super) fn apply_new(&mut self, event: Value, now: u64) -> Result<(), String> {
+        let op = event["op"].as_str().unwrap_or("");
+        let sent = op == "delivery" && event["status"] == "sent";
+        if op == "ack" || sent {
+            require(
+                event["observation"].is_object(),
+                "recipient observation required",
+            )?;
+        } else if op == "delivery" {
+            require(
+                event["observation"].is_null(),
+                "observation requires confirmed delivery",
+            )?;
+        }
+        self.apply(event, now)
+    }
     pub(super) fn apply(&mut self, mut event: Value, now: u64) -> Result<(), String> {
         require(now >= self.updated_at, "time moved backwards")?;
         let is_lease = matches!(
@@ -326,6 +361,40 @@ impl State {
             .get(id)
             .filter(|a| a.active)
             .ok_or_else(|| "unknown or inactive agent".into())
+    }
+    fn validate_observation(&self, id: &str, o: &Observation) -> Result<(), String> {
+        let m = self.messages.get(id).ok_or("unknown message")?;
+        let recipient = self.agent(&m.to)?;
+        require(
+            o.message_id == id
+                && o.recipient == m.to
+                && o.body == m.body
+                && o.host == recipient.host
+                && o.thread == recipient.thread
+                && nonempty(&o.turn),
+            "receipt does not match message and recipient thread",
+        )?;
+        require(
+            m.delivery_observation
+                .as_ref()
+                .is_none_or(|prior| prior.turn == o.turn),
+            "receipt turn differs from recorded delivery",
+        )?;
+        require(
+            !self.messages.iter().any(|(other_id, other)| {
+                other_id != id
+                    && [
+                        other.delivery_observation.as_ref(),
+                        other.ack_observation.as_ref(),
+                    ]
+                    .into_iter()
+                    .flatten()
+                    .any(|prior| {
+                        prior.host == o.host && prior.thread == o.thread && prior.turn == o.turn
+                    })
+            }),
+            "host turn already attributed to another message",
+        )
     }
     fn allowed(&self, actor: &str, op: &str, now: u64) -> Result<(), String> {
         self.agent(actor)?;
@@ -479,6 +548,10 @@ impl State {
                         verification_epoch: None,
                         status: "pending".into(),
                         updated_at: now,
+                        delivery_observation: None,
+                        ack_observation: None,
+                        ack_recorded_by: None,
+                        acknowledgment: None,
                     },
                 );
             }
@@ -1046,12 +1119,24 @@ impl State {
                         verification_epoch,
                         status: "pending".into(),
                         updated_at: now,
+                        delivery_observation: None,
+                        ack_observation: None,
+                        ack_recorded_by: None,
+                        acknowledgment: None,
                     },
                 );
             }
-            Event::Delivery { actor, id, status } => {
+            Event::Delivery {
+                actor,
+                id,
+                status,
+                observation,
+            } => {
                 self.allowed(&actor, "delivery", now)?;
                 require(self.online, "delivery unavailable during outage")?;
+                if let Some(o) = &observation {
+                    self.validate_observation(&id, o)?;
+                }
                 let m = self.messages.get_mut(&id).ok_or("unknown message")?;
                 require(
                     m.from == actor || actor == self.orchestrator,
@@ -1066,16 +1151,39 @@ impl State {
                 };
                 require(valid, "invalid delivery transition")?;
                 m.status = status;
+                m.delivery_observation = observation;
                 m.updated_at = now;
             }
-            Event::Ack { actor, id } => {
+            Event::Ack {
+                actor,
+                id,
+                observation,
+                acknowledgment,
+            } => {
                 self.allowed(&actor, "ack", now)?;
+                if let Some(o) = &observation {
+                    self.validate_observation(&id, o)?;
+                    let to = &self.messages.get(&id).ok_or("unknown message")?.to;
+                    let recipient = self.agent(to)?;
+                    require(
+                        actor == *to || self.manager(&actor, &recipient.team),
+                        "unauthorized receipt proxy",
+                    )?;
+                    require(
+                        acknowledgment.as_ref().is_some_and(|s| nonempty(s)),
+                        "recipient acknowledgment evidence required",
+                    )?;
+                }
                 let m = self.messages.get_mut(&id).ok_or("unknown message")?;
                 require(
-                    m.to == actor && matches!(m.status.as_str(), "sent" | "uncertain"),
+                    (m.to == actor || observation.is_some())
+                        && matches!(m.status.as_str(), "sent" | "uncertain"),
                     "message cannot be acknowledged",
                 )?;
                 m.status = "acknowledged".into();
+                m.ack_observation = observation;
+                m.ack_recorded_by = Some(actor);
+                m.acknowledgment = acknowledgment;
                 m.updated_at = now;
             }
             Event::Outage { actor } => {

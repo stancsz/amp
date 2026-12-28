@@ -16,7 +16,22 @@ fn main() {
         let response = match serde_json::from_str::<Value>(&line) {
             Ok(input) => {
                 let now = input["time"].as_u64().unwrap_or(0);
-                let event = input["event"].clone();
+                let mut event = input["event"].clone();
+                // The simulated host supplies a synthetic readback. This is
+                // not evidence of a real host send or acknowledgment.
+                if (event["op"] == "ack"
+                    || (event["op"] == "delivery" && event["status"] == "sent"))
+                    && let Some(id) = event["id"].as_str()
+                    && let Some(message) = state.messages.get(id)
+                    && let Some(recipient) = state.agents.get(&message.to)
+                {
+                    event["observation"] = json!({"message_id":id,"recipient":message.to,
+                            "body":message.body,"host":recipient.host,"thread":recipient.thread,
+                            "turn":format!("sim-{id}")});
+                    if event["op"] == "ack" {
+                        event["acknowledgment"] = json!("simulated recipient acknowledgment");
+                    }
+                }
                 // Journal::append fences expired actors before applying domain events.
                 let actor = event["actor"].as_str().unwrap_or("");
                 let expired = actor != state.orchestrator
@@ -33,7 +48,7 @@ fn main() {
                     let applied = if expired {
                         Err("expired agent lease".to_string())
                     } else {
-                        state.apply(event, now)
+                        state.apply_new(event, now)
                     };
                     match applied {
                         Ok(()) => json!({"ok":true,"state":state}),
