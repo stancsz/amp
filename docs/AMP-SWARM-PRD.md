@@ -36,6 +36,29 @@ task and last meaningful update where needed. Do not invent work to fill space.
 This format applies only to the user-facing view. Agents may use their own
 communication formats. Preserve A2A and tool protocol payloads as required.
 
+## Orchestrator reporting
+
+Each Orchestrator posts a project brief in its own host thread. Use one short
+brief and 2-4 concise role-attributed bullets with accessible thread or evidence
+links. Report material changes, blockers and next steps with owners. Include the
+Orchestrator's own work and surface nested teams through their actual leads.
+Label relayed updates with their source. A relay is distinct from a native post
+by the role. Mark inaccessible links or unknown status explicitly.
+
+Example
+
+The retry fix is ready for review. The nested investigation needs a fixture.
+
+- [Engineer](codex://threads/ENGINEER_THREAD_ID) - Submitted the fix.
+- [QA](codex://threads/QA_THREAD_ID) - Reviews the current revision next.
+- [Engineering Lead](codex://threads/LEAD_THREAD_ID) (relay from [Analyst](codex://threads/ANALYST_THREAD_ID)) - Requests the
+  missing fixture from its owner.
+
+Check the summary against task revisions, available host readback and receipts.
+Check links, attribution and next ownership. Keep acknowledgment distinct from
+verified work. Suppress unchanged heartbeat noise. Keep raw JSON, logs and
+private reasoning out of the user brief. Preserve A2A and tool formats unchanged.
+
 ## Teams and drill-down
 
 Each lead or manager view shows its actual direct child roster. Show each
