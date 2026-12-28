@@ -22,7 +22,37 @@ impl Project {
         fs::create_dir(&path).unwrap();
         Self(path)
     }
-    fn call(&self, verb: &str, input: Value) -> (Output, Value) {
+    fn call(&self, verb: &str, mut input: Value) -> (Output, Value) {
+        // Synthetic host readback for ordinary fixture calls. Provenance
+        // rejection tests call raw directly.
+        if (verb == "ack" || (verb == "delivery" && input["status"] == "sent"))
+            && input.get("observation").is_none()
+        {
+            let (_, history) = self.raw("history", json!({}));
+            let events = history["result"].as_array().unwrap();
+            if let Some(message) = events
+                .iter()
+                .map(|e| &e["event"])
+                .find(|e| e["op"] == "message" && e["id"] == input["id"])
+            {
+                let to = message["to"].as_str().unwrap();
+                let agent = events
+                    .iter()
+                    .map(|e| &e["event"])
+                    .find(|e| e["op"] == "agent" && e["id"] == to);
+                let host = agent.map_or("local", |a| a["host"].as_str().unwrap());
+                let thread = agent.map_or(to, |a| a["thread"].as_str().unwrap());
+                input["observation"] = json!({"message_id":message["id"],"recipient":to,
+                    "body":message["body"],"host":host,"thread":thread,
+                    "turn":format!("fixture-{}",message["id"].as_str().unwrap())});
+                if verb == "ack" {
+                    input["acknowledgment"] = json!("fixture recipient acknowledged");
+                }
+            }
+        }
+        self.raw(verb, input)
+    }
+    fn raw(&self, verb: &str, input: Value) -> (Output, Value) {
         let output = Command::new(env!("CARGO_BIN_EXE_amp"))
             .args(["swarm", verb])
             .arg(&self.0)
@@ -453,6 +483,92 @@ fn restart_reconciles_host_receipt_without_resending() {
             .is_empty()
     );
     assert_eq!(fs::read(&receipt).unwrap(), b"handoff:reviewer");
+}
+
+#[test]
+fn receipt_requires_exact_recipient_readback_and_identifies_proxy() {
+    let p = Project::new();
+    setup(&p);
+    for id in ["first", "second"] {
+        p.write(
+            "message",
+            json!({"actor":"fixer","id":id,"to":"reviewer","body":"Review patch"}),
+        );
+    }
+    let observation = json!({"message_id":"first","recipient":"reviewer","body":"Review patch",
+        "host":"codex","thread":"thread-reviewer","turn":"turn-1"});
+    let reject = |verb: &str, input: Value, expected: &str| {
+        let (out, result) = p.raw(verb, input);
+        assert!(!out.status.success(), "{result}");
+        assert_eq!(result["code"], expected);
+    };
+    reject(
+        "delivery",
+        json!({"request_id":"bare","actor":"fixer","id":"first","status":"sent"}),
+        "recipient observation required",
+    );
+    for (field, value) in [
+        ("body", "different"),
+        ("thread", "wrong"),
+        ("message_id", "second"),
+    ] {
+        let mut wrong = observation.clone();
+        wrong[field] = json!(value);
+        reject(
+            "delivery",
+            json!({"request_id":format!("wrong-{field}"),"actor":"fixer",
+            "id":"first","status":"sent","observation":wrong}),
+            "receipt does not match message and recipient thread",
+        );
+    }
+    p.write(
+        "delivery",
+        json!({"actor":"fixer","id":"first","status":"sent","observation":observation}),
+    );
+    let mut second = observation.clone();
+    second["message_id"] = json!("second");
+    reject(
+        "delivery",
+        json!({"request_id":"collision","actor":"fixer","id":"second","status":"sent","observation":second}),
+        "host turn already attributed to another message",
+    );
+    reject(
+        "ack",
+        json!({"request_id":"bare-ack","actor":"reviewer","id":"first"}),
+        "recipient observation required",
+    );
+    reject(
+        "ack",
+        json!({"request_id":"wrong-proxy","actor":"fixer","id":"first","observation":observation,
+        "acknowledgment":"reviewer replied"}),
+        "unauthorized receipt proxy",
+    );
+    reject(
+        "ack",
+        json!({"request_id":"no-ack","actor":"qa-lead","id":"first","observation":observation}),
+        "recipient acknowledgment evidence required",
+    );
+    let mut wrong_turn = observation.clone();
+    wrong_turn["turn"] = json!("turn-2");
+    reject(
+        "ack",
+        json!({"request_id":"wrong-turn","actor":"qa-lead","id":"first","observation":wrong_turn,
+        "acknowledgment":"reviewer replied"}),
+        "receipt turn differs from recorded delivery",
+    );
+    p.write(
+        "ack",
+        json!({"actor":"qa-lead","id":"first","observation":observation,
+        "acknowledgment":"reviewer replied in turn ack-1"}),
+    );
+    let history = p.ok("history", json!({}));
+    assert!(
+        history["result"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|entry| entry["event"]["op"] == "ack" && entry["event"]["actor"] == "qa-lead")
+    );
 }
 
 #[test]

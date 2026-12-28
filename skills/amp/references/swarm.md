@@ -69,13 +69,17 @@ and cannot verify host access or change an already bound root. Binding a default
 
 Send directly to the named agent. Record message intent before the authorized
 host send, then record observed delivery and recipient acknowledgment. A
-journal write does not send a host message. Reconcile uncertain delivery before
-retrying. The sender retains responsibility until acknowledgment.
+journal write does not send a host message. Read back the recipient thread and
+match the exact message ID and body. Record its host, thread and observed turn.
+If distinct messages return the same turn ID, inspect the thread for both
+messages. Keep delivery uncertain until each has a distinct matching readback.
+Never resend an ambiguous send. The sender retains responsibility until acknowledgment.
+The CLI checks supplied correlations and records claims. It cannot inspect the host.
 
 ```powershell
 '{"request_id":"msg-1","actor":"engineer","id":"review-1","to":"qa","body":"Check the retry test and report evidence."}' | amp swarm message PROJECT_DIR -
-'{"request_id":"sent-1","actor":"engineer","id":"review-1","status":"sent"}' | amp swarm delivery PROJECT_DIR -
-'{"request_id":"ack-1","actor":"qa","id":"review-1"}' | amp swarm ack PROJECT_DIR -
+'{"request_id":"sent-1","actor":"engineer","id":"review-1","status":"sent","observation":{"message_id":"review-1","recipient":"qa","body":"Check the retry test and report evidence.","host":"codex","thread":"QA_THREAD","turn":"MESSAGE_TURN"}}' | amp swarm delivery PROJECT_DIR -
+'{"request_id":"ack-1","actor":"qa","id":"review-1","observation":{"message_id":"review-1","recipient":"qa","body":"Check the retry test and report evidence.","host":"codex","thread":"QA_THREAD","turn":"MESSAGE_TURN"},"acknowledgment":"QA reply in ACK_TURN"}' | amp swarm ack PROJECT_DIR -
 ```
 
 Escalate unresolved issues to the agent's home lead. Leads send cross-team
@@ -119,8 +123,11 @@ Read `tasks` and `context` for dependencies, revision and owner. Record
 `assign` with the next revision before sending the task to the verified thread
 through the host messaging tool. Include scope, checks, budget, revision and
 the manager to contact. Read the thread to confirm receipt. If an authorized proxy records a receipt,
-retain the actual recipient's acknowledgment and the proxy identity in
-adjacent evidence. A caller-supplied actor field alone proves no host delivery.
+record the proxy as `actor`, retain the recipient's exact message observation,
+and cite the recipient's actual acknowledgment in `acknowledgment`. Only the
+recipient, its home lead, or the Orchestrator may record acknowledgment.
+Never impersonate the recipient. A caller-supplied actor field alone proves
+no host delivery.
 Record peer or
 manager messages with `message`, send them through the host, then record
 `delivery` and `ack` from the observed recipient. Read back uncertain sends
