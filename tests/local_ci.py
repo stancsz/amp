@@ -39,6 +39,7 @@ python tests/starters.py
 python -X utf8 tests/replay.py
 cargo build --offline --locked --features codex,openrouter
 python -B tests/tiers.py target/debug/amp codex,openrouter
+python -B tests/tiers.py target/debug/amp
 python -B tests/ci_modes.py
 python -B tests/archive.py
 """.strip().splitlines()

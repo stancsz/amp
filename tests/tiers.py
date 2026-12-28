@@ -194,7 +194,10 @@ AMP_STRONG_API_KEY=${OPENROUTER_API_KEY}
     assert body["reasoning_effort"] == "medium" and body["model"] == "test-model"
     assert "provider" not in body and "reasoning" not in body
     assert body["messages"][1]["role"] == "user"
-    assert json.loads(body["messages"][1]["content"])["goal"] == "Return OK."
+    forwarded = json.loads(body["messages"][1]["content"])
+    original = json.loads(packet)
+    for field in ("goal", "evidence", "constraints"):
+        assert forwarded[field] == original[field], field
     # Run the shipped helper against the same stub, this time on the strong tier.
     helper = Path(__file__).resolve().parents[1] / "skills/amp/scripts/consult.py"
     scratch = Path(folder) / "SCRATCH.md"
