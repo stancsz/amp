@@ -611,3 +611,63 @@ fn recursive_teams_preserve_home_identity_and_route_results() {
     let seq = p.ok("history", json!({}))["sequence"].clone();
     assert_eq!(p.ok("org", json!({}))["sequence"], seq);
 }
+
+#[test]
+fn default_root_can_bind_once_to_a_verified_host_identity() {
+    let p = Project::new();
+    p.write(
+        "init",
+        json!({"project":"checkout","orchestrator":"orch",
+        "grant":{"actions":["team","agent"],"models":["luna-medium"],"max_agents":8,"budget":100}}),
+    );
+    let initial = p.ok("org", json!({}));
+    assert_eq!(initial["result"]["agents"]["orch"]["host"], "local");
+    p.reject(
+        "bind",
+        json!({"request_id":"bad-model","actor":"orch","host":"codex",
+        "thread":"root-thread","model":"unknown"}),
+        "invalid orchestrator identity",
+    );
+    p.write("team", json!({"actor":"orch","id":"eng","lead":"lead"}));
+    p.write(
+        "agent",
+        json!({"actor":"orch","id":"lead","role":"Lead","team":"eng",
+        "host":"codex","thread":"occupied","model":"luna-medium"}),
+    );
+    p.reject(
+        "bind",
+        json!({"request_id":"duplicate","actor":"orch","host":"codex",
+        "thread":"occupied","model":"luna-medium"}),
+        "thread already registered",
+    );
+    p.write(
+        "bind",
+        json!({"actor":"orch","host":"codex","thread":"root-thread","model":"luna-medium"}),
+    );
+    let bound = p.ok("org", json!({}));
+    assert_eq!(bound["result"]["agents"]["orch"]["host"], "codex");
+    assert_eq!(bound["result"]["agents"]["orch"]["thread"], "root-thread");
+    p.reject(
+        "bind",
+        json!({"request_id":"rebind","actor":"orch","host":"codex",
+        "thread":"other-thread","model":"luna-medium"}),
+        "identity already bound",
+    );
+    assert_eq!(
+        p.ok("org", json!({}))["result"]["agents"]["orch"]["thread"],
+        "root-thread"
+    );
+}
+
+#[test]
+fn revoked_root_cannot_bind() {
+    let p = Project::new();
+    p.init();
+    p.write("revoke", json!({"actor":"user"}));
+    p.reject(
+        "bind",
+        json!({"request_id":"revoked-bind","actor":"orch","host":"codex",
+        "thread":"root-thread","model":"luna-medium"}),
+        "grant unavailable",
+    );
+}

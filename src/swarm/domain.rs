@@ -113,6 +113,12 @@ enum Event {
         thread: Option<String>,
         model: Option<String>,
     },
+    Bind {
+        actor: String,
+        host: String,
+        thread: String,
+        model: String,
+    },
     Team {
         actor: String,
         id: String,
@@ -553,6 +559,41 @@ impl State {
                 self.revoked = true;
                 self.grant_revision += 1;
                 self.lease = None;
+            }
+            Event::Bind {
+                actor,
+                host,
+                thread,
+                model,
+            } => {
+                require(
+                    !self.revoked && self.grant.expires.is_none_or(|t| t > now),
+                    "grant unavailable",
+                )?;
+                require(actor == self.orchestrator, "orchestrator identity required")?;
+                let root = self.agent(&actor)?;
+                require(
+                    root.host == "local" && root.thread == actor,
+                    "identity already bound",
+                )?;
+                require(
+                    nonempty(&host)
+                        && host != "local"
+                        && nonempty(&thread)
+                        && self.grant.models.contains(&model),
+                    "invalid orchestrator identity",
+                )?;
+                require(
+                    !self
+                        .agents
+                        .iter()
+                        .any(|(id, a)| id != &actor && a.host == host && a.thread == thread),
+                    "thread already registered",
+                )?;
+                let root = self.agents.get_mut(&actor).unwrap();
+                root.host = host;
+                root.thread = thread;
+                root.model = model;
             }
             Event::Begin { actor, run } => {
                 self.allowed(&actor, "begin", now)?;

@@ -41,10 +41,13 @@ actual workspace paths on the host and check overlap, including relative paths,
 case rules, junctions and aliases. Serialize work if overlap is uncertain.
 
 For example, in a disposable project with an approved grant, initialize and
-register a lead and worker. Substitute actual verified IDs and grant limits.
+register a lead and worker. Substitute actual verified IDs, models and grant limits.
+The root defaults to local/orchestrator when identity fields are omitted. For an
+existing default root, use the one-time bind operation with the actual host
+identity after checking it. Binding never changes a previously bound identity.
 
 ```powershell
-'{"request_id":"init","project":"demo","orchestrator":"orch","grant":{"actions":["*"],"models":["luna-medium"],"max_agents":4,"budget":10}}' | amp swarm init PROJECT_DIR -
+'{"request_id":"init","project":"demo","orchestrator":"orch","host":"codex","thread":"ORCHESTRATOR_THREAD","model":"luna-medium","grant":{"actions":["*"],"models":["luna-medium"],"max_agents":4,"budget":10}}' | amp swarm init PROJECT_DIR -
 '{"request_id":"team","actor":"orch","id":"eng","lead":"lead"}' | amp swarm team PROJECT_DIR -
 '{"request_id":"lead","actor":"orch","id":"lead","role":"Engineering Lead","team":"eng","host":"codex","thread":"LEAD_THREAD","model":"luna-medium"}' | amp swarm agent PROJECT_DIR -
 '{"request_id":"worker","actor":"lead","id":"engineer","role":"Engineer","team":"eng","host":"codex","thread":"WORKER_THREAD","model":"luna-medium"}' | amp swarm agent PROJECT_DIR -
@@ -52,6 +55,16 @@ register a lead and worker. Substitute actual verified IDs and grant limits.
 '{"request_id":"task","actor":"lead","id":"fix","team":"eng","goal":"Fix retry","scope":"retry module","checks":["Retry succeeds"],"deps":[],"budget":5}' | amp swarm task PROJECT_DIR -
 '{"request_id":"assign","actor":"lead","task":"fix","owner":"engineer","revision":1}' | amp swarm assign PROJECT_DIR -
 ```
+
+For an existing journal whose root has the default local identity, bind it once:
+
+```powershell
+'{"request_id":"bind-root","actor":"orch","host":"codex","thread":"ORCHESTRATOR_THREAD","model":"luna-medium"}' | amp swarm bind PROJECT_DIR -
+```
+
+Use the active management run token when one is held. The host must verify the
+thread, model and permissions before binding. Binding records supplied identity
+and cannot verify host access or change an already bound root. Binding a default root does not expand the grant.
 
 Send directly to the named agent. Record message intent before the authorized
 host send, then record observed delivery and recipient acknowledgment. A
@@ -104,7 +117,10 @@ continue independent authorized work.
 Read `tasks` and `context` for dependencies, revision and owner. Record
 `assign` with the next revision before sending the task to the verified thread
 through the host messaging tool. Include scope, checks, budget, revision and
-the manager to contact. Read the thread to confirm receipt. Record peer or
+the manager to contact. Read the thread to confirm receipt. If an authorized proxy records a receipt,
+retain the actual recipient's acknowledgment and the proxy identity in
+adjacent evidence. A caller-supplied actor field alone proves no host delivery.
+Record peer or
 manager messages with `message`, send them through the host, then record
 `delivery` and `ack` from the observed recipient. Read back uncertain sends
 before any retry. Reuse the same request ID and payload for an uncertain local

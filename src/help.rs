@@ -132,7 +132,7 @@ pub fn requested(args: &[String]) -> Option<&str> {
 
 pub fn render(topic: &str) -> String {
     if topic == "swarm" {
-        return "Usage: amp swarm <verb> PROJECT_DIR [JSON_OBJECT|-]\nReads: status, org, leases, agents, teams, tasks, inbox, heartbeat, report, context, history.\nWrites: init, team, agent, task, assign, submit, verify, approve, budget, message,\ndelivery, ack, outage, reconcile, stop, resume, direction, revoke, grant, spend, block,\ntick, renew, retire, begin, end. Writes require request_id and accept if_sequence.\nJournal: PROJECT_DIR/.amp/swarm. SQLite index: PROJECT_DIR/.amp/swarm-registry.sqlite3. Use - for stdin. No host calls are made.\n".into();
+        return "Usage: amp swarm <verb> PROJECT_DIR [JSON_OBJECT|-]\nReads: status, org, leases, agents, teams, tasks, inbox, heartbeat, report, context, history.\nWrites: init, bind, team, agent, task, assign, submit, verify, approve, budget, message,\ndelivery, ack, outage, reconcile, stop, resume, direction, revoke, grant, spend, block,\ntick, renew, retire, begin, end. Writes require request_id and accept if_sequence.\nJournal: PROJECT_DIR/.amp/swarm. SQLite index: PROJECT_DIR/.amp/swarm-registry.sqlite3. Use - for stdin. No host calls are made.\n".into();
     }
     if topic == "task" {
         return r#"Usage: amp task append JOURNAL --request <FILE|->
