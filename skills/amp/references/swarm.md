@@ -71,8 +71,19 @@ Send directly to the named agent. Record message intent before the authorized
 host send, then record observed delivery and recipient acknowledgment. A
 journal write does not send a host message. Read back the recipient thread and
 match the exact message ID and body. Record its host, thread and observed turn.
+If the host omits incoming prompts, use the recipient's actual reply only
+when it confirms the exact ID and exact body content or a SHA256
+computed from the exact message body. A generic task revision is insufficient.
+Bind the reply to the verified recipient host and thread. Record the original
+send turn in the observation when it is attributable to this message, and
+the separate reply turn in `acknowledgment`. Use the original body from the
+journal only after matching it to the reply. If the original send turn cannot
+be attributed, keep delivery uncertain and retain the reply as evidence.
+An authorized proxy records its own actor and cites the observed reply source.
 If distinct messages return the same turn ID, inspect the thread for both
 messages. Keep delivery uncertain until each has a distinct matching readback.
+An ID or turn alone, mismatched content or a repeated turn cannot establish
+delivery. Never infer a reply or resend an ambiguous message.
 Never resend an ambiguous send. The sender retains responsibility until acknowledgment.
 The CLI checks supplied correlations and records claims. It cannot inspect the host.
 
@@ -189,8 +200,9 @@ dependencies and host recipient thread. Only mark an eligible assigned task
 blocked when you own it and can name its blocker. Do not change another
 worker's task or treat a live lease as progress.
 
-Match the exact message ID and body in the recipient's host thread before
-recording delivery. Record acknowledgment only from the recipient's actual
+Match the exact message ID and body in the recipient's host thread, or use
+the distinguishing reply fallback above, before recording delivery.
+Record acknowledgment only from the recipient's actual
 reply. An authorized home lead or Orchestrator may record that observed reply
 as the proxy actor. Never impersonate the recipient. If readback or the reply
 is missing, retain pending or uncertain state and do not resend an ambiguous

@@ -300,6 +300,40 @@ with tempfile.TemporaryDirectory() as temp:
         sentinel.unlink()
 print("Recovery gate blocked failure, timeout, launch error and malformed input; preserved broad status.")
 
+# Synthetic host-side reply correlation for the documented fallback. The CLI
+# cannot read the host; these checks do not establish a real delivery.
+def reply_matches(message, reply, used_turns):
+    identity = (message["host"], message["thread"], message["send_turn"])
+    if (not all(identity) or identity in used_turns or not reply.get("reply_turn")
+            or reply["reply_turn"] == message["send_turn"]):
+        return False
+    if any(reply.get(k) != message[k] for k in ("host", "thread", "recipient", "id", "send_turn")):
+        return False
+    body = message["body"]
+    digest = hashlib.sha256(body.encode("utf8")).hexdigest()
+    if "body" not in reply and "sha256" not in reply:
+        return False
+    return (("body" not in reply or reply["body"] == body)
+            and ("sha256" not in reply or reply["sha256"] == digest))
+
+
+message = dict(host="codex", thread="qa-thread", recipient="qa", id="review-1",
+               send_turn="send-1", body="Check retry patch v2")
+# The inbound prompt is unavailable. Only the observed recipient reply is supplied.
+reply = dict(host="codex", thread="qa-thread", recipient="qa", id="review-1",
+             send_turn="send-1", reply_turn="reply-1",
+             sha256=hashlib.sha256(message["body"].encode("utf8")).hexdigest())
+assert reply_matches(message, reply, set())
+assert reply_matches(message, dict(reply, body=message["body"]), set())
+for field, wrong in [("id", "review-2"), ("thread", "other"), ("host", "other"),
+                     ("recipient", "other"), ("send_turn", "other"), ("reply_turn", "")]:
+    assert not reply_matches(message, dict(reply, **{field: wrong}), set())
+assert not reply_matches(message, dict(reply, body="Wrong patch"), set())
+assert not reply_matches(message, dict(reply, sha256="wrong"), set())
+assert not reply_matches(message, dict(reply, reply_turn="send-1"), set())
+assert not reply_matches(message, {k: v for k, v in reply.items() if k != "sha256"}, set())
+assert not reply_matches(message, reply, {("codex", "qa-thread", "send-1")})
+
 # A successful command can leave the task unchanged. A focused preflight
 # checks current manager verification before permitting a first route.
 # The guard itself only enforces exit status and order.
