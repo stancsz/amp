@@ -9,7 +9,69 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
 
 binary = Path(sys.argv[1]).resolve()
-packet = b'{"schema_version":1,"operation":"ask","goal":"Return OK.","payload":{}}'
+def context_preflight():
+    goal = ("Objective: Preserve provider availability after upgrades\n"
+            "Proposed approach: Reject builds that disable enabled providers\n"
+            "Unresolved question: Which negative control detects silent loss?")
+    good = dict(schema_version=1, operation="ask", goal=goal,
+                evidence=["The installed build enables Codex"],
+                constraints=["No network calls during installation"], payload={})
+    with tempfile.TemporaryDirectory() as folder:
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith(("BABY_ASTRA_", "AMP_", "OPENAI_", "OPENROUTER_"))}
+        env.update(HOME=folder, USERPROFILE=folder, CODEX_HOME=folder, AMP_TELEMETRY="0")
+
+        def invoke(packet, *args):
+            p = subprocess.run([binary, *args], input=json.dumps(packet).encode(),
+                               env=env, cwd=folder, capture_output=True, timeout=8)
+            return p.returncode, json.loads(p.stdout)
+
+        bad = [
+            dict(good, goal="Which negative control detects silent loss?"),
+            dict(good, evidence=[]),
+            dict(good, constraints=[]),
+            dict(good, evidence=["TODO"]),
+            dict(good, constraints=["N/A"]),
+            dict(good, evidence=[goal]),
+            dict(good, evidence=["Which negative control detects silent loss?"]),
+            dict(good, constraints=good["evidence"]),
+            dict(good, goal=goal + "\nObjective: Duplicate label"),
+        ]
+        for tier in ("routine", "strong"):
+            for packet in bad:
+                code, result = invoke(packet, "validate", "--review", "--request", "-", "--tier", tier)
+                assert code == 4 and result["code"] == "insufficient_context", result
+                marker = Path(folder) / "intent"
+                code, result = invoke(packet, "run", "--provider", "advisor", "--tier", tier,
+                                      "--request", "-", "--once", str(marker))
+                assert code == 4 and result["code"] == "insufficient_context", result
+                assert result["receipt"]["dispatch_count"] == 0 and not marker.exists()
+            code, result = invoke(good, "validate", "--review", "--request", "-", "--tier", tier)
+            assert code == 0 and "review_sha256" in result, result
+        code, result = invoke(bad[1], "run", "--provider", "codex", "--model", "gpt-6.2-sol",
+                              "--request", "-", "--once", str(Path(folder) / "intent"))
+        assert code == 4 and result["code"] == "insufficient_context", result
+        code, result = invoke(bad[1], "validate", "--review", "--request", "-", "--model", "gpt-6.2-sol")
+        assert code == 4 and result["code"] == "insufficient_context", result
+        code, result = invoke(bad[1], "validate", "--request", "-")
+        assert code == 0 and result["valid"], result
+        code, result = invoke(bad[1], "run", "--provider", "fake", "--request", "-")
+        assert code == 0 and result["status"] == "completed", result
+        unicode = dict(good, evidence=["La versión instalada incluye Codex"],
+                       constraints=["保留所有历史记录"])
+        code, result = invoke(unicode, "validate", "--review", "--request", "-", "--tier", "routine")
+        assert code == 0, result
+
+
+if len(sys.argv) > 2 and sys.argv[2] == "--context-only":
+    context_preflight()
+    print("Codex context preflight passed.")
+    sys.exit(0)
+
+packet = json.dumps(dict(schema_version=1, operation="ask", payload={},
+    goal="Objective: Verify tier routing.\nProposed approach: Compare loopback results.\nUnresolved question: Does each tier use its configured model?",
+    evidence=["The loopback server returns the requested model."],
+    constraints=["No external network requests."])).encode()
 requests = []
 
 

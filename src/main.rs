@@ -215,6 +215,9 @@ impl Run {
             Some("advisor") => profile.route.as_ref().map(|route| route.provider),
             other => other,
         };
+        if context::applies(provider, profile) {
+            context::check(r.request())?;
+        }
         let reviewed = f.get("review-sha256");
         if let Some(expected) = reviewed {
             if expected != &review::fingerprint(&r, profile, &files)? {

@@ -125,11 +125,10 @@ def consult(packet, marker, attachments, journal, run=invoke, tier="routine", pq
         raise ValueError("legacy intent occupies first slot")
     if marker.exists() or not marker.with_name("SCRATCH.md").is_file():
         raise ValueError("check scratch and existing intent before dispatch")
-    if pqg is None:
-        issues = context_issues(json.loads(packet))
-        if issues:
-            return dict(state="insufficient", code="insufficient_context", tier=tier,
-                        dispatch_count=0, served_model=None, receipt_file=None, issues=issues)
+    issues = context_issues(json.loads(packet))
+    if issues:
+        return dict(state="insufficient", code="insufficient_context", tier=tier,
+                    dispatch_count=0, served_model=None, receipt_file=None, issues=issues)
     if json.loads(packet)["operation"] != "ask":
         raise ValueError("diagnostic ask required")
     staged = None

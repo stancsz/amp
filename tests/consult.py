@@ -68,6 +68,28 @@ class Replay(unittest.TestCase):
     def ask(self):
         return consult.consult(PACKET, self.marker, ["control.png", "test.png"], "journal", self.cli)
 
+    def test_pqg_rejects_incomplete_packets_before_staging(self):
+        from unittest.mock import patch
+        import product_quality
+        good = json.loads(PACKET)
+        cases = [dict(good, goal="Evaluate only the bound PQG product criterion and supplied evidence."),
+                 dict(good, evidence=[]), dict(good, constraints=["TODO"])]
+        with patch.object(product_quality, "validate_question") as validate, patch.object(
+                product_quality, "stage_consultation", side_effect=ValueError("stage reached")) as stage:
+            for packet in cases:
+                report = consult.consult(json.dumps(packet).encode(), self.marker, [], None,
+                    lambda *args: self.fail("CLI called"), pqg=dict(candidate="test", scratch="test", root="test", slot=1))
+                self.assertEqual(report["state"], "insufficient")
+                self.assertEqual(report["dispatch_count"], 0)
+            validate.assert_not_called()
+            stage.assert_not_called()
+            self.assertFalse(self.marker.exists())
+            with self.assertRaises((TypeError, ValueError)):
+                consult.consult(PACKET, self.marker, [], None,
+                    lambda *args: self.fail("CLI called"), pqg=dict(candidate="test", scratch="test", root="test", slot=1))
+            validate.assert_called_once()
+            stage.assert_called_once()
+
     def test_context_preflight_blocks_before_cli_for_both_tiers(self):
         base = json.loads(PACKET)
         objective = "Natural first-person reload hands at gameplay size."
