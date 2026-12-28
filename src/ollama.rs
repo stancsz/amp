@@ -270,7 +270,10 @@ mod tests {
         .validate()
         .unwrap();
         let profile = crate::config::resolve(
-            &std::collections::BTreeMap::from([("model".into(), "qwen3.5:4b".into())]),
+            &std::collections::BTreeMap::from([
+                ("model".into(), "qwen3.5:4b".into()),
+                ("effort".into(), "low".into()),
+            ]),
             crate::contract::Operation::Ask,
         )
         .unwrap();

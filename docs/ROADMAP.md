@@ -13,6 +13,12 @@ The [North Star](NORTH_STAR.md) is to test where Astra should direct Luna’s wo
 
 Adaptive consultation and parallel execution remain conditional on evaluation. Offline regression results establish tool behavior only.
 
+## Next requested feature
+
+[Cross-project Swarm collaboration](SWARM-CROSS-PROJECT-COLLABORATION.md)
+coordinates an AMP improver and a downstream dogfooder through direct,
+acknowledged issue handoffs and independently verified fixes.
+
 ## Project milestones and research
 
 | Milestone | Deliverable | Exit check |

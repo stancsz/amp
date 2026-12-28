@@ -119,11 +119,19 @@
           "$ref": "#/$defs/Effort"
         },
         "model": {
-          "enum": [
-            "gpt-6.3-astra",
-            "gpt-6.2-astra",
-            "gpt-6-luna",
-            "fake"
+          "anyOf": [
+            {
+              "enum": [
+                "gpt-6.2-sol",
+                "gpt-6.3-astra",
+                "gpt-6.2-astra",
+                "gpt-6-luna",
+                "fake"
+              ]
+            },
+            {
+              "pattern": "^[a-zA-Z0-9._:/-]{1,192}$"
+            }
           ],
           "type": "string"
         },
@@ -166,6 +174,37 @@
         "edit_words",
         "prompt_tokens",
         "timeout_ms"
+      ],
+      "type": "object"
+    },
+    "RequestMetrics": {
+      "properties": {
+        "attachment_count": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "constraints_count": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "evidence_count": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "request_size_bytes": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "evidence_count",
+        "constraints_count",
+        "attachment_count",
+        "request_size_bytes"
       ],
       "type": "object"
     }
@@ -311,6 +350,16 @@
     "receipt_id": {
       "pattern": "^[0-9a-f]{32}$",
       "type": "string"
+    },
+    "request_metrics": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RequestMetrics"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "schema_version": {
       "format": "uint8",

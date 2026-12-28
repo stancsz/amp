@@ -18,6 +18,10 @@ For Astra/Luna creative preference transfer and an enforceable output gate, see 
 | [Adaptive](research/2026-12-19-adaptive/README.md) · 72 simulation trials | Short reminders earned 17/18 timely reports, only 17 total tokens below plain Luna. | Four prompts came after success. Repeated cases limit transfer. |
 | [R5/R6](research/2026-12-19-r56/README.md) · 40 executable tasks | A retrospective local correction matched delayed hints at 38 passes. | Repeat with a predeclared syntax check and new failures. |
 
+## Three-benchmark pilot
+
+[Research protocol](research/2026-12-26-three-bench/README.md) aligns coding (SWE-bench Verified), computer use (OSWorld), and 3D game scenes (GameDevBench). The proposed four-arm pilot uses five tasks per suite and 60 attempts. Results are pending.
+
 ## Offline replay
 
 From the repository root run `python -X utf8 tests/replay.py` with Python 3.10+. This runs the following checks in their respective folders. Use normal Python with assertions enabled. The checks verify archived results without live inference or executing submitted patches.

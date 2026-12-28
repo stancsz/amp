@@ -1,16 +1,25 @@
+#[cfg(any(feature = "openai-api", feature = "openrouter"))]
+mod advice;
 mod attachments;
 #[cfg(feature = "codex")]
 mod codex;
 mod config;
+mod context;
 mod contract;
 mod execution;
 mod help;
 #[cfg(feature = "ollama")]
 mod ollama;
+#[cfg(feature = "openai-api")]
+mod openai_api;
+#[cfg(feature = "openrouter")]
+mod openrouter;
 mod provider;
 mod review;
 #[cfg(test)]
 mod schemas;
+mod settings;
+mod swarm;
 mod task;
 mod verification;
 use config::{Flags, Profile, Result};
@@ -114,8 +123,10 @@ fn flags(args: &[String], command: &str, files: &mut Vec<String>) -> Result<Flag
             "fixture" | "receipt-file" | "provider" if matches!(command, "run" | "decide") => {
                 iter.next().ok_or("missing_value")?.clone()
             }
-            "profile" | "context" | "answer" | "effort" | "edit-words" | "prompt-tokens"
-            | "model" | "timeout-ms" | "hard-tokens" => iter.next().ok_or("missing_value")?.clone(),
+            "tier" | "profile" | "context" | "answer" | "effort" | "edit-words"
+            | "prompt-tokens" | "model" | "timeout-ms" | "hard-tokens" => {
+                iter.next().ok_or("missing_value")?.clone()
+            }
             _ => return Err("invalid_cli"),
         };
         if value.is_empty() || value.starts_with("--") || out.insert(key.into(), value).is_some() {
@@ -160,6 +171,7 @@ struct Run {
     provider: Option<&'static str>,
     stats: provider::Stats,
     attachments: Vec<attachments::Info>,
+    request_metrics: Option<RequestMetrics>,
     called: bool,
     path: Option<String>,
     automatic: bool,
@@ -197,8 +209,15 @@ impl Run {
         self.profile = Some(p);
         let profile = self.profile.as_ref().unwrap();
         let files = attachments::load(&paths)?;
+        self.request_metrics = Some(r.request().metrics(files.len())?);
         self.attachments = files.iter().map(|a| a.info.clone()).collect();
-        let provider = f.get("provider").map(String::as_str);
+        let provider = match f.get("provider").map(String::as_str) {
+            Some("advisor") => profile.route.as_ref().map(|route| route.provider),
+            other => other,
+        };
+        if context::applies(provider, profile) {
+            context::check(r.request())?;
+        }
         let reviewed = f.get("review-sha256");
         if let Some(expected) = reviewed {
             if expected != &review::fingerprint(&r, profile, &files)? {
@@ -213,6 +232,14 @@ impl Run {
         }
         if provider == Some("ollama") && !f.contains_key("model") {
             return Err("explicit_local_model_required");
+        }
+        if matches!(
+            provider,
+            Some("openai-api" | "openrouter" | "openai-compatible")
+        ) && !f.contains_key("model")
+            && f.get("provider").is_none_or(|v| v != "advisor")
+        {
+            return Err("explicit_model_required");
         }
         let before_send = || match (marker, &self.journal) {
             (Some(path), Some(journal)) => task::begin(journal, path, id, final_review),
@@ -236,6 +263,32 @@ impl Run {
             }
             #[cfg(not(feature = "codex"))]
             Some("codex") => return Err("codex_feature_disabled"),
+            #[cfg(feature = "openrouter")]
+            Some("openrouter" | "openai-compatible") => {
+                if f.contains_key("fixture") {
+                    return Err("fixture_requires_fake");
+                }
+                let route = profile.route.as_ref().ok_or("missing_route")?;
+                if Some(route.provider) != provider {
+                    return Err("provider_mismatch");
+                }
+                self.provider = Some(route.provider);
+                let prepared = openrouter::OpenRouter::prepare(&r, profile, &files)?;
+                provider::execute(prepared, r, profile, &files, &mut self.stats, before_send)?
+            }
+            #[cfg(not(feature = "openrouter"))]
+            Some("openrouter" | "openai-compatible") => return Err("openrouter_feature_disabled"),
+            #[cfg(feature = "openai-api")]
+            Some("openai-api") => {
+                if f.contains_key("fixture") {
+                    return Err("fixture_requires_fake");
+                }
+                self.provider = Some("openai-api");
+                let prepared = openai_api::OpenAiApi::prepare(&r, profile, &files)?;
+                provider::execute(prepared, r, profile, &files, &mut self.stats, before_send)?
+            }
+            #[cfg(not(feature = "openai-api"))]
+            Some("openai-api") => return Err("openai_api_feature_disabled"),
             #[cfg(feature = "ollama")]
             Some("ollama") => {
                 if f.contains_key("fixture") {
@@ -334,6 +387,16 @@ fn inspect(args: &[String]) -> Result<serde_json::Value> {
         let r = request("validate", args, &f)?.validate()?;
         let op = r.request().op();
         let profile = config::resolve(&f, op)?;
+        if f.contains_key("review") && (f.contains_key("tier") || f.contains_key("model")) {
+            let provider = profile
+                .route
+                .as_ref()
+                .map(|route| route.provider)
+                .or(Some("codex"));
+            if context::applies(provider, &profile) {
+                context::check(r.request())?;
+            }
+        }
         let files = attachments::load(&paths)?;
         let mut result = json!({"schema_version":1,"valid":true,"operation":op});
         if f.contains_key("review") {
@@ -356,7 +419,16 @@ fn inspect(args: &[String]) -> Result<serde_json::Value> {
         "prompt" => Operation::Prompt,
         _ => return Err("invalid_operation"),
     };
-    Ok(json!(config::resolve(&f, op)?))
+    let profile = config::resolve(&f, op)?;
+    let mut result = json!(profile);
+    if let Some(route) = profile.route {
+        result["provider"] = json!(route.provider);
+        let enabled = (route.provider == "codex" && cfg!(feature = "codex"))
+            || (matches!(route.provider, "openrouter" | "openai-compatible")
+                && cfg!(feature = "openrouter"));
+        result["provider_enabled"] = json!(enabled);
+    }
+    Ok(result)
 }
 fn run(args: Vec<String>) -> u8 {
     let Some(cmd) = args.first() else {
@@ -380,6 +452,9 @@ fn run(args: Vec<String>) -> u8 {
         } else {
             9
         };
+    }
+    if cmd == "swarm" {
+        return swarm::run(&args[1..]);
     }
     if cmd == "task" {
         return task::run(&args[1..]);
@@ -427,6 +502,11 @@ fn run(args: Vec<String>) -> u8 {
         profile: state.profile.as_ref(),
         served_model: state.stats.model.as_deref(),
         attachments: &state.attachments,
+        request_metrics: if state.called && state.provider != Some("fake") {
+            state.request_metrics.take()
+        } else {
+            None
+        },
         dispatch_count: u8::from(state.called),
         outcome: status,
         modality: "text",

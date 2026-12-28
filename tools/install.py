@@ -2,10 +2,12 @@
 import argparse
 import hashlib
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 EXE = "amp.exe" if os.name == "nt" else "amp"
@@ -18,6 +20,15 @@ def digest(path):
 def files(skill):
     return {p.relative_to(skill): digest(p) for p in skill.rglob("*")
             if p.is_file() and p.suffix != ".pyc" and "__pycache__" not in p.parts}
+
+
+def enabled_providers(binary):
+    help_text = subprocess.check_output([binary, "run", "--help"], encoding="utf8")
+    statuses = re.findall(r"^([\w][\w -]*?) provider: (enabled|disabled)\b",
+                          help_text, re.IGNORECASE | re.MULTILINE)
+    if not statuses:
+        raise ValueError("Cannot determine provider capabilities from amp run --help")
+    return {name.lower() for name, status in statuses if status.lower() == "enabled"}
 
 
 def install(home, binary, bundle, upgrade):
@@ -37,6 +48,10 @@ def install(home, binary, bundle, upgrade):
     version = subprocess.check_output([binary, "--version"], text=True).strip()
     if not version.startswith("amp "):
         raise ValueError("Unexpected binary")
+    if dest.exists():
+        lost = enabled_providers(dest) - enabled_providers(binary)
+        if lost:
+            raise ValueError(f"Replacement would disable providers: {', '.join(sorted(lost))}")
     # Development builds may share a version string. Check the required
     # capabilities before replacing either half, including during restore.
     entry = (bundle / "SKILL.md").read_text(encoding="utf8")
@@ -86,7 +101,11 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--binary", type=Path, default=ROOT / "target/release" / EXE)
     group.add_argument("--restore", type=Path)
+    parser.add_argument("--hook-mode", choices=("detect", "all"),
+                        help="Register one global Codex detector. Only all allows automatic asks.")
     args = parser.parse_args()
+    if args.restore and args.hook_mode:
+        parser.error("Restore never changes hook registration")
     if args.restore:
         backup = args.restore.resolve()
         if backup.parent != args.home.resolve() / ".amp-backups":
@@ -94,3 +113,9 @@ if __name__ == "__main__":
         install(args.home, backup / EXE, backup / "amp-skill", True)
     else:
         install(args.home, args.binary.resolve(), ROOT / "skills/amp", args.upgrade)
+
+        if args.hook_mode:
+            script = args.home.resolve()/".agents/skills/amp/scripts/install_hook.py"
+            env = dict(os.environ, CODEX_HOME=str(args.home.resolve()/".codex"))
+            subprocess.run([sys.executable, "-I", "-B", str(script), "--mode", args.hook_mode],
+                           check=True, env=env)

@@ -1,6 +1,7 @@
 """One isolated amp installation covers every guide. No credentials or network required."""
 import json
 import hashlib
+import importlib.util
 import os
 from pathlib import Path
 import re
@@ -118,8 +119,10 @@ with tempfile.TemporaryDirectory() as temp:
     assert "astra_receipt_not_live_single_completion" in checked.stdout
     assert "before classifying the task as complete" in main
     delivery = main.split("## Deliver", 1)[1].split("## Request shape", 1)[0]
-    assert "Keep going" in delivery and "authorized, in-scope" in delivery
-    assert delivery.index("Apply explicit scope first") < delivery.index("Keep going")
+    assert "Before ending a turn, execute the next authorized step" in delivery
+    assert "If an unmet criterion has a known, permitted next action" in delivery
+    assert delivery.index("Apply explicit scope first") < delivery.index("Before ending a turn, execute")
+    assert "Do not wait for a heartbeat" in delivery and "Honor explicit stops, pauses" in delivery
     assert "Reconcile updates in order" in delivery and "most consequential omission" in delivery
     for prompt in ("Intent", "Creative direction", "Final delivery"):
         assert f"**{prompt}**" in main
@@ -138,8 +141,8 @@ with tempfile.TemporaryDirectory() as temp:
         ({"Missing input or permission", "Available and material"}, "Gather authorized evidence locally"),
         ({"Spent or unknown", "Explicit authorized consultation", "Available and material"}, "Diagnose locally"),
         ({"Known deciding check", "Available and material"}, "Run it and reassess"),
-        ({"Required final judgment pending", "Available and material"}, "Reserve for final judgment"),
-        ({"Required final judgment pending", "Explicit authorized consultation"}, "Reserve for final judgment"),
+        ({"Required final judgment pending", "Available and material"}, "Consult once"),
+        ({"Required final judgment pending", "Explicit authorized consultation"}, "Consult once"),
         ({"No material choice"}, "Execute locally"),
         ({"Explicit authorized consultation", "Settled by evidence"}, "Consult once"),
         ({"Missing input or permission", "Explicit authorized consultation"}, "Gather authorized evidence locally"),
@@ -172,7 +175,7 @@ with tempfile.TemporaryDirectory() as temp:
                  "reject conflicting or unauthorized actions", "regression of a prior pass",
                  "retest changed outputs and their dependents", "saved baseline"):
         assert rule in main, rule
-    judgments = main.split("| Unresolved judgment", 1)[1].split("## One consultation", 1)[0]
+    judgments = main.split("| Unresolved judgment", 1)[1].split("## Consultation budget", 1)[0]
     assert set(re.findall(r"^\| (\w+) \|", judgments, re.M)) == {
         "Goal", "Decomposition", "Method", "Product", "Architecture", "Verification",
         "Diagnosis", "Recovery", "Media", "Teaching", "Delivery",
@@ -181,6 +184,9 @@ with tempfile.TemporaryDirectory() as temp:
         title = "# amp" if doc.startswith("skills/") else '<h1 align="center">amp</h1>'
         assert title in (root / doc).read_text(encoding="utf8").splitlines()
     guides = set((folder / "references").rglob("*.md"))
+    spec = importlib.util.spec_from_file_location("amp_consult", folder / "scripts/consult.py")
+    consult = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(consult)
     assert {p.stem for p in guides} >= {"engineering", "product", "recovery", "teach", "visual", "audio", "video"}
     assert {folder / link for link in re.findall(r"\]\((references/[^)]+)\)", main)} == guides
     for path in [entry, *sorted(guides)]:
@@ -197,6 +203,19 @@ with tempfile.TemporaryDirectory() as temp:
         request = json.loads(example)
         if path == entry:
             assert request["operation"] == "ask" and request["payload"] == {}
+            main_packet = request
+        if request["operation"] == "ask":
+            assert not consult.context_issues(request), (path, consult.context_issues(request))
+            review_env = {k: v for k, v in env.items()
+                          if not k.startswith(("AMP_", "OPENAI_", "OPENROUTER_"))}
+            review_env.update(HOME=str(cwd), USERPROFILE=str(cwd), CODEX_HOME=str(cwd / "empty"))
+            for tier in ("routine", "strong"):
+                result = subprocess.run([binary, "validate", "--review", "--tier", tier, "--request", "-"],
+                                        input=json.dumps(request).encode(), cwd=cwd, env=review_env,
+                                        capture_output=True, timeout=20)
+                assert result.returncode == 0, (path, tier, result.stdout, result.stderr)
+                review = json.loads(result.stdout)
+                assert review["valid"] and re.fullmatch(r"[0-9a-f]{64}", review["review_sha256"]), (path, tier)
         assert invoke(cwd, request)["valid"]
         r = invoke(cwd, request, command="run", provider="fake")
         assert r["receipt"]["dispatch_count"] == 1 and r["receipt"]["synthetic"]
@@ -241,7 +260,7 @@ with tempfile.TemporaryDirectory() as temp:
     r = invoke(cwd, ask, *files, command="run", provider="fake")
     assert r["receipt"]["attachments"] == info and r["receipt"]["dispatch_count"] == 1
     assert "4 attachments" in r["contribution"]["text"]
-    no_login = invoke(cwd, ask, code, command="run", provider="codex", expect=4)
+    no_login = invoke(cwd, main_packet, code, command="run", provider="codex", expect=4)
     assert no_login["receipt"]["dispatch_count"] == 0
     assert no_login["code"] in ("codex_feature_disabled", "codex_login_required")
     for name, data in [("empty.txt", b""), ("binary.rs", b"\0x"), ("invalid.py", b"\xff"),
@@ -337,3 +356,55 @@ for runner, output in [
     empty = output.replace("1 passed", "0 passed").replace("1 test in", "0 tests in")
     verify("tests", dict(packet, output=empty), 1, "no_tests_executed")
 print("Native artifact and test checks passed.")
+subprocess.run([sys.executable, "-I", "-B", str(root / "tests/consult.py")],
+               env=dict(env, AMP_BIN=str(binary)), check=True)
+subprocess.run([sys.executable, "-I", "-B", str(root / "tests/auto_amp.py")], check=True)
+
+# Exercise the real checkpoint protocol without touching the user's notes.
+with tempfile.TemporaryDirectory() as temp:
+    home = Path(temp)
+    checkpoint_env = dict(env, HOME=temp, USERPROFILE=temp,
+                          PATH=str(binary.parent) + os.pathsep + env.get("PATH", ""))
+    workspace = root / "skills/amp/scripts/workspace.py"
+
+    def checkpoint(*args):
+        return subprocess.run([sys.executable, "-B", str(workspace), "checkpoint-test", *args],
+                              cwd=home, env=checkpoint_env, capture_output=True, timeout=20)
+
+    assert checkpoint().returncode == 0
+    scratch = next((home / ".codex/project-notes").rglob("SCRATCH.md"))
+    scratch.write_text("## Outcomes\n- [ ] Export\n", encoding="utf8")
+    candidates = scratch.with_name("candidates.json")
+    candidate = dict(benefit=1, effort=1, basis="one row", check="inspect export")
+    candidates.write_text(json.dumps({"Export": candidate}), encoding="utf8")
+    result = checkpoint("--checkpoint")
+    assert result.returncode == 1 and json.loads(result.stdout)["priority"]["next"] == "Export"
+    assert b"CONTINUE - Execute the next authorized action now" in result.stderr
+    candidates.write_text(json.dumps({"Export": dict(candidate, blocked=True)}), encoding="utf8")
+    result = checkpoint("--checkpoint")
+    assert result.returncode == 1 and json.loads(result.stdout)["priority"]["next"] is None
+    assert b"CONTINUE" not in result.stderr
+    scratch.write_text("## Outcomes\n- [ ] Export\n- [ ] Archive\n", encoding="utf8")
+    candidates.write_text(json.dumps({"Export": candidate, "Archive": dict(candidate, blocked=True)}),
+                          encoding="utf8")
+    result = checkpoint("--checkpoint")
+    assert result.returncode == 1 and json.loads(result.stdout)["priority"]["next"] == "Export"
+    assert b"CONTINUE" in result.stderr
+    candidates.write_text(json.dumps({"Export": dict(candidate, effort=21)}), encoding="utf8")
+    result = checkpoint("--checkpoint")
+    assert result.returncode == 1 and json.loads(result.stdout)["priority"]["split"] == "Export"
+    assert b"CONTINUE" not in result.stderr
+    artifact = home / "export.txt"
+    artifact.write_bytes(b"export")
+    scratch.write_text("## Outcomes\n- [x] Export | inspected\n", encoding="utf8")
+    evidence = dict(inspected="export", observed="matches", why="all rows present",
+                    files={str(artifact): hashlib.sha256(b"export").hexdigest()})
+    scratch.with_name("evidence.json").write_text(json.dumps({"Export": evidence}), encoding="utf8")
+    result = checkpoint("--checkpoint")
+    assert result.returncode == 0 and json.loads(result.stdout)["status"] == "verified"
+    assert b"CONTINUE" not in result.stderr
+    artifact.write_bytes(b"changed")
+    candidates.write_text(json.dumps({"Export": candidate}), encoding="utf8")
+    result = checkpoint("--checkpoint")
+    assert result.returncode == 1 and json.loads(result.stdout)["reopen"]["Export"] == "digest_mismatch"
+    assert json.loads(result.stdout)["priority"]["next"] == "Export" and b"CONTINUE" in result.stderr

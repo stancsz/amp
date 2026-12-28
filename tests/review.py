@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -13,10 +14,15 @@ BIN = Path(os.environ.get("AMP_BIN", ROOT / "target/debug/amp")).resolve()
 if os.name == "nt":
     BIN = BIN.with_suffix(".exe")
 MODEL = "gpt-6.3-astra"
-ASK = dict(schema_version=1, operation="ask", goal="What changed?", payload={})
+ASK = dict(schema_version=1, operation="ask", payload={},
+           goal="Objective: Explain a regression.\nProposed approach: Compare the two builds.\nUnresolved question: What changed?",
+           evidence=["Only the new build times out."], constraints=["Use offline logs only."])
 
 
 class Review(unittest.TestCase):
+    def test_context_preflight(self):
+        subprocess.run([sys.executable, "-B", ROOT / "tests/tiers.py", BIN, "--context-only"], check=True)
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -105,10 +111,24 @@ class Review(unittest.TestCase):
         self.assertEqual(self.add("observe", fact="file.open=yes", source="reader", version=1)["decision"],
                          "COMPLETE")
 
+    def test_budget_across_resumes(self):
+        self.start()
+        for i in range(20):
+            self.dispatch("--journal", "journal", "--once", str(i))
+            self.seq += 2
+            state = self.cli("task", "show", "journal")
+            self.assertEqual(state["consultation"]["remaining"], 19 - i)
+        self.rejected("consultation_spent", *self.once)
+        self.add("reserve")
+        self.add("observe", fact="file.open=yes", source="reader", version=1)
+        self.dispatch(*self.once, "--final-review")
+        self.rejected("consultation_spent", "--journal", "journal", "--once", "extra", "--final-review")
+
     def test_reservation_pause_and_timeout(self):
         self.start()
         self.assertEqual(self.add("reserve")["consultation"]["allowance"], "reserved")
-        self.rejected("reservation_mismatch", *self.once)
+        self.dispatch("--once", "early", "--journal", "journal")
+        self.seq += 2
         self.rejected("review_not_ready", *self.once, "--final-review")
         self.add("pause")
         self.rejected("paused", *self.once, "--final-review")

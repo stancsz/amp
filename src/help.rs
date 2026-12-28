@@ -3,12 +3,13 @@
 const OVERVIEW: &str = r#"amp - one bounded contribution per request
 
 Usage:
+  amp swarm <verb> PROJECT_DIR [JSON_OBJECT|-]
   amp task show JOURNAL | amp task append JOURNAL --request <FILE|->
-  amp verify <artifact|tests> --request <FILE|->
+  amp verify <artifact|tests|outcomes> --request <FILE|->
   amp guard --request <FILE|-> [--timeout SECONDS]
   amp validate --request <FILE|-> [--attach FILE] [PROFILE OPTIONS]
-  amp run --request <FILE|-> --provider <fake|codex|ollama> [OPTIONS]
-  amp decide "GOAL" --options A,B --provider <fake|codex|ollama> [OPTIONS]
+  amp run --request <FILE|-> --provider <fake|codex|openai-api|ollama|openrouter|openai-compatible|advisor> [OPTIONS]
+  amp decide "GOAL" --options A,B --provider <fake|codex|openai-api|ollama|openrouter|openai-compatible|advisor> [OPTIONS]
   amp config resolve [--operation <decide|improve|ask|prompt>] [PROFILE OPTIONS]
   amp --help | -h | --version
 
@@ -35,8 +36,9 @@ const REQUEST: &str = r#"Request format (v1):
   {"schema_version":1,"operation":"improve","goal":"Correct the arithmetic","payload":{"draft":"2 + 2 = 5"}}
 
   ask     Resolve one question. Put the question in goal, evidence at the
-          top level, and leave payload empty.
-  {"schema_version":1,"operation":"ask","goal":"What is the code?","evidence":["The code is 7193."],"payload":{}}
+          top level, and leave payload empty. Sol and Astra need all three
+          labeled lines, distinct observations and binding constraints.
+  {"schema_version":1,"operation":"ask","goal":"Objective: Restore exports.\nProposed approach: Revert the parser.\nUnresolved question: Which test isolates the cause?","evidence":["CSV fails while JSON works."],"constraints":["Keep the schema unchanged."],"payload":{}}
 
   prompt  Prepare a complete brief for one task.
   {"schema_version":1,"operation":"prompt","goal":"Write a test brief","payload":{"task":"Fail when zero tests execute."}}
@@ -46,9 +48,9 @@ Examples (save any request above as request.json):
   amp run --request request.json --provider fake
   PowerShell stdin: Get-Content request.json -Raw | amp validate --request -
 
-Reviewed skill workflow (substitute the authorized Astra model and private paths):
-  amp validate --request - --review --model MODEL
-  amp run --provider codex --request - --model MODEL --review-sha256 HASH --once FILE
+Reviewed skill workflow (substitute the selected model and private paths):
+  amp validate --request - --review --tier routine --model MODEL
+  amp run --provider advisor --tier routine --request - --model MODEL --review-sha256 HASH --once FILE
   Check model and use the local review_sha256 from validation. Keep the request,
   profile and ordered attachments identical. Changes require fresh review.
   FILE is one exclusive intent marker per task. Reuse its path on resume.
@@ -62,7 +64,7 @@ Attachments: repeat --attach FILE for local PNG, JPEG, WAV or UTF-8 text/source.
 "#;
 
 const RUN: &str = r#"Run and decide options:
-  --provider fake|codex|ollama  Required for dispatch. Fake is synthetic.
+  --provider fake|codex|openai-api|ollama|openrouter|openai-compatible|advisor  Required for dispatch. Fake is synthetic.
   --receipt-file FILE   Write v1 receipts here instead of ~/.amp/telemetry.jsonl.
   --no-telemetry        Disable local logging for this run or decide.
                         AMP_TELEMETRY=0 disables automatic logging.
@@ -81,7 +83,7 @@ Decide shorthand:
 
 const PROFILE: &str = r#"Profile options:
   --profile NAME|FILE   default-v1, compact-v1, full-evidence-v1, or a .toml file
-  --model MODEL         Astra models, fake, qwen3.5:4b, gemma4:e4b, or nemotron-3.5-bolt:e4b
+  --model MODEL         gpt-6.2-sol (default), gpt-6.3-astra, gpt-6.2-astra, gpt-6-luna, fake, or a supported local model
   --effort LEVEL        low, medium, high
   --context N           Context target (default 800)
   --answer N            Answer token target (default 100)
@@ -91,7 +93,10 @@ const PROFILE: &str = r#"Profile options:
   Token and word targets are soft; --hard-tokens is unsupported.
   Inspect resolved values with amp config resolve --operation ask.
   Precedence: flags, operation-specific BABY_ASTRA_* variables, global
-  BABY_ASTRA_* variables, selected profile. No .env files are loaded.
+  BABY_ASTRA_* variables, AMP_* environment, ~/.env, selected profile.
+  --provider advisor selects Codex Sol medium by default. Use --tier routine or
+  --tier strong (Astra medium). Configure AMP_ROUTINE_* or AMP_STRONG_*:
+  PROVIDER, MODEL, EFFORT, BASE_URL and API_KEY. External tiers are text only.
 "#;
 
 const RESULTS: &str = r#"Results and exit codes:
@@ -109,7 +114,9 @@ fn is_help(arg: &str) -> bool {
 
 fn topic(arg: &str) -> Option<&str> {
     match arg {
-        "validate" | "run" | "decide" | "config" | "guard" | "verify" | "task" => Some(arg),
+        "validate" | "run" | "decide" | "config" | "guard" | "verify" | "task" | "swarm" => {
+            Some(arg)
+        }
         _ => None,
     }
 }
@@ -125,6 +132,9 @@ pub fn requested(args: &[String]) -> Option<&str> {
 }
 
 pub fn render(topic: &str) -> String {
+    if topic == "swarm" {
+        return "Usage: amp swarm <verb> PROJECT_DIR [JSON_OBJECT|-]\nReads: status, org, leases, agents, teams, tasks, inbox, heartbeat, report, context, history.\nWrites: init, team, agent, task, assign, submit, verify, approve, message,\ndelivery, ack, outage, reconcile, stop, resume, direction, revoke, grant, spend, block,\ntick, renew, retire, begin, end. Writes require request_id and accept if_sequence.\nJournal: PROJECT_DIR/.amp/swarm. SQLite index: PROJECT_DIR/.amp/swarm-registry.sqlite3. Use - for stdin. No host calls are made.\n".into();
+    }
     if topic == "task" {
         return r#"Usage: amp task append JOURNAL --request <FILE|->
        amp task show JOURNAL
@@ -141,7 +151,7 @@ After performing the action and checking the replacement:
 {"seq":7,"event":{"kind":"observe","fact":"file.opens=yes","version":2,"source":"reader"}}
 Now next.final_review is true. Stop the example here. Real, authorized runs
 with --once FILE --journal JOURNAL append consult_intent and consult_result.
-Add --final-review for a reservation. Treat unknown or spent as unavailable.
+Allow 20 ordinary consultations with distinct markers. Add --final-review only for a separately requested reservation. Treat unknown or spent as unavailable.
 Only after independently verifying a completed non-synthetic review append
 a reviewed event with its receipt ID. Log usage separately if needed.
 Events: start, method, observe, change, recommend, act, reject, block, job, finish,
@@ -150,16 +160,18 @@ Exit 0 means replay succeeded. Inspect decision, next and outcomes for delivery.
 "#.into();
     }
     if topic == "verify" {
-        return "Usage: amp verify <artifact|tests> --request <FILE|->\nArtifact JSON: expected_path, observed_path, optional expected_sha256.\nTests JSON: runner (cargo or unittest), exit_code, output (complete text), optional expected_tests (exact verbose names).\nFor a named Cargo gate use single_suite=true and run one package and target.\nExit: 0 verified, 1 failed, 2 invalid request.\n".into();
+        return "Usage: amp verify <artifact|tests|outcomes> --request <FILE|->\nOutcomes JSON: expected labels, evidence map, optional candidates and inspected_now. See docs/reference/EXECUTION.md.\nArtifact JSON: expected_path, observed_path, optional expected_sha256.\nTests JSON: runner (cargo or unittest), exit_code, output (complete text), optional expected_tests (exact verbose names).\nFor a named Cargo gate use single_suite=true and run one package and target.\nExit: 0 verified, 1 failed, 2 invalid request.\n".into();
     }
     if topic == "guard" {
         return "Usage: amp guard --request <FILE|-> [--timeout SECONDS]\nTrusted JSON only: preflight and broad argv arrays. Runs local commands in order.\nDefault 60 seconds per child. Exits 2 for invalid input, 124 on timeout, 126 on launch failure, otherwise child status.\n".into();
     }
     let mut sections = vec![match topic {
         "validate" => "Usage: amp validate --request <FILE|-> [--attach FILE] [PROFILE OPTIONS]\n",
-        "run" => "Usage: amp run --request <FILE|-> --provider <fake|codex|ollama> [OPTIONS]\n",
+        "run" => {
+            "Usage: amp run --request <FILE|-> --provider <fake|codex|openai-api|ollama|openrouter|openai-compatible|advisor> [OPTIONS]\n"
+        }
         "decide" => {
-            "Usage: amp decide \"GOAL\" --options A,B --provider <fake|codex|ollama> [OPTIONS]\n"
+            "Usage: amp decide \"GOAL\" --options A,B --provider <fake|codex|openai-api|ollama|openrouter|openai-compatible|advisor> [OPTIONS]\n"
         }
         "config" => {
             "Usage: amp config resolve [--operation <decide|improve|ask|prompt>] [PROFILE OPTIONS]\n"
@@ -180,6 +192,16 @@ Exit 0 means replay succeeded. Inspect decision, next and outcomes for delivery.
             "Codex provider: enabled in this build. Requires file-backed ChatGPT sign-in\n  and explicit authorization for the request and attachments.\n"
         } else {
             "Codex provider: disabled in this build. Build with --features codex to enable;\n  requires file-backed ChatGPT sign-in and authorization for all supplied data.\n"
+        });
+        sections.push(if cfg!(feature = "openrouter") {
+            "OpenRouter provider: enabled. Supports OpenRouter and OpenAI-compatible Chat Completions via --provider advisor. Separate API key and billing.\n"
+        } else {
+            "OpenRouter provider: disabled. Build with --features openrouter.\n"
+        });
+        sections.push(if cfg!(feature = "openai-api") {
+            "OpenAI API provider: enabled in this build. Explicitly select --provider openai-api and --model gpt-6-luna, gpt-6.2-astra, or gpt-6.3-astra. Reads OPENAI_API_KEY only and sends one request to the fixed https://api.openai.com/v1/responses endpoint; API usage is billed separately from ChatGPT/Codex. No custom endpoints are supported.\n"
+        } else {
+            "OpenAI API provider: disabled in this build. Build with --features openai-api to enable; it reads OPENAI_API_KEY only, uses the fixed api.openai.com Responses endpoint, and is billed separately from ChatGPT/Codex.\n"
         });
     }
     sections.extend([PROFILE, RESULTS]);

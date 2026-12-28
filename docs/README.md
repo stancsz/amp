@@ -15,6 +15,9 @@ Our [North Star](NORTH_STAR.md) is to discover where Luna benefits from Astra’
 
 ## Experiments
 
+[Three-benchmark AMP research plan](research/2026-12-26-three-bench/README.md) covers SWE-bench Verified, OSWorld and GameDevBench 3D tasks. The pilot is designed and has not been run.
+
+
 [Luna, Luna + amp and direct Astra on eight Rust tasks](BENCHMARK.md)
 
 [Community experiments](research/EXPERIMENTS.md) · [Conditional parallel trials](research/M7E-PARALLEL.md) · [Original pilot](research/2026-12-19-initial-pilot/README.md) · [Caller QA](research/2026-12-19-dogfood/README.md)
