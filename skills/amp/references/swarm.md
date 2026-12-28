@@ -85,6 +85,23 @@ messages. Keep delivery uncertain until each has a distinct matching readback.
 An ID or turn alone, mismatched content or a repeated turn cannot establish
 delivery. Never infer a reply or resend an ambiguous message.
 Never resend an ambiguous send. The sender retains responsibility until acknowledgment.
+A host send may queue behind an active turn or return that same turn ID for
+several prompts. Treat that result as a send attempt, not proof of receipt.
+At the next natural safe point, a recipient with journal access can read
+`amp swarm inbox PROJECT_DIR -` with `{"actor":"YOUR_AGENT_ID"}` on stdin
+and inspect each pending or uncertain message. Check the exact ID, body, sender, current task revision
+and grant before acting. A journal read establishes access to the intent,
+not host delivery or a wakeup. Do not interrupt healthy work to force a read.
+
+The recipient should reply with the exact ID and distinguishing content or
+body hash. Record only evidence actually observed, including the proxy actor
+when applicable. If a distinct attributable host send turn is available,
+record delivery and acknowledgment using the correlation above. If the host
+cannot attribute a send turn, keep delivery uncertain and retain the
+recipient's journal-read/reply evidence separately. Do not invent a turn or
+mark the message delivered. If the recipient cannot read the journal or wake
+up, report the host limitation to the home manager once. No automatic
+wakeup or duplicate send is implied. Continue independent authorized work.
 The CLI checks supplied correlations and records claims. It cannot inspect the host.
 
 ```powershell
