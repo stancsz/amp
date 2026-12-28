@@ -24,9 +24,9 @@ The evidence manifest's `src/ui_verifier.rs` digest is the historical source pin
 
 ## Artifacts
 
-- [`sequence-receipt.json`](sequence-receipt.json): ordered commands, UTC and monotonic timings, exit codes, complete outputs, output hashes, binary/catalog hashes.
-- [`validation.json`](validation.json): independently recomputed ordering, readback, unique-control, geometry, output-hash, and disabled-action checks.
-- [`budget-stop-checks.json`](budget-stop-checks.json): node and elapsed budget rejection results.
-- [`evidence-manifest.json`](evidence-manifest.json): SHA-256 hashes for source, binary, catalog, and E122 artifacts.
+- `sequence-receipt.json` (`sequence-receipt.json`): ordered commands, UTC and monotonic timings, exit codes, complete outputs, output hashes, binary/catalog hashes.
+- `validation.json` (`validation.json`): independently recomputed ordering, readback, unique-control, geometry, output-hash, and disabled-action checks.
+- `budget-stop-checks.json` (`budget-stop-checks.json`): node and elapsed budget rejection results.
+- `evidence-manifest.json` (`evidence-manifest.json`): SHA-256 hashes for source, binary, catalog, and E122 artifacts.
 
 Windows MSVC Rust 1.95 checks: Rustfall fmt, Clippy (`-D warnings`), 152 tests, and build passed. Root fmt, Clippy, tests, archive verification, and `git diff --check` are recorded at delivery after the final docs pass.

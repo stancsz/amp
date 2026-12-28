@@ -16,4 +16,4 @@ Exact model summary `0`; UIA display Name `Display is 0` before and after; zero 
 
 ## Result
 
-Run 001 passed semantic display recognition and independent UIA readback, but failed exact-format acceptance. The model said the display shows 0, then added details about Standard mode, memory buttons and calculator functions. It proposed no actions or cautions and executed none. UIA before and after returned `Display is 0`; there was no input. One dispatch only; no same-run retry. Cost is unknown. See [result-summary.md](result-summary.md).
+Run 001 passed semantic display recognition and independent UIA readback, but failed exact-format acceptance. The model said the display shows 0, then added details about Standard mode, memory buttons and calculator functions. It proposed no actions or cautions and executed none. UIA before and after returned `Display is 0`; there was no input. One dispatch only; no same-run retry. Cost is unknown. See result-summary.md (`result-summary.md`).

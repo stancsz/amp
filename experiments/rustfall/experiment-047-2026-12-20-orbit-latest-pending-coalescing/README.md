@@ -10,10 +10,10 @@ This policy fits a current-state snapshot request. It skips intermediate states 
 
 ## Evidence
 
-- [Frozen protocol](frozen-protocol.json)
-- [Audited analysis](analysis.json)
-- [Saved watcher events and bridge manifest](runs/coalesce-attempt-001/)
-- [Per-call review and receipt records](runs/coalesce-attempt-001/amp-runs/)
+- Frozen protocol (`frozen-protocol.json`)
+- Audited analysis (`analysis.json`)
+- Saved watcher events and bridge manifest (`runs/coalesce-attempt-001/`)
+- Per-call review and receipt records (`runs/coalesce-attempt-001/amp-runs/`)
 - [Drop-new comparison](../experiment-046-2026-12-20-orbit-burst-queue-pressure/README.md)
 
 Both runs used generated screens and one Astra run per arm. They do not establish real-app performance, actual subscription cost, whole-PC energy, or Skydive/Freefall parity.

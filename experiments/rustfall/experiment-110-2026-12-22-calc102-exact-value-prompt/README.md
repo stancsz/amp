@@ -27,8 +27,8 @@ The live and saved request SHA-256 is
 the same image SHA-256 as E109,
 `1cd8a958e298ba6fe3f14f58ea1683f85ef2e6fb6c0bb5534781910523e69e8f`. Their
 review fingerprints match. Run details and UIA outputs are in
-[`analysis.json`](analysis.json), [`runs/live-watch.json`](runs/live-watch.json),
-and [`runs/saved-arm.json`](runs/saved-arm.json).
+`analysis.json` (`analysis.json`), `runs/live-watch.json` (`runs/live-watch.json`),
+and `runs/saved-arm.json` (`runs/saved-arm.json`).
 
 ## Limits
 

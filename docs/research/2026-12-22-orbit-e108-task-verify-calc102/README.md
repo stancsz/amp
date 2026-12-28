@@ -5,8 +5,8 @@
 Orbit's `task-verify` command resolved the fixed, hash-pinned CALC-102 readback
 contract and verified the exact current Calculator Name `Display is 102` on
 one unique `CalculatorResults` element. The original command is in
-[`runs/task-verify.json`](runs/task-verify.json). The current revalidation is
-in [`runs/task-verify-current.json`](runs/task-verify-current.json); it records
+`runs/task-verify.json` (`runs/task-verify.json`). The current revalidation is
+in `runs/task-verify-current.json` (`runs/task-verify-current.json`); it records
 the exact binary and source hashes captured before the run. The current source
 checks the unique element PID and AutomationId before and after reading, and
 rechecks the title, HWND owner, and UIA root.

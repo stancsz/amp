@@ -8,11 +8,11 @@ The unknown-task check failed closed before model inference. Two invocations als
 
 The single local Ollama inference completed in 5,261 ms. `plan.summary` exactly matched `[ {"record_id":"CS-8164","status":"RESOLVED"} ]`; proposed actions, cautions, and executed actions were zero. Output reports the trusted E096 task/target, readback and action-control bindings unbound, and `action_route_enabled=false`. The expected value was not included in the model-facing context. No live app, UIA, desktop input, or action backend was used. The binary, catalog, task, oracle, and input hashes matched the frozen pins. This is a visual candidate on a reused synthetic screenshot, not a fresh holdout or independent UIA verification.
 
-The command uses direct local Ollama inference and emits no Amp receipt. Its exact scored binary is preserved at [`runs/orbit-e104-scored.exe`](runs/orbit-e104-scored.exe). The offline audit checks the preserved binary rather than a subsequently rebuilt `target/debug/orbit.exe`.
+The command uses direct local Ollama inference and emits no Amp receipt. Its exact scored binary is preserved at `runs/orbit-e104-scored.exe` (`runs/orbit-e104-scored.exe`). The offline audit checks the preserved binary rather than a subsequently rebuilt `target/debug/orbit.exe`.
 
 ## Post-run hardening
 
 After E104, the read-only command was tightened to drop any model-authored postcondition candidate before returning the plan, and a unit test covers that suppression. This hardening has not been exercised by another provider call; the E104 score above remains pinned to its earlier binary and is not retroactively attributed to the change.
 
-See the [frozen protocol](frozen-protocol.json), [task](task.json), and [oracle](oracle.json).
+See the frozen protocol (`frozen-protocol.json`), task (`task.json`), and oracle (`oracle.json`).
 

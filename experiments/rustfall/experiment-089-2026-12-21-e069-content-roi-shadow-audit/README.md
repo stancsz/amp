@@ -14,4 +14,4 @@ Both same-state content ROIs are exactly equal; Pending vs Resolved content ROI 
 
 ## Result
 
-All checks passed. Both same-state screenshot pairs are exactly equal below y=45; the Pending and Resolved page ROIs differ. Each full PNG hash remains different, so E069's frozen strict byte-identity acceptance remains failed. This derived audit used zero provider calls and zero actions. It explains the observed mismatch as titlebar-only noise for these pairs; it does not repair or replace the original E069 protocol result. See [result.json](result.json).
+All checks passed. Both same-state screenshot pairs are exactly equal below y=45; the Pending and Resolved page ROIs differ. Each full PNG hash remains different, so E069's frozen strict byte-identity acceptance remains failed. This derived audit used zero provider calls and zero actions. It explains the observed mismatch as titlebar-only noise for these pairs; it does not repair or replace the original E069 protocol result. See result.json (`result.json`).

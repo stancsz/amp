@@ -2,7 +2,7 @@
 
 This experiment moves the production Rust HWND capture and unchanged E035 gate into a third distinct Windows app host, Microsoft Paint. The visible image content consists of two generated review-card states for RQ-824. The app workflow is opening and observing images in Paint; the content is synthetic.
 
-No existing Notepad process is touched. The harness launches Paint only with experiment-owned PNGs, requires exact window/process ownership, and checks foreground ownership before sending the single file-open transition. The six-state protocol, no-action boundary and gate indices are frozen in [frozen-protocol.json](frozen-protocol.json).
+No existing Notepad process is touched. The harness launches Paint only with experiment-owned PNGs, requires exact window/process ownership, and checks foreground ownership before sending the single file-open transition. The six-state protocol, no-action boundary and gate indices are frozen in frozen-protocol.json (`frozen-protocol.json`).
 
 ## Result
 

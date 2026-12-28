@@ -6,7 +6,7 @@ Can the current reviewed Amp Codex provider dispatch one gpt-6-luna request from
 
 ## Frozen protocol and preflight
 
-See [frozen-protocol.json](frozen-protocol.json). It reserves one frame and one request on the generated invoice UI. The target HWND and client-area image are local to the isolated Chrome process. Rust validates the exact request, attachment and profile immediately before `amp run`.
+See frozen-protocol.json (`frozen-protocol.json`). It reserves one frame and one request on the generated invoice UI. The target HWND and client-area image are local to the isolated Chrome process. Rust validates the exact request, attachment and profile immediately before `amp run`.
 
 An offline compatibility preflight on the generated invoice request and PNG accepted gpt-6-luna with context 2,048, low effort, 600 prompt tokens, 100 answer tokens, 25 edit words, and a 60,000 ms timeout. The exact E050 request and attachment also passed Rust's local validation immediately before the Amp run. The Codex provider was enabled and the local sign-in file existed.
 

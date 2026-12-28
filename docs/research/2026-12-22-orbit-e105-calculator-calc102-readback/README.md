@@ -12,7 +12,7 @@ The read-only route confirmed HWND `14031088`, owner/root PID `27900`, root HWND
 enumeration of that HWND found exactly one descendant with AutomationId
 `CalculatorResults` and reported PID `67664`; Orbit then checked that binding.
 The report, exact command, exit code and executable hash are in
-[`runs/calc102-readback.json`](runs/calc102-readback.json). E105 did not launch
+`runs/calc102-readback.json` (`runs/calc102-readback.json`). E105 did not launch
 a new Calculator process or record a process creation time, so it makes no
 fresh-instance claim.
 

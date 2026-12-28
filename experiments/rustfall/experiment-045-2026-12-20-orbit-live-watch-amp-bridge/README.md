@@ -2,7 +2,7 @@
 
 This experiment connects the flushed Rust `watch-window` event stream to one bounded Python worker. Orbit continues capturing the selected Chrome HWND while the worker locally validates and dispatches each triggered saved PNG through Amp Up’s reviewed `gpt-6.3-astra` route. One worker permits at most one provider process at a time; a capacity-two queue counts any dropped trigger. CDP changes AST-242 only after watcher frame2 is reported. Each dispatch has a unique non-overwriting RunId and one-shot marker. Returned plans are recorded; no desktop action is executed.
 
-The exact request profile, transition sequence and expected trigger indices are in [frozen-protocol.json](frozen-protocol.json).
+The exact request profile, transition sequence and expected trigger indices are in frozen-protocol.json (`frozen-protocol.json`).
 
 ## Result
 
@@ -10,7 +10,7 @@ Live attempt002 completed. The watcher sampled six frames from one owned HWND in
 
 Both Astra calls completed once and correctly reported AST-242 as In progress and Complete. They used3,232 input and62 output tokens, with0.7084 estimated Standard credits and a hypothetical$0.028336 API Standard list equivalent. Confirmed USD and subscription-unit charges are null. No actions were proposed or executed. The API equivalent is a reference estimate, not the user's subscription cost.
 
-Attempt001 is preserved as a partial failure: the first request dispatched and completed, then bridge bookkeeping crashed before the second trigger was dispatched. Attempt002 uses fresh RunIds and is the successful run; no RunId was reused. Full evidence and receipts are under `runs/live-attempt-002/`; [analysis.json](analysis.json) summarizes the audited result.
+Attempt001 is preserved as a partial failure: the first request dispatched and completed, then bridge bookkeeping crashed before the second trigger was dispatched. Attempt002 uses fresh RunIds and is the successful run; no RunId was reused. Full evidence and receipts are under `runs/live-attempt-002/`; analysis.json (`analysis.json`) summarizes the audited result.
 
 ## Limits and next step
 

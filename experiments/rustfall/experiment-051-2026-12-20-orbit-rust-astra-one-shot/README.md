@@ -2,7 +2,7 @@
 
 ## Frozen protocol
 
-See [frozen-protocol.json](frozen-protocol.json). This is one reviewed gpt-6.3-astra request using the Rust target-HWND watcher, the generated invoice page, and the initial Pending state. Rust validates the exact saved request and attached client-area PNG before dispatch. Desktop actions remain disabled.
+See frozen-protocol.json (`frozen-protocol.json`). This is one reviewed gpt-6.3-astra request using the Rust target-HWND watcher, the generated invoice page, and the initial Pending state. Rust validates the exact saved request and attached client-area PNG before dispatch. Desktop actions remain disabled.
 
 ## Provider result
 
@@ -14,7 +14,7 @@ The model correctly reported invoice `INV-731`, `$8,240.00`, and `Pending`. It p
 
 The historical Rust process exited with code 2 after the successful provider call because it accepted only a string-valued `summary`, while the request explicitly allowed summary arrays. The saved run is preserved in `runs/astra-one-shot-001`; it was not retried.
 
-Rust now accepts a nonempty summary string or array of strings, requires `actions` and `cautions` arrays, joins summary items for the event, and records the caution count. New unit tests cover those shapes and malformed output. [audit_saved_response.py](audit_saved_response.py) independently checks the preserved response, receipt, validation record, one-shot marker and parsed observation without changing the historical run or calling a provider.
+Rust now accepts a nonempty summary string or array of strings, requires `actions` and `cautions` arrays, joins summary items for the event, and records the caution count. New unit tests cover those shapes and malformed output. audit_saved_response.py (`audit_saved_response.py`) independently checks the preserved response, receipt, validation record, one-shot marker and parsed observation without changing the historical run or calling a provider.
 
 ## Limits and next step
 

@@ -23,7 +23,7 @@ The E079 row had one completed dispatch, returned the exact `WEB-017 / Pending` 
 python experiments/rustfall/experiment-093-2026-12-21-saved-screen-regression-audit/score_saved_regression.py
 ```
 
-The command rewrites [`assessment.json`](assessment.json) with per-row checks and input fingerprints. It exits nonzero if a pinned source hash or checked expected outcome differs.
+The command rewrites `assessment.json` (`assessment.json`) with per-row checks and input fingerprints. It exits nonzero if a pinned source hash or checked expected outcome differs.
 
 ## Limits
 

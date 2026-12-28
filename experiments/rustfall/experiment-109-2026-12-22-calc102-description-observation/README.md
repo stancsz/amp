@@ -29,8 +29,8 @@ is `1cd8a958e298ba6fe3f14f58ea1683f85ef2e6fb6c0bb5534781910523e69e8f`; the
 request SHA-256 is
 `1a7633f84aca42cdcab3c7e34d9260c2a5f57e360eb4a9ec03eb7fd1141a181d`. The review
 fingerprint is identical across both arms. Details and verification outputs are
-in [`analysis.json`](analysis.json), [`runs/live-watch-run.json`](runs/live-watch-run.json), and
-[`runs/saved-arm-run.json`](runs/saved-arm-run.json).
+in `analysis.json` (`analysis.json`), `runs/live-watch-run.json` (`runs/live-watch-run.json`), and
+`runs/saved-arm-run.json` (`runs/saved-arm-run.json`).
 
 ## Limits
 

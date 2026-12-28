@@ -39,7 +39,7 @@ Orchestrator.
 ## Validated reliability defect
 
 The CLI can report a rejected write after the journal has committed it.
-[registry_commit.py](registry_commit.py) injects a SQLite failure in a
+registry_commit.py (`registry_commit.py`) injects a SQLite failure in a
 disposable project after initialization. The team write returned exit 4
 with `registry_unavailable`, while the journal contained sequence 2.
 After removing the fault, retrying the same request returned
@@ -56,8 +56,8 @@ Suggested fix within the current storage contract
 
 ## Measured simplification
 
-[compare_registry.py](compare_registry.py) builds an isolated scratch copy
-with [registry_memory.rs](registry_memory.rs) in place of the SQLite index.
+compare_registry.py (`compare_registry.py`) builds an isolated scratch copy
+with registry_memory.rs (`registry_memory.rs`) in place of the SQLite index.
 It reads the already replayed state. On Windows with Rust 1.95.0 MSVC,
 `registry.rs` went from 285 to 51 physical lines. The prototype passed
 28 Rust tests and matched the baseline across 12 CLI steps. The baseline
@@ -100,7 +100,7 @@ retry. These are local CLI results. Host sends remain modeled.
 The observer also reran the complete Swarm integration test target on the
 clean commit and saw 8 of 8 pass.
 
-[scope_labels.py](scope_labels.py) also showed that two different agents
+scope_labels.py (`scope_labels.py`) also showed that two different agents
 can be assigned `src/foo.rs` and `./src/foo.rs` as distinct scope labels.
 The candidate guide explicitly requires host-side path and overlap checks,
 including aliases and junctions. Serialize uncertain overlaps. The ledger
@@ -154,7 +154,7 @@ efficiency gain or reduction in human interventions has been established.
 ## Root identity migration experiment
 
 The follow-up candidate `b8e54ae` adds binding of the default root identity.
-[compare_bind.py](compare_bind.py) tested a disposable copy of 22 real journal
+compare_bind.py (`compare_bind.py`) tested a disposable copy of 22 real journal
 events using a fresh offline build. Binding succeeded under the original
 scoped grant, preserved tasks and rejected a second binding. Source event
 hashes were unchanged. An initial test used a stale executable and failed

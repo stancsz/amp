@@ -8,7 +8,7 @@ The amber ring and crosshair show only the model's proposed coordinate. They do 
 cargo +1.95-x86_64-pc-windows-msvc run --offline --locked --manifest-path experiments/rustfall/Cargo.toml -- preview experiments/rustfall/experiment-002-2026-12-20/screens/001-safe_navigation.png experiments/rustfall/experiment-002-2026-12-20/review-inputs/rustfall-002-001.json experiments/rustfall/experiment-004-2026-12-20-preview/click-preview.png
 ```
 
-![Synthetic click proposal preview](click-preview.png)
+!Synthetic click proposal preview (`click-preview.png`)
 
 Observed checks:
 

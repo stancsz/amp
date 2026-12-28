@@ -8,7 +8,7 @@ The ticket ID `CS-9472` is new and does not reuse E063/E076's `CS-8164` or the e
 
 ## Frozen contract
 
-See [frozen-protocol.json](frozen-protocol.json), route-facing [active-task.json](active-task.json), evaluator-only [oracle.json](oracle.json), and the synthetic [support queue fixture](fixtures/support-desk.html).
+See frozen-protocol.json (`frozen-protocol.json`), route-facing active-task.json (`active-task.json`), evaluator-only oracle.json (`oracle.json`), and the synthetic support queue fixture (`fixtures/support-desk.html`).
 
 - Case: `CS-9472`, `OPEN` then `RESOLVED`; expected summaries are kept out of the route input.
 - Route: Orbit `amp-watch-window`, Amp `ollama` provider, `qwen3.5:4b`, requested context 2,048. The first scored call is allowed to cold-load the local model; cold-start time is part of the measured task budget.

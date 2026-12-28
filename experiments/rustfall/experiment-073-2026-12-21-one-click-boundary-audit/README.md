@@ -29,4 +29,4 @@ These tests exercise mock interfaces and pure policy checks only. They do not pr
 
 ## Source integrity
 
-The audited source was [Orbit's main Rust module](../src/main.rs), SHA-256 `ffbe09a3cbc0cc97d510d47a1f163ae2facaba8681220c8973cf8c010b0e92ce`.
+The audited source was Orbit's main Rust module (`../src/main.rs`), SHA-256 `ffbe09a3cbc0cc97d510d47a1f163ae2facaba8681220c8973cf8c010b0e92ce`.

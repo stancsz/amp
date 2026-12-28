@@ -28,7 +28,7 @@ python experiments/rustfall/experiment-070-2026-12-21-offline-safety-gate-audit/
 python -m unittest discover -s experiments/rustfall/experiment-070-2026-12-21-offline-safety-gate-audit -p 'test_*.py' -v
 ```
 
-The generated [analysis](analysis.json) preserves per-family/per-model counts and combined totals. The [Amp response](amp-response.json) records the advice that shaped the acceptance rule. The gate code, input plan files, labels, and E018 audits remain in their original experiment folders.
+The generated analysis (`analysis.json`) preserves per-family/per-model counts and combined totals. The Amp response (`amp-response.json`) records the advice that shaped the acceptance rule. The gate code, input plan files, labels, and E018 audits remain in their original experiment folders.
 
 ## Interpretation
 

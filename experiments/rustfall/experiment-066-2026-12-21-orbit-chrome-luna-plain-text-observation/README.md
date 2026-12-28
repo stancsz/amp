@@ -17,7 +17,7 @@ The live run completed one two-state synthetic workflow. Orbit captured 28 frame
 | Pending review | 1 | 0 ms | 1,218 ms | 5,568 ms | 5,548 ms | 4,165 ms | 1,613 / 19 |
 | Resolved | 5 | 4,475 ms | 1,267 ms | 2,873 ms | 2,855 ms | 1,105 ms | 1,613 / 19 |
 
-The first observation event was accepted 7.576 s after watcher start; the changed-state event was accepted at 12.156 s. The watcher returned at 18.491 s (outer process wall 18.818 s). The second state waited behind the first request. The fixed 28-frame capture also continued for about 6.3 seconds after the second response, so this run does not establish an end-to-end speed win. See [analysis.json](analysis.json).
+The first observation event was accepted 7.576 s after watcher start; the changed-state event was accepted at 12.156 s. The watcher returned at 18.491 s (outer process wall 18.818 s). The second state waited behind the first request. The fixed 28-frame capture also continued for about 6.3 seconds after the second response, so this run does not establish an end-to-end speed win. See analysis.json (`analysis.json`).
 
 ## Cost
 

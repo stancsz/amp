@@ -26,4 +26,4 @@ Focused unit coverage checks observe-only default, fail-closed rejection/caution
 
 ## Source
 
-Implementation: [Orbit CLI and simulation boundary](../src/main.rs).
+Implementation: Orbit CLI and simulation boundary (`../src/main.rs`).

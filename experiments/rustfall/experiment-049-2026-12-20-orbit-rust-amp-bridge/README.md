@@ -6,9 +6,9 @@ Can the Rust Orbit driver own target-HWND capture, frame gating, a bounded queue
 
 ## Frozen protocol
 
-See [frozen-protocol.json](frozen-protocol.json). The isolated Chrome invoice page is generated test data. Rust samples one selected HWND, sends only initial or changed client-area frames, and runs the local fake provider. No real model, desktop action, or user window is involved.
+See frozen-protocol.json (`frozen-protocol.json`). The isolated Chrome invoice page is generated test data. Rust samples one selected HWND, sends only initial or changed client-area frames, and runs the local fake provider. No real model, desktop action, or user window is involved.
 
-The runner is [run_fake_smoke.py](run_fake_smoke.py). It starts a private Chrome profile, identifies the single window owned by that process, and asks the release Rust binary to use the `latest-state` queue with capacity two.
+The runner is run_fake_smoke.py (`run_fake_smoke.py`). It starts a private Chrome profile, identifies the single window owned by that process, and asks the release Rust binary to use the `latest-state` queue with capacity two.
 
 ## Results: run004 and final-code run005
 

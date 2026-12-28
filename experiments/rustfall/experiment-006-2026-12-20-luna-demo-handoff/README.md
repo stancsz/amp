@@ -36,9 +36,9 @@ The validation-only handoff passed the packet checks pinned to `gpt-6.3-astra`. 
   -Context 8192
 ```
 
-The saved [first run record](qwen08b-smoke-plan.json) and [preview](qwen08b-smoke-preview.png), plus the [second run record](qwen08b-smoke2-plan.json) and [preview](qwen08b-smoke2-preview.png), preserve the observed results. The demo run IDs were `demo-luna-rust-smoke3-20261220` and `demo-luna-rust-smoke4-20261220`; earlier failed schema attempts are documented in the private task scratch and were not retried under the same run IDs.
+The saved first run record (`qwen08b-smoke-plan.json`) and preview (`qwen08b-smoke-preview.png`), plus the second run record (`qwen08b-smoke2-plan.json`) and preview (`qwen08b-smoke2-preview.png`), preserve the observed results. The demo run IDs were `demo-luna-rust-smoke3-20261220` and `demo-luna-rust-smoke4-20261220`; earlier failed schema attempts are documented in the private task scratch and were not retried under the same run IDs.
 
-The validation-only [run record](qwen08b-amp-validation-plan.json) and [preview](qwen08b-amp-validation-preview.png) are also saved. To exercise that branch locally without dispatch:
+The validation-only run record (`qwen08b-amp-validation-plan.json`) and preview (`qwen08b-amp-validation-preview.png`) are also saved. To exercise that branch locally without dispatch:
 
 ```powershell
 ./experiments/rustfall/run-demo.ps1 `

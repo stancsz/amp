@@ -6,7 +6,7 @@ Can the current Rust Orbit watcher observe a live target-window status change, g
 
 ## Frozen protocol
 
-See [frozen-protocol.json](frozen-protocol.json). Two new local synthetic application UIs were used: Northstar Support Desk (case CS-9127) and Aster Project Board (task AST-317). Each began in a known status and changed once after the target-HWND watcher started. Four fresh isolated Chrome windows were used in the crossed order Support/Luna, Project/Astra, Support/Astra, Project/Luna.
+See frozen-protocol.json (`frozen-protocol.json`). Two new local synthetic application UIs were used: Northstar Support Desk (case CS-9127) and Aster Project Board (task AST-317). Each began in a known status and changed once after the target-HWND watcher started. Four fresh isolated Chrome windows were used in the crossed order Support/Luna, Project/Astra, Support/Astra, Project/Luna.
 
 Rust sampled each target window 20 times at 250 ms with the unchanged 24-pixel / 0.02% gate and `drop-new` queue. The capture-only preflight sampled each UI eight times, triggered at frames 1 and 3, and dispatched zero provider requests. During live runs, Rust locally validated every request and exact captured PNG through Amp before a one-shot Codex dispatch. The child environment removed API-key and custom-endpoint variables. No mouse or keyboard action was enabled.
 
@@ -36,7 +36,7 @@ From watcher start through the final state response, the two complete workflows 
 
 At the frozen published rates, Luna's API-list equivalent is 98.82% lower for these exact observations, with identical input-token totals. The Codex receipts returned no confirmed USD or subscription units, so neither API-list equivalent is observed billing.
 
-Both workflows completed for each model, using two calls per workflow. The API-list equivalent per completed two-state synthetic workflow is $0.00035385 for Luna and $0.030088 for Astra; the corresponding credit estimates are 0.00884625 and 0.7522. Freefall's pinned fixture estimate is $0.00137577 per success, so the Luna rate-equivalent is 74.3% lower on these different synthetic tasks, while Astra is 21.9× higher. This is a cross-fixture comparison of model-rate estimates: the Orbit receipts were on a Codex subscription and returned no billed USD or subscription units, so the result does not establish cash savings or workload parity. See the preserved [Freefall cost denominator](../experiment-053-2026-12-20-orbit-rust-luna-api-provider/cost-sensitivity.json).
+Both workflows completed for each model, using two calls per workflow. The API-list equivalent per completed two-state synthetic workflow is $0.00035385 for Luna and $0.030088 for Astra; the corresponding credit estimates are 0.00884625 and 0.7522. Freefall's pinned fixture estimate is $0.00137577 per success, so the Luna rate-equivalent is 74.3% lower on these different synthetic tasks, while Astra is 21.9× higher. This is a cross-fixture comparison of model-rate estimates: the Orbit receipts were on a Codex subscription and returned no billed USD or subscription units, so the result does not establish cash savings or workload parity. See the preserved Freefall cost denominator (`../experiment-053-2026-12-20-orbit-rust-luna-api-provider/cost-sensitivity.json`).
 
 Across 80 sampled frames, the gate sent eight requests (two per 20-frame session). This is 90% fewer than a one-request-per-sample counterfactual; no live always-dispatch arm was run. Experiment061 remains the paired gated/always saved-frame comparison.
 

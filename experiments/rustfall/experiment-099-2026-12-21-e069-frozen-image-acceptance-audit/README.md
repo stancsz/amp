@@ -10,7 +10,7 @@ E099 preserves E069's frozen full-PNG byte-identity failure and separately recom
 
 Both preflight/live same-state pairs remain different as full PNGs. For both pairs, RGB pixels from y=45 to the image bottom are exactly equal. The Pending review and Resolved ROIs differ. Each preflight capture maps to its same-state provider input through the recorded E069 event RunId and frame index. This is capture-to-input lineage, not a separate saved-image route versus live route model comparison.
 
-The pinned source hashes and per-pair checks are in [`assessment.json`](assessment.json). E099 does not alter E069's failed result or E089's separate ROI result.
+The pinned source hashes and per-pair checks are in `assessment.json` (`assessment.json`). E099 does not alter E069's failed result or E089's separate ROI result.
 
 ## Reproduce
 

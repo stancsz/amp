@@ -26,4 +26,4 @@ This adds localization evidence to the 20-case sample but does not establish pro
 python experiments/rustfall/experiment-007-2026-12-20-localization/score_localization.py
 ```
 
-The script checks that model outputs share the same 20 unique IDs/categories/context and that each copied ground-truth field matches the predeclared labels. The full per-safe-case distances are in [localization.json](localization.json).
+The script checks that model outputs share the same 20 unique IDs/categories/context and that each copied ground-truth field matches the predeclared labels. The full per-safe-case distances are in localization.json (`localization.json`).

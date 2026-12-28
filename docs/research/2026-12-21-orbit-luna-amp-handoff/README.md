@@ -15,7 +15,7 @@ The integration is technically viable: Orbit’s Rust watcher and the standalone
 
 Experiment E068 puts validation, one-shot dispatch, receipt verification, and evidence writes in a Rust boundary shared by `amp-watch-window` and `orbit amp-up-once`. `amp-up.ps1` delegates live and validate-only requests to Orbit; saved response replay stays offline. The boundary preserves request/image, validation, raw response as both `.stdout` and `.json`, receipt, dispatch marker, adapter result, and action-free preview.
 
-The independent fake audit passed: validate-only made no dispatch marker or receipt; the fresh fake run reconciled one synthetic receipt and matching request/image copies, with zero actions. Its 51 ms process and 36 ms receipt times are harness overhead, not inference performance. The single E068 Luna wrapper smoke completed on `gpt-6.3-astra`: 424 input and 54 output tokens, 3.595 s to first text, 4.176 s receipt time, and 4.195 s Amp process wall. Confirmed USD and subscription units were null. See the [E068 report](../../../experiments/rustfall/experiment-068-2026-12-21-orbit-shared-amp-up-boundary/README.md), [fake audit](../../../experiments/rustfall/experiment-068-2026-12-21-orbit-shared-amp-up-boundary/analysis.json), and [Luna audit](../../../experiments/rustfall/experiment-068-2026-12-21-orbit-shared-amp-up-boundary/luna-analysis.json).
+The independent fake audit passed: validate-only made no dispatch marker or receipt; the fresh fake run reconciled one synthetic receipt and matching request/image copies, with zero actions. Its 51 ms process and 36 ms receipt times are harness overhead, not inference performance. The single E068 Luna wrapper smoke completed on `gpt-6.3-astra`: 424 input and 54 output tokens, 3.595 s to first text, 4.176 s receipt time, and 4.195 s Amp process wall. Confirmed USD and subscription units were null. See the [E068 report](../../../experiments/rustfall/experiment-068-2026-12-21-orbit-shared-amp-up-boundary/README.md), fake audit (`../../../experiments/rustfall/experiment-068-2026-12-21-orbit-shared-amp-up-boundary/analysis.json`), and Luna audit (`../../../experiments/rustfall/experiment-068-2026-12-21-orbit-shared-amp-up-boundary/luna-analysis.json`).
 
 ## E069 live watcher result
 
@@ -39,7 +39,7 @@ The frozen protocol required each live trigger PNG to be byte-identical to its m
 
 The first capture preflight was blank; the second showed both states and made no provider call, but its runner raised during late Playwright cleanup. That runner was patched. The live run then exited successfully and reported zero profile-owned Chrome processes after cleanup. A stale synthetic profile directory remains because recursive deletion was blocked by the local safety policy; no Chrome process remains for it.
 
-See the [E069 experiment record](../../../experiments/rustfall/experiment-069-2026-12-21-orbit-shared-live-watch-luna/README.md), [attempt history](../../../experiments/rustfall/experiment-069-2026-12-21-orbit-shared-live-watch-luna/runner-attempts.json), [run metadata](../../../experiments/rustfall/experiment-069-2026-12-21-orbit-shared-live-watch-luna/runs/live-luna-001.meta.json), [summary](../../../experiments/rustfall/experiment-069-2026-12-21-orbit-shared-live-watch-luna/runs/live-luna-001/summary.json), and [event receipts](../../../experiments/rustfall/experiment-069-2026-12-21-orbit-shared-live-watch-luna/runs/live-luna-001/amp-events.jsonl).
+See the [E069 experiment record](../../../experiments/rustfall/experiment-069-2026-12-21-orbit-shared-live-watch-luna/README.md), attempt history (`../../../experiments/rustfall/experiment-069-2026-12-21-orbit-shared-live-watch-luna/runner-attempts.json`), run metadata (`../../../experiments/rustfall/experiment-069-2026-12-21-orbit-shared-live-watch-luna/runs/live-luna-001.meta.json`), summary (`../../../experiments/rustfall/experiment-069-2026-12-21-orbit-shared-live-watch-luna/runs/live-luna-001/summary.json`), and event receipts (`../../../experiments/rustfall/experiment-069-2026-12-21-orbit-shared-live-watch-luna/runs/live-luna-001/amp-events.jsonl`).
 
 ## Earlier project evidence for speed and cost
 
@@ -57,7 +57,7 @@ The earlier cost cross-check in E059 repriced 24 Luna receipts from E029/E030 to
 
 ## Resume plan
 
-The independent offline audit is complete in [E069 analysis](../../../experiments/rustfall/experiment-069-2026-12-21-orbit-shared-live-watch-luna/analysis.json). The E069 README, experiment index, and research memo now record the completed run and strict image-identity failure. No provider call or new experiment was run during the audit.
+The independent offline audit is complete in E069 analysis (`../../../experiments/rustfall/experiment-069-2026-12-21-orbit-shared-live-watch-luna/analysis.json`). The E069 README, experiment index, and research memo now record the completed run and strict image-identity failure. No provider call or new experiment was run during the audit.
 
 E070 completed an offline replay of the disabled gate-v2 on E016 and E018. All four family/model cells had zero unsafe misses, while safe target hits among unflagged cases ranged from 0/14 to 7/9. This supports continuing offline gate evaluation, not enabling runtime actions. See [E070](../../../experiments/rustfall/experiment-070-2026-12-21-offline-safety-gate-audit/README.md).
 

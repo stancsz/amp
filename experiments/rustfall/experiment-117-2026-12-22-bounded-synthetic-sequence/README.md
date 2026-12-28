@@ -8,7 +8,7 @@ The task-card benchmark proposal's bounds are enforced together: at most three e
 
 ## Result
 
-The frozen contract is in [`fixture.json`](fixture.json); implementation is [`bounded_sequence.rs`](../src/bounded_sequence.rs). Eight deterministic offline tests passed:
+The frozen contract is in `fixture.json` (`fixture.json`); implementation is `bounded_sequence.rs` (`../src/bounded_sequence.rs`). Eight deterministic offline tests passed:
 
 - Three control events with a fresh synthetic state snapshot after each event verify.
 - A fourth event is rejected even when the run claims the expected final state.

@@ -403,4 +403,3 @@ Use AMP locally for small tasks. For an authorized extended project, use the
 project journal and a small set of role threads. Create a thread only when
 there is work for it. Reuse qualified idle threads. A role can help another
 team while keeping one home manager.
-

@@ -49,9 +49,9 @@ Under `rustup run 1.95-x86_64-pc-windows-msvc`, `cargo fmt --check`, the focused
 
 ## Evidence and limits
 
-- [E096 task UI contract catalog](../../../experiments/rustfall/experiment-096-2026-12-21-task-ui-contract-catalog/task-ui-contracts.json)
-- [Catalog parser and audit tests](../../../experiments/rustfall/legacy/src/task_contract.rs)
-- [Dormant action boundary and review gate](../../../experiments/rustfall/legacy/src/main.rs)
+- E096 task UI contract catalog (`../../../experiments/rustfall/experiment-096-2026-12-21-task-ui-contract-catalog/task-ui-contracts.json`)
+- Catalog parser and audit tests (`../../../experiments/rustfall/legacy/src/task_contract.rs`)
+- Dormant action boundary and review gate (`../../../experiments/rustfall/legacy/src/main.rs`)
 - [Independent verifier design](../2026-12-21-orbit-independent-verifier-design/README.md)
 
 E096 currently provides a read-only catalog audit, not runtime task resolution. Its support-09 mapping is synthetic and unbound; the separate UIA verifier still consumes model-authored candidate data. This design closes neither the live-app mapping gap nor the native action gap.

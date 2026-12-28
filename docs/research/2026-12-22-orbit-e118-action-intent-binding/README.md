@@ -19,7 +19,7 @@ The generic candidate gate reports that a semantic proposal requires catalog bin
 - Rustfall Windows MSVC offline verification: format check passed, Clippy with `-D warnings` passed, all 143 tests passed, and build passed using Rust 1.95 and a fresh temporary `CARGO_HOME`.
 - Root Windows MSVC verification: format check, Clippy, and all 9 tests passed. `python tests/archive.py` passed (53 records); `git diff --check` found no whitespace errors (only existing CRLF conversion notices).
 
-Implementation: [model plan and boundary](../../../experiments/rustfall/legacy/src/main.rs), [catalog-resolved action spec](../../../experiments/rustfall/legacy/src/task_contract.rs).
+Implementation: model plan and boundary (`../../../experiments/rustfall/legacy/src/main.rs`), catalog-resolved action spec (`../../../experiments/rustfall/legacy/src/task_contract.rs`).
 
 ## Limits and next step
 

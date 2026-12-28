@@ -2,7 +2,7 @@
 
 ## Frozen protocol
 
-See [frozen-protocol.json](frozen-protocol.json). One initial frame from the generated invoice UI is sent through the Rust `amp-watch-window` route with the gpt-6.3-astra reviewed profile. The request and exact client-area PNG are locally validated immediately before dispatch. The run uses one fresh HWND and one unique one-shot marker.
+See frozen-protocol.json (`frozen-protocol.json`). One initial frame from the generated invoice UI is sent through the Rust `amp-watch-window` route with the gpt-6.3-astra reviewed profile. The request and exact client-area PNG are locally validated immediately before dispatch. The run uses one fresh HWND and one unique one-shot marker.
 
 ## Result
 
@@ -24,9 +24,9 @@ The receipt returned no estimated or confirmed USD and no subscription units. Th
 
 ### Published-rate estimate
 
-At the published Standard rates, these 1,612 input and 50 output tokens correspond to **0.3724 ChatGPT credits** for GPT-6.3 Astra. The separate API Standard list-price equivalent is **$0.014896**. Applying Luna's published rates to the same token counts gives a **counterfactual** 0.004655 credits or $0.0001862 API list-price equivalent, an 80× rate difference. Luna was not called in E052; E050's reviewed Codex route rejected Luna before dispatch. The E052 receipt reports no actual USD or subscription units, so none of these values are confirmed spend. Tokenization and output length may also differ by model. [Official ChatGPT rate card](https://help.openai.com/en/articles/12642688-chatgpt-rate-card-for-plus-pro-and-business) · [OpenAI API pricing](https://developers.openai.com/api/docs/pricing). The formulas and source rates are preserved in [cost-estimate.json](cost-estimate.json).
+At the published Standard rates, these 1,612 input and 50 output tokens correspond to **0.3724 ChatGPT credits** for GPT-6.3 Astra. The separate API Standard list-price equivalent is **$0.014896**. Applying Luna's published rates to the same token counts gives a **counterfactual** 0.004655 credits or $0.0001862 API list-price equivalent, an 80× rate difference. Luna was not called in E052; E050's reviewed Codex route rejected Luna before dispatch. The E052 receipt reports no actual USD or subscription units, so none of these values are confirmed spend. Tokenization and output length may also differ by model. [Official ChatGPT rate card](https://help.openai.com/en/articles/12642688-chatgpt-rate-card-for-plus-pro-and-business) · [OpenAI API pricing](https://developers.openai.com/api/docs/pricing). The formulas and source rates are preserved in cost-estimate.json (`cost-estimate.json`).
 
-[audit_run.py](audit_run.py) checks the saved request validation, response, receipt, marker, event and summary without making another provider call.
+audit_run.py (`audit_run.py`) checks the saved request validation, response, receipt, marker, event and summary without making another provider call.
 
 ## Limits and next work
 

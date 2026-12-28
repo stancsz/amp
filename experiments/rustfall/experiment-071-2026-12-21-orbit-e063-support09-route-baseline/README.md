@@ -26,11 +26,11 @@ All paths below are relative to this experiment folder. SHA-256 values identify 
 
 | Source | SHA-256 / recorded value |
 | --- | --- |
-| [Frozen case catalog](../experiment-063-2026-12-21-orbit-live-30-task-holdout/frozen-cases.json) | `6942ff8f88c5d883b080991e3a1dbe8c72d0796611ee1cc2ee3c6eaccd480505` |
-| [Frozen protocol](../experiment-063-2026-12-21-orbit-live-30-task-holdout/frozen-protocol.json) | `6db19c314a50663c6b5aa110bb6da4a5ebb97c913f1cfc70f22040e6484f10aa` |
-| [Validated preflight attempt 006 manifest](../experiment-063-2026-12-21-orbit-live-30-task-holdout/runs/preflight-attempt-006/manifest.json) | `533dffe60c3b74240a32fa2161340cb6b58a724a357d7ee0f01ae851de498ada` |
-| [Live support-09 harness manifest](../experiment-063-2026-12-21-orbit-live-30-task-holdout/runs/dispatch/support-09/harness-manifest.json) | `1b5a99120fc08990c48f5f7db334154bd2a2d1bf3b1b9d0e488c78cb8ae17359` |
-| [E063 independent analysis](../experiment-063-2026-12-21-orbit-live-30-task-holdout/runs/analysis.json) | `30622cb1c90937ce171d16b0a09de56a86ca5850f88b47b5e56d7d0e8c1056ef` |
+| Frozen case catalog (`../experiment-063-2026-12-21-orbit-live-30-task-holdout/frozen-cases.json`) | `6942ff8f88c5d883b080991e3a1dbe8c72d0796611ee1cc2ee3c6eaccd480505` |
+| Frozen protocol (`../experiment-063-2026-12-21-orbit-live-30-task-holdout/frozen-protocol.json`) | `6db19c314a50663c6b5aa110bb6da4a5ebb97c913f1cfc70f22040e6484f10aa` |
+| Validated preflight attempt 006 manifest (`../experiment-063-2026-12-21-orbit-live-30-task-holdout/runs/preflight-attempt-006/manifest.json`) | `533dffe60c3b74240a32fa2161340cb6b58a724a357d7ee0f01ae851de498ada` |
+| Live support-09 harness manifest (`../experiment-063-2026-12-21-orbit-live-30-task-holdout/runs/dispatch/support-09/harness-manifest.json`) | `1b5a99120fc08990c48f5f7db334154bd2a2d1bf3b1b9d0e488c78cb8ae17359` |
+| E063 independent analysis (`../experiment-063-2026-12-21-orbit-live-30-task-holdout/runs/analysis.json`) | `30622cb1c90937ce171d16b0a09de56a86ca5850f88b47b5e56d7d0e8c1056ef` |
 | Driver binary hash pinned by the frozen protocol and harness | `61c108194c2424c0ba8a24db601bcda7d13e912f1b468a17dc1a7d24cb291740` |
 
 The frozen case catalog itself is covered by the protocol's recorded catalog hash. The preflight manifest records hashes for all three fixture sources: `support-desk.html` `1eff9b5dd12ccb39d5d445df7d8a6895657ede87598b9695d7b2a32fcd36182e`, `project-board.html` `6ed47886231f5242225ae05ee0a6a29c5552036a77bb59f89968c66af0ea8c9f`, and `release-monitor.html` `c357566330438d41c546b0503f94b701ba45a0716edfab1502176cdaf6969de8`.

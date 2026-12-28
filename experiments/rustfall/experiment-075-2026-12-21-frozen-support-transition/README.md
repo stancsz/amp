@@ -2,7 +2,7 @@
 
 ## Scope
 
-Added a versioned [`postcondition-bindings.json`](postcondition-bindings.json) sidecar and test-only adapter in [`src/transition.rs`](../src/transition.rs). The adapter hashes the included E063 `frozen-cases.json` bytes and requires that digest to match both the sidecar and frozen protocol before it maps `support-09` to the synthetic Support Desk fixture and CS-8164 status field. A negative test appends a byte and confirms the unchanged declarations are rejected. Historical E063 files remain unchanged.
+Added a versioned `postcondition-bindings.json` (`postcondition-bindings.json`) sidecar and test-only adapter in `src/transition.rs` (`../src/transition.rs`). The adapter hashes the included E063 `frozen-cases.json` bytes and requires that digest to match both the sidecar and frozen protocol before it maps `support-09` to the synthetic Support Desk fixture and CS-8164 status field. A negative test appends a byte and confirms the unchanged declarations are rejected. Historical E063 files remain unchanged.
 
 The adapter derives both complete state maps from the frozen E063 case. It checks the unique target row against `initial_status`, derives the postcondition from `changed_status`, and carries all three distractor records into the full-state comparison. The harness takes an initial snapshot, applies a synthetic status transition, records the event and reads its in-memory state. Verification requires the same run/reset, exactly one event, sequence +1, CS-8164 `RESOLVED`→`OPEN`, a fresh capture and exact equality for the full record map.
 

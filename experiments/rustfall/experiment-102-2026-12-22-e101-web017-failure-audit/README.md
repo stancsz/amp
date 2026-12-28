@@ -40,5 +40,5 @@ receipt linkage, dispatch/action/queue counts, cleanup fields, and the missing
 final DOM field. It writes `assessment.json` in this folder. A changed pinned
 input or failed assertion exits nonzero.
 
-See [assessment.json](assessment.json) for the check-by-check record and the
+See assessment.json (`assessment.json`) for the check-by-check record and the
 [E101 source evidence](../../../docs/research/2026-12-21-orbit-e101-edge-web017-repeat/README.md).

@@ -10,9 +10,9 @@ This exposes a queue-policy problem: drop-new preserves older pending screenshot
 
 ## Evidence
 
-- [Frozen protocol](frozen-protocol.json)
-- [Audited analysis](analysis.json)
-- [Saved watcher events and bridge manifest](runs/burst-attempt-001/)
-- [Per-call review and receipt records](runs/burst-attempt-001/amp-runs/)
+- Frozen protocol (`frozen-protocol.json`)
+- Audited analysis (`analysis.json`)
+- Saved watcher events and bridge manifest (`runs/burst-attempt-001/`)
+- Per-call review and receipt records (`runs/burst-attempt-001/amp-runs/`)
 
 The result is synthetic and does not estimate general task success, actual subscription cost, whole-PC energy, or Skydive/Freefall parity.

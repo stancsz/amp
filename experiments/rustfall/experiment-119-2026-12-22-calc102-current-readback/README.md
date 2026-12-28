@@ -14,7 +14,7 @@ Command:
 .\experiments\rustfall\target\debug\orbit.exe task-verify 14031088 27900 67664 calc102-initial-display
 ```
 
-The pinned catalog returned one exact `CalculatorResults` readback: `Display is 102`, `verified: true`, freshness age `0 ms` against a `1000 ms` budget. The full JSON result is in [`readback.json`](readback.json). It records HWND owner PID `27900`, UIA element PID `67664`, root HWND/PID, AutomationId, control type, source, value and freshness. These PIDs and HWND match the E112 window/process IDs, so this is a later read of the same window, not an independent app-instance sample.
+The pinned catalog returned one exact `CalculatorResults` readback: `Display is 102`, `verified: true`, freshness age `0 ms` against a `1000 ms` budget. The full JSON result is in `readback.json` (`readback.json`). It records HWND owner PID `27900`, UIA element PID `67664`, root HWND/PID, AutomationId, control type, source, value and freshness. These PIDs and HWND match the E112 window/process IDs, so this is a later read of the same window, not an independent app-instance sample.
 
 Provenance at the run: repository `HEAD` was `a365c410cc8ffdf3aa26a02877a4d88ee6f5674b`; the local debug binary SHA-256 was `AFC890189CF257F7B59DD0C3A1BD9CC0DC4B33C00B22D3E6C3A49DBA307FE007`. The pinned CALC-102 catalog is `experiment-107-2026-12-22-calc102-readback-catalog/task-ui-contracts.json`, SHA-256 `15868fdae93ad81648876ce96e36c739753444cdc9b3f80f8b0bf2808b60436c`. The binary hash records the E118-built executable used for E119; source edits after that readback are separate.
 

@@ -14,7 +14,7 @@ E067 also corrects the request description: the image is described as a captured
 
 The run must prove two unique non-synthetic Luna receipts and two correct visible-state answers, no actions, `capture_stop_reason: dispatch_limit`, and fewer than 28 captured frames. If the queue holds more trigger frames when the cap is reached, exact frame indices must appear in `undispatched_trigger_indices`. Queue drops and latest-state coalesces stay separately recorded. Actual Codex billing is unknown; any token-rate API-list equivalent is an estimate. One synthetic run cannot establish stable speed, real-app cost, energy, or Skydive/Freefall parity.
 
-The protocol was frozen before preflight. See [frozen-protocol.json](frozen-protocol.json).
+The protocol was frozen before preflight. See frozen-protocol.json (`frozen-protocol.json`).
 
 ## Results
 

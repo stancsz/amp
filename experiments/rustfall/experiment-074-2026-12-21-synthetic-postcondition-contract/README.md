@@ -2,7 +2,7 @@
 
 ## Scope
 
-Added a separate `PostconditionSpec` contract and deterministic comparison tests in [`src/postcondition.rs`](../src/postcondition.rs). `main.rs` registers the module only under `#[cfg(test)]`; no CLI, Plan, simulation, action gate, or input backend uses it. The expected target, field, exact operator and value are harness-owned test inputs. The checker validates schema and identifiers before reading, then checks target, field, run, reset generation, sequence, monotonic freshness and exact value.
+Added a separate `PostconditionSpec` contract and deterministic comparison tests in `src/postcondition.rs` (`../src/postcondition.rs`). `main.rs` registers the module only under `#[cfg(test)]`; no CLI, Plan, simulation, action gate, or input backend uses it. The expected target, field, exact operator and value are harness-owned test inputs. The checker validates schema and identifiers before reading, then checks target, field, run, reset generation, sequence, monotonic freshness and exact value.
 
 The `FixtureOracle` owns a small in-memory field map. Tests capture a baseline, update the fixture field, and read the current value back through the oracle. The oracle returns its own target identity and ignores the requested target when selecting state, so verifier identity checks still fail closed. This validates a harness-owned synthetic read path and comparison logic, but not E063 fixture loading, real application readback, a complete precondition/collateral-state contract, post-click verification, or live action safety.
 
