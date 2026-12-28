@@ -145,6 +145,34 @@ blockers, dependencies, leases and pending deliveries on each check. Select the
 next ready task while unrelated blocked work waits.
 An explicit host permission requirement still applies to host operations.
 
+## Report in the Orchestrator's thread
+
+Each Orchestrator reports to the user in its own project thread. On a material
+change, give one short project brief and 2-4 concise, attributed role bullets.
+Link roles to their accessible host threads or evidence. State what changed,
+the blocker and the next owner or step when relevant. Include the Orchestrator's
+own work and surface active nested teams under their responsible lead. Label
+relayed updates as relays and name their source. Never present a relay as a
+native post or infer delivery from a journal entry. If a link or status is
+unavailable, say so. Keep raw JSON, logs and private reasoning out of the brief.
+A2A and tool messages retain their required formats.
+
+Example
+
+The retry fix is ready for review. The nested investigation remains blocked
+on a fixture.
+
+- [Engineer](codex://threads/ENGINEER_THREAD_ID) - Submitted the retry fix for QA.
+- [QA](codex://threads/QA_THREAD_ID) - Reviewing the current revision next.
+- [Engineering Lead](codex://threads/LEAD_THREAD_ID) (relay from [Analyst](codex://threads/ANALYST_THREAD_ID)) - Waiting for
+  the fixture; the lead will request it from the owner.
+
+Verify the brief against current task revisions, host readback and available
+receipts. Confirm links and attribution, distinguish pending acknowledgment
+from verified work, and omit unchanged heartbeat noise. If host readback is
+unavailable, label the update unknown or reported. Keep structured evidence
+available separately for authorized inspection.
+
 ## Leases and recovery
 
 Workers record `tick` on observed progress before their 30-minute lease expires.

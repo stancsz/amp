@@ -188,6 +188,8 @@ with tempfile.TemporaryDirectory() as temp:
     for path in [entry, *sorted(guides)]:
         body = path.read_text(encoding="utf8")
         for link in re.findall(r"\]\(([^)]+)\)", body):
+            if re.fullmatch(r'codex://threads/[A-Za-z0-9_-]+', link):
+                continue
             target = (path.parent / link).resolve()
             assert target.is_relative_to(folder.resolve()) and target.is_file(), target
         if path == folder / "references/watch.md":

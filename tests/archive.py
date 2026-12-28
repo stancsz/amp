@@ -50,6 +50,8 @@ median = statistics.median(r['ms'] for r in ok)
 assert totals==[16962,1287,345] and median==2046
 for md in [*Path('.').glob('*.md'),*Path('docs').rglob('*.md')]:
     for link in re.findall(r'\]\(([^)]+)\)',md.read_text(encoding='utf8')):
+        if re.fullmatch(r'codex://threads/[A-Za-z0-9_-]+', link):
+            continue
         if link.startswith('https://'):
             continue
         target = md.parent/link
