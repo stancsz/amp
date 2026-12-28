@@ -39,6 +39,26 @@ def context_preflight():
             dict(good, constraints=good["evidence"]),
             dict(good, goal=goal + "\nObjective: Duplicate label"),
         ]
+        for tier, model in (("routine", "gpt-6-luna"), ("routine", "gpt-6.2-sol"),
+                            ("strong", "gpt-6.3-astra")):
+            env["AMP_" + tier.upper() + "_PROVIDER"] = "openai-api"
+            env["AMP_" + tier.upper() + "_MODEL"] = model
+            env["OPENAI_API_KEY"] = "offline-placeholder"
+            for packet in bad:
+                code, result = invoke(packet, "validate", "--review", "--request", "-", "--tier", tier)
+                assert code == 4 and result["code"] == "insufficient_context", (tier, model, result)
+                marker = Path(folder) / "native-intent"
+                code, result = invoke(packet, "run", "--provider", "advisor", "--tier", tier,
+                                      "--request", "-", "--once", str(marker))
+                assert code == 4 and result["code"] == "insufficient_context", (tier, model, result)
+                assert result["receipt"]["dispatch_count"] == 0 and not marker.exists()
+            code, result = invoke(good, "validate", "--review", "--request", "-", "--tier", tier)
+            assert code == 0 and "review_sha256" in result, result
+        code, result = invoke(bad[1], "validate", "--request", "-")
+        assert code == 0 and result["valid"], result
+        for key in list(env):
+            if key.startswith("AMP_") and key != "AMP_TELEMETRY" or key == "OPENAI_API_KEY":
+                del env[key]
         for tier in ("routine", "strong"):
             for packet in bad:
                 code, result = invoke(packet, "validate", "--review", "--request", "-", "--tier", tier)
