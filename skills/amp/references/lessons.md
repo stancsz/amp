@@ -1,4 +1,6 @@
-# Project recovery lessons
+# Project diagnostic lessons
+
+## Resolve competing diagnoses
 
 Consult when two diagnoses still imply different fixes after the local check. Skip advice when the next decisive check is known.
 

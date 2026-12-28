@@ -425,6 +425,9 @@ fn inspect(args: &[String]) -> Result<serde_json::Value> {
         && let Some(route) = profile.route
     {
         result["provider"] = json!(route.provider);
+        let enabled = (route.provider == "codex" && cfg!(feature = "codex"))
+            || (matches!(route.provider, "openrouter" | "openai-compatible") && cfg!(feature = "openrouter"));
+        result["provider_enabled"] = json!(enabled);
     }
     Ok(result)
 }

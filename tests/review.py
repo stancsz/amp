@@ -21,7 +21,9 @@ ASK = dict(schema_version=1, operation="ask", payload={},
 
 class Review(unittest.TestCase):
     def test_context_preflight(self):
-        subprocess.run([sys.executable, "-B", ROOT / "tests/tiers.py", BIN, "--context-only"], check=True)
+        result = subprocess.run([sys.executable, "-B", ROOT / "tests/tiers.py", BIN, "--context-only"],
+                                check=True, capture_output=True, text=True)
+        self.assertIn("Codex context preflight passed.", result.stdout)
 
     def setUp(self):
         folder = tempfile.TemporaryDirectory()

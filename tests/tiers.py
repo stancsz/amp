@@ -9,6 +9,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
 
 binary = Path(sys.argv[1]).resolve()
+if os.name == "nt":
+    binary = binary.with_suffix(".exe")
 def context_preflight():
     goal = ("Objective: Preserve provider availability after upgrades\n"
             "Proposed approach: Reject builds that disable enabled providers\n"
@@ -68,6 +70,36 @@ if len(sys.argv) > 2 and sys.argv[2] == "--context-only":
     print("Codex context preflight passed.")
     sys.exit(0)
 
+# Optional build-only check. Pass comma-separated enabled Cargo features as the
+# second argument (use 'none' for the default feature set).
+if len(sys.argv) > 2:
+    features = set(sys.argv[2].split(","))
+    with tempfile.TemporaryDirectory() as folder:
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith(("BABY_ASTRA_", "AMP_", "OPENAI_", "OPENROUTER_"))}
+        env.update(HOME=folder, USERPROFILE=folder, CODEX_HOME=folder)
+        settings = Path(folder) / ".env"
+        for provider, feature in (("codex", "codex"), ("openrouter", "openrouter"),
+                                  ("openai-compatible", "openrouter")):
+            for tier in ("routine", "strong"):
+                prefix = "AMP_" + tier.upper()
+                config = f"{prefix}_PROVIDER={provider}\n"
+                if provider != "codex":
+                    config += f"{prefix}_MODEL=test-model\n{prefix}_API_KEY=private-test-key\n"
+                if provider == "openai-compatible":
+                    config += f"{prefix}_BASE_URL=http://127.0.0.1:1234/v1\n"
+                settings.write_text(config, encoding="utf-8")
+                p = subprocess.run([binary, "config", "resolve", "--tier", tier],
+                                   env=env, cwd=folder, capture_output=True, timeout=8)
+                assert p.returncode == 0, (p.returncode, p.stdout, p.stderr)
+                result = json.loads(p.stdout)
+                assert result["provider"] == provider
+                assert result["provider_enabled"] is (feature in features), result
+                assert b"private-test-key" not in p.stdout + p.stderr
+    print("Configured provider build capabilities passed.")
+    sys.exit(0)
+
+
 packet = json.dumps(dict(schema_version=1, operation="ask", payload={},
     goal="Objective: Verify tier routing.\nProposed approach: Compare loopback results.\nUnresolved question: Does each tier use its configured model?",
     evidence=["The loopback server returns the requested model."],
@@ -107,6 +139,7 @@ with tempfile.TemporaryDirectory() as folder, HTTPServer(("127.0.0.1", 0), Handl
 
     def resolve(tier):
         result = cli("config", "resolve", "--tier", tier)
+        assert isinstance(result["provider_enabled"], bool)
         return result["provider"], result["model"], result["effort"]
 
     settings.write_text("AMP_ROUTINE_PROVIDER=\nAMP_STRONG_MODEL=\n")

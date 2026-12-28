@@ -192,8 +192,8 @@ with tempfile.TemporaryDirectory() as temp:
     subprocess.run(fresh + ["--upgrade"], check=True)
     backup, = set((home / ".amp-backups").iterdir()) - previous
     assert not (skill / "local-marker").exists()
-    assert guide.read_bytes() == (root / "skills/amp/references/swarm.md").read_bytes()
-    assert not (skill / "references/watch.md").exists()
+    assert swarm_guide.read_bytes() == (root / "skills/amp/references/swarm.md").read_bytes()
+    assert (skill / "references/watch.md").read_bytes() == (root / "skills/amp/references/watch.md").read_bytes()
     assert list((home / ".agents").rglob("SKILL.md")) == [skill / "SKILL.md"]
     assert not list((skill / "scripts").glob("swarm_*.py"))
     assert (skill / "SKILL.md").read_text(encoding="utf8").splitlines().count("## Swarm intents") == 1

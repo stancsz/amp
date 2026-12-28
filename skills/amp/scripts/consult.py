@@ -3,6 +3,8 @@ import argparse
 import json
 from pathlib import Path
 import re
+import os
+import shutil
 import subprocess
 import sys
 import time
@@ -215,6 +217,46 @@ def record_decision(scratch, report, reasons):
         note.write(f"\n- {decision} {json.dumps(evidence)}\n")
 
 
+def recovery_lesson(scratch, trigger=None):
+    """Bind Evo to this workspace, never to its default shared store."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    try:
+        from workspace import paths
+    finally:
+        sys.path.pop(0)
+
+    task = scratch.parent.name
+    memory, expected = paths(Path.cwd(), task, Path.home() / ".codex/project-notes")
+    if scratch.resolve(strict=True) != expected or memory.parent.resolve() != memory.parent:
+        raise ValueError("Unrecognized project scratch")
+    home = memory.parent / "evo"
+    if home.resolve() != home:
+        raise ValueError("Unexpected lesson directory")
+    binary = shutil.which("evo")
+    if not binary:
+        raise ValueError("Missing Evo")
+    command = [binary, "lesson", str(Path(__file__).resolve().parents[1])]
+    if trigger is None:
+        command.extend(["--record", "--trust"])
+        packet = sys.stdin.buffer.read(1048577)
+    else:
+        command.append("--lookup")
+        packet = json.dumps(dict(zip(("operation", "symptom", "condition"), trigger))).encode()
+    result = subprocess.run(command, env=dict(os.environ, EVO_HOME=str(home), EVO_PYTHON=sys.executable),
+                            input=packet, capture_output=True, timeout=10, check=True)
+    lesson = json.loads(result.stdout)["lesson"]
+    if lesson is not None:
+        if (not isinstance(lesson, dict) or set(lesson) != {"status", "diagnostic", "evidence", "failed"}
+                or not isinstance(lesson["failed"], list) or len(lesson["failed"]) > 5
+                or not all(re.fullmatch(r"[a-z0-9][a-z0-9_.-]{0,79}", name) for name in lesson["failed"])
+                or lesson["status"] not in ("hypothesis", "priority")
+                or not re.fullmatch(r"[a-z0-9][a-z0-9_.-]{0,79}", lesson["diagnostic"])
+                or type(lesson["evidence"]) is not int
+                or lesson["evidence"] < (2 if lesson["status"] == "priority" else 1)):
+            raise ValueError("Invalid lesson")
+    return lesson
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("failures", "minutes", "symptoms"):
@@ -225,6 +267,9 @@ def main():
     parser.add_argument("--attach", action="append", default=[])
     parser.add_argument("--tier", choices=["routine", "strong"], default="routine")
     parser.add_argument("--journal")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--lesson", nargs=3, metavar=("OPERATION", "SYMPTOM", "CONDITION"))
+    mode.add_argument("--record-recovery", action="store_true")
     parser.add_argument("--pqg-candidate")
     parser.add_argument("--pqg-project-root", type=Path)
     parser.add_argument("scratch", type=Path)
@@ -234,9 +279,19 @@ def main():
         parser.error("supply the current task SCRATCH.md")
     if bool(args.pqg_candidate) != bool(args.pqg_project_root) or (args.pqg_candidate and not args.authorized_slot):
         parser.error("PQG candidate requires project root and existing authorized ordinary slot")
+    if args.authorized_slot and (args.lesson or args.record_recovery):
+        parser.error("Lesson operations are offline only")
     if not args.authorized_slot:
-        print(json.dumps({"action": "consult-before-edit" if reasons else "normal-triage",
-                          "reasons": reasons}))
+        report = {"action": "consult-before-edit" if reasons else "normal-triage", "reasons": reasons}
+        if args.lesson or args.record_recovery:
+            try:
+                report["lesson"] = recovery_lesson(args.scratch, args.lesson)
+            except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+                report["lesson_unavailable"] = True
+                if args.record_recovery:
+                    print(json.dumps(report))
+                    return 3
+        print(json.dumps(report))
         return 2 if reasons else 0
     skill = (Path(__file__).resolve().parents[1] / "SKILL.md").read_text(encoding="utf8")
     if args.authorized_slot > 1 and "up to 20 focused consultations per task" not in skill:
@@ -245,7 +300,12 @@ def main():
     packet = sys.stdin.buffer.read()
     pqg = ({"candidate":args.pqg_candidate,"scratch":args.scratch,"root":args.pqg_project_root,
             "slot":args.authorized_slot} if args.pqg_candidate else None)
-    report = consult(packet, marker, args.attach, args.journal, tier=args.tier, pqg=pqg)
+    try:
+        report = consult(packet, marker, args.attach, args.journal, tier=args.tier, pqg=pqg)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        record_decision(args.scratch, dict(state="unknown", tier=args.tier), reasons)
+        raise
+    record_decision(args.scratch, report, reasons)
     print(json.dumps(dict(report, reasons=reasons)))
     return 0 if "advice" in report else 3
 

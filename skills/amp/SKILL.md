@@ -39,7 +39,7 @@ In an active Watch coordinator, follow the [AMP Watch recovery loop](references/
 
 Honor explicit stops immediately. Before ending substantive work, including a blocked handoff, reconstruct every requested outcome and later correction. Check each against current evidence. Reopen stale passes. Check claimed permission gaps against the actual grant and separate limits. Execute the highest-impact authorized next action now, before reporting. A ready plan, partial tests or spent consultation budget cannot justify stopping.
 
-Run [delivery_gate.py](scripts/delivery_gate.py) with Python and the [delivery checklist](delivery.md) on standard input when shell use is allowed. Otherwise apply the same rules in context. Watch uses only its embedded audit. Park only when every gap has an observed constraint or exhausted routes and an exact unlock. Continue independent work. Never turn an audit into permission or override a pause.
+Run delivery_gate.py (`scripts/delivery_gate.py`) with Python and the [delivery checklist](delivery.md) on standard input when shell use is allowed. Otherwise apply the same rules in context. Watch uses only its embedded audit. Park only when every gap has an observed constraint or exhausted routes and an exact unlock. Continue independent work. Never turn an audit into permission or override a pause.
 
 ## Optional Codex delegation
 
@@ -210,13 +210,13 @@ Inspect the exact artifact and target directly first. If evidence is missing, ga
 
 The automatic handler requests the routine tier. If a consequential decision remains unresolved after local checks, request the strong tier manually. Verify the served model from the receipt.
 
-Amp includes [one PostToolUse handler](scripts/auto_amp.py). A normal install leaves hook settings alone. The [hook installer](scripts/install_hook.py) defaults to local detection. For automatic consultation in one project, use `--mode selected --project-root PATH`. Add `--project-cwd PATH` for each permitted nested directory. Use absolute paths to existing directories. Only exact matches qualify. Replace legacy `--project` and `--warlink` registrations before enabling hooks. Review the command in Codex and avoid duplicate registrations. Choose `--mode all` only if you intend to allow consultations across projects.
+Amp includes one PostToolUse handler (`scripts/auto_amp.py`). A normal install leaves hook settings alone. The hook installer (`scripts/install_hook.py`) defaults to local detection. For automatic consultation in one project, use `--mode selected --project-root PATH`. Add `--project-cwd PATH` for each permitted nested directory. Use absolute paths to existing directories. Only exact matches qualify. Replace legacy `--project` and `--warlink` registrations before enabling hooks. Review the command in Codex and avoid duplicate registrations. Choose `--mode all` only if you intend to allow consultations across projects.
 
 The handler checks for repeated failures, ineffective changes and related regressions after tool results. A successful rerun clears the failed operation. The handler cannot see a final answer written after the last tool call. Before ending a turn, compare the actual outcome with the request. If a local check passed but the result still fails, report what changed, what remains wrong and which check would distinguish the remaining causes. Test any advice before acting on it.
 
 Create .codex/NO_AUTO_AMP in a working directory to opt out. NO_DISPATCH on its own line in task scratch holds calls. A fresh thread without kickoff gets a private ledger at its first signal. Keep the same task across retries. An active journal, conflicting receipts or missing evidence require manual reconciliation. When a host does not surface hook events, use the manual check below.
 
-At each failed prediction, resume and ten-minute checkpoint, update the same symptom's consecutive ineffective attempts, related symptoms and minutes of active debugging since measurable progress. Reframing the same edit, compiling or changing agents does not reset them. Run the [offline check](scripts/consult.py) before another edit. Example with two affected regions and a weak result:
+At each failed prediction, resume and ten-minute checkpoint, update the same symptom's consecutive ineffective attempts, related symptoms and minutes of active debugging since measurable progress. Reframing the same edit, compiling or changing agents does not reset them. Run the offline check (`scripts/consult.py`) before another edit. Example with two affected regions and a weak result:
 
 ```sh
 python "<amp-skill-dir>/scripts/consult.py" SCRATCH.md --failures 1 --minutes 8 --symptoms 2 --negligible

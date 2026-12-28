@@ -56,6 +56,15 @@ def alias_migration(home):
     return path, SWARM_ALIAS.encode()
 
 
+def enabled_providers(binary):
+    help_text = subprocess.check_output([binary, "run", "--help"], encoding="utf8")
+    statuses = re.findall(r"^([\w][\w -]*?) provider: (enabled|disabled)\b",
+                          help_text, re.IGNORECASE | re.MULTILINE)
+    if not statuses:
+        raise ValueError("Cannot determine provider capabilities from amp run --help")
+    return {name.lower() for name, status in statuses if status.lower() == "enabled"}
+
+
 def install(home, binary, bundle, upgrade, restore_alias=None):
     home = home.resolve()
     dest = home / ".cargo/bin" / EXE
