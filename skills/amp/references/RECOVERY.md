@@ -1,6 +1,6 @@
 # Recover without extending a finished task
 
-Consult when competing diagnoses imply different recovery actions. Skip advice when a discriminating check is already known.
+Consult when competing diagnoses imply different recovery actions and local evidence cannot settle the choice. Skip advice when a discriminating check is already known. Use the [decision checkpoints](checkpoints.md) for proactive recovery. At two failures or 15 stalled minutes, use Sol to distinguish causes. Escalate consequential recovery unresolved after Sol, or consequential recovery at three failures or 20 stalled minutes, to Astra when authorized. A decisive local check can settle the choice first.
 
 Follow the [blocking recovery gate](../SKILL.md) before broad execution.
 

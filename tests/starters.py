@@ -449,6 +449,12 @@ with tempfile.TemporaryDirectory() as temp:
 
     assert checkpoint().returncode == 0
     scratch = next((home / ".codex/project-notes").rglob("SCRATCH.md"))
+    # This fixture exercises legacy outcome selection independently of the
+    # decision protocol, which has its own checkpoint integration tests.
+    ledger = scratch.with_name("checkpoints.jsonl")
+    assert "<!-- amp-checkpoints: checkpoint-test -->" in scratch.read_text(encoding="utf8")
+    assert ledger.is_file()
+    ledger.unlink()
     scratch.write_text("## Outcomes\n- [ ] Export\n", encoding="utf8")
     candidates = scratch.with_name("candidates.json")
     candidate = dict(benefit=1, effort=1, basis="one row", check="inspect export")

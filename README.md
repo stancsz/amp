@@ -85,6 +85,8 @@ amp config resolve --tier routine
 amp config resolve --tier strong
 ~~~
 
+To route both advisor tiers through the fixed OpenAI API, build with `--features openai-api`, set `OPENAI_API_KEY` in the process environment, and configure `AMP_ROUTINE_PROVIDER=openai-api` with `AMP_ROUTINE_MODEL=gpt-6.2-sol` and `AMP_STRONG_PROVIDER=openai-api` with `AMP_STRONG_MODEL=gpt-6.3-astra`. For Luna routine work, set `AMP_ROUTINE_MODEL=gpt-6-luna` instead. Leave tier base URLs and API keys unset. Use `amp config resolve --tier routine` and `amp config resolve --tier strong` to check the local settings. These checks do not validate the key or contact the API.
+
 Use the [tier template](profiles/tiers.env.example) to select providers and models. For all three adapters, build with `--features codex,openrouter,openai-api`. OpenRouter and the direct OpenAI API accept text here and may incur charges. Direct API billing is separate from Codex. [Provider setup](docs/reference/PROVIDERS.md) · [Configuration](docs/reference/CONFIGURATION.md)
 
 ## Where did a second opinion help?
@@ -114,6 +116,8 @@ The last line should read `Retrospective self plus syntax correction [2] 38`. Th
 The [local Rust commands](docs/reference/EXECUTION.md) verify file identity and captured test results and run a prerequisite before broad QA. They work offline without Python or provider credentials. The [amp workflow](skills/README.md) uses these checks to verify delivery.
 
 ## Product Quality Gate
+
+Use the [decision checkpoints](skills/amp/references/checkpoints.md) to check decomposition, delegated taste, commitment, recovery and uncertain acceptance before consequential actions. The local gates record evidence and share the existing consultation allowance.
 
 A passing technical check is not necessarily a good final product. The existing local hook can surface evidence-triggered review candidates when an actual product sample first appears, matched iterations stagnate, the direct experience is still unknown after tests, or a planned operation crosses an explicit time boundary. Use the [PQG producer interface](skills/amp/references/product-quality.md) to record a checkpoint. No model calls are automatic from PQG; unresolved judgments use the existing authorized consultation path and shared budget.
 

@@ -1,7 +1,10 @@
-//! Local preflight for Codex advisor questions.
+//! Local preflight for Codex and native API advisor questions.
 use crate::{config::Profile, contract::Request};
 
 pub fn applies(provider: Option<&str>, profile: &Profile) -> bool {
+    if provider == Some("openai-api") && profile.route.is_some() {
+        return true;
+    }
     provider == Some("codex")
         && matches!(
             profile.model.as_str(),

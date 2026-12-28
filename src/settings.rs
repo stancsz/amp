@@ -1,6 +1,8 @@
 use crate::config::Result;
 use std::{env, fs, io::ErrorKind};
 
+pub const OPENAI_ENDPOINT: &str = "https://api.openai.com/v1/responses";
+
 fn value(file: &str, key: &str, process: Option<String>) -> Option<String> {
     process
         .or_else(|| {
@@ -64,6 +66,9 @@ impl Route {
         let mut key = get("API_KEY").unwrap_or_default();
         let (provider, endpoint) = match get("PROVIDER").as_deref().unwrap_or("codex") {
             "codex" if base.is_none() => ("codex", String::new()),
+            "openai-api" if base.is_none() && key.is_empty() => {
+                ("openai-api", OPENAI_ENDPOINT.to_owned())
+            }
             "openrouter" if base.is_none() => {
                 if key == "${OPENROUTER_API_KEY}" {
                     key = read("OPENROUTER_API_KEY").unwrap_or_default();
@@ -93,7 +98,16 @@ impl Route {
             }
             _ => return Err("invalid_tier_provider"),
         };
-        if provider != "codex" {
+        if provider == "openai-api" {
+            if !model.as_deref().is_some_and(|id| {
+                matches!(
+                    id,
+                    "gpt-6.3-astra" | "gpt-6.2-astra" | "gpt-6-luna" | "gpt-6.2-sol"
+                )
+            }) {
+                return Err("unsupported_model");
+            }
+        } else if provider != "codex" {
             if model.is_none() {
                 return Err("external_model_required");
             }
@@ -140,4 +154,33 @@ fn independent_tiers_and_blank_defaults() {
             .endpoint,
         "https://remote.test/v1/chat/completions"
     );
+}
+
+#[test]
+fn openai_api_tiers_use_fixed_endpoint_without_tier_credentials() {
+    let cfg = "AMP_ROUTINE_PROVIDER=openai-api\nAMP_ROUTINE_MODEL=gpt-6-luna\nAMP_STRONG_PROVIDER=openai-api\nAMP_STRONG_MODEL=gpt-6.3-astra";
+    let parse = |tier, s: &str| Route::parse(tier, |k| value(s, k, None));
+    let sol = parse(
+        "routine",
+        "AMP_ROUTINE_PROVIDER=openai-api\nAMP_ROUTINE_MODEL=gpt-6.2-sol",
+    )
+    .unwrap();
+    assert_eq!(sol.provider, "openai-api");
+    assert_eq!(sol.model.as_deref(), Some("gpt-6.2-sol"));
+    for (tier, model) in [("routine", "gpt-6-luna"), ("strong", "gpt-6.3-astra")] {
+        let route = parse(tier, cfg).unwrap();
+        assert_eq!(route.provider, "openai-api");
+        assert_eq!(route.endpoint, OPENAI_ENDPOINT);
+        assert_eq!(route.model.as_deref(), Some(model));
+    }
+    assert!(
+        parse(
+            "routine",
+            &format!("{cfg}\nAMP_ROUTINE_BASE_URL=https://example.com")
+        )
+        .is_err()
+    );
+    assert!(parse("strong", &format!("{cfg}\nAMP_STRONG_API_KEY=other")).is_err());
+    assert!(parse("routine", &format!("{cfg}\nAMP_ROUTINE_MODEL=other")).is_err());
+    assert!(parse("routine", "AMP_ROUTINE_PROVIDER=openai-api").is_err());
 }

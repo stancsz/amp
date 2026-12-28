@@ -30,6 +30,21 @@ class Automatic(unittest.TestCase):
                           tool_name="Bash", tool_input={"command":"private-canary"},
                           tool_response={"exit_code":0})
         self.sent = []
+        # These replay tests exercise legacy routing. New checkpoint behavior
+        # has separate integration tests with the real scaffold.
+        original_scaffold = hook.workspace.scaffold
+        def legacy_scaffold(*args, **kwargs):
+            memory, scratch = original_scaffold(*args, **kwargs)
+            import checkpoints
+            ledger = checkpoints.ledger_path(scratch)
+            if ledger.exists():
+                ledger.unlink()
+            scratch.write_text(scratch.read_text(encoding="utf-8").replace(
+                checkpoints.marker(scratch.parent.name), ""), encoding="utf-8")
+            return memory, scratch
+        scaffold_patch = patch.object(hook.workspace, "scaffold", side_effect=legacy_scaffold)
+        scaffold_patch.start()
+        self.addCleanup(scaffold_patch.stop)
 
     def ask(self, packet, marker, attachments, journal):
         self.assertNotIn(b"private-canary", packet)

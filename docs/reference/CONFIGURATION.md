@@ -8,7 +8,7 @@ Precedence runs from CLI flags to operation-specific environment variables, glob
 
 | Flag | Default | Maximum or choices |
 |---|---|---|
-| --model | gpt-6.3-astra | gpt-6.3-astra, gpt-6.2-astra, gpt-6-luna, fake, qwen3.5:4b, gemma4:e4b |
+| --model | gpt-6.3-astra | gpt-6.3-astra, gpt-6.2-astra, gpt-6.2-sol, gpt-6-luna, fake, qwen3.5:4b, gemma4:e4b |
 | --effort | low | low, medium, high |
 | --context | 800 | 65536 |
 | --answer | 100 | 8192 |
