@@ -1,6 +1,6 @@
 {
   "examples/swarm_sim_state.rs": "b0b54657914be245f47bf92079200db8adcfa968bf48e00368a40e8fb8f97912",
-  "skills/amp/references/swarm.md": "1fc196d3693f1d4c92ccde5efb74d19ba09f1f718bd7189a706d253ad3dc72de",
+  "skills/amp/references/swarm.md": "6aa1003f6525078b662768727f073c0faf1bb1b881cbd887524ca2a06f412ca8",
   "src/swarm/domain.rs": "221d2117085f9349a75c334fec7a039d2ef43015399ae318c3a210ec3a400b28",
   "src/swarm/mod.rs": "85a379059f5cf77a6aaf8248712f5f4d31114f0726dff990afef58f8331df766",
   "src/swarm/registry.rs": "e288de9108f40b0fe9056d48233aa0a5f02f9176e9af8c16f1f11eae110fc7df",
