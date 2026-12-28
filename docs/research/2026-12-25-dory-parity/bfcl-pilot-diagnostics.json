@@ -1,0 +1,15 @@
+{
+  "dory": {
+    "tool_calls": 114,
+    "repeated_in_task": 15,
+    "repeated_in_turn": 15,
+    "tool_errors": 17
+  },
+  "luna": {
+    "tool_calls": 100,
+    "repeated_in_task": 9,
+    "repeated_in_turn": 9,
+    "tool_errors": 11,
+    "invalid_actions": 2
+  }
+}

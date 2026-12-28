@@ -1,0 +1,21 @@
+{
+  "verified_utc": "2026-12-25T14:20:27.584824+00:00",
+  "commit": "a365c410cc8ffdf3aa26a02877a4d88ee6f5674b",
+  "worker": "Windows x86_64 MSVC, rustc 1.95.0",
+  "commands": {
+    "python -X utf8 -B tests/local_ci.py": 0,
+    "python -X utf8 -B tests/archive.py": 0,
+    "python -B test_repair.py": 0,
+    "python -B test_confirmation.py": 0,
+    "python -X utf8 -B verify_results.py": 0
+  },
+  "first_attempt": "Windows local_ci.py exited 1 because README linked runtime-analysis.json before creation. Created file and reran successfully.",
+  "unverified": "Ubuntu matrix and remote CI were not run.",
+  "logs": {
+    "windows-ci.log": "2293d63b5bd9bf1cb11691eaca45d6f18791e2a4226ac11c9152bee45712231f",
+    "windows-ci-v2.log": "a351a7a61276986aef1438d4268f9bb342c50ce97bfd45603f24418cb23bd0fe",
+    "archive-v2.log": "fd7950ab3cfebc96c8326f874c11763c6b8fab092d9f0ed7950159556488ba3d",
+    "rustc.log": "abdc1bc489c2aeee378732c66ad4b8944a35a36ec49db3aaba933c5143547a6e",
+    "toolchains.log": "5bc687feef61d37de16cbf52aba3c054058424e5e76abd9673a6c2964fb5d1fe"
+  }
+}

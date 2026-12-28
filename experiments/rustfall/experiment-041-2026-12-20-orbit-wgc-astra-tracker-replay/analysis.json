@@ -1,0 +1,224 @@
+{
+  "experiment": "Experiment041",
+  "date": "2026-12-20",
+  "frozen_protocol": "frozen-protocol.json",
+  "source_capture": "rustfall\\experiment-040-2026-12-20-orbit-wgc-project-tracker-transfer\\runs\\capture-attempt-002",
+  "production_capture_attempt": "capture-attempt-002",
+  "production_capture_hash_equivalence": true,
+  "model": "gpt-6.3-astra",
+  "context": 2048,
+  "standard_credit_rate_source": "https://help.openai.com/en/articles/12642688-chatgpt-rate-card-for-plus-pro-and-business",
+  "api_standard_price_source": "https://developers.openai.com/api/docs/pricing?context-length=long&latest-pricing=ultrafast&latest-pricing-expanded=true&site_locale=en",
+  "standard_credit_rates_per_million": {
+    "input": "200",
+    "cached_input": "10",
+    "output": "1000"
+  },
+  "api_standard_usd_rates_per_million": {
+    "input": "8",
+    "cached_input": "0.4",
+    "output": "40"
+  },
+  "capture_ms": {
+    "p50": 286.0,
+    "p95_nearest_rank": 303
+  },
+  "arms": {
+    "gated": {
+      "sequence_id": "e041-gated-astra-001",
+      "frames_in_sequence": 6,
+      "model_calls": 2,
+      "orchestrator_wall_ms": 7068,
+      "receipt_latency_ms": {
+        "p50": 3469.5,
+        "p95_nearest_rank": 3483
+      },
+      "first_text_ms": {
+        "p50": 1868.5,
+        "p95_nearest_rank": 1967
+      },
+      "amp_process_wall_ms": {
+        "p50": 3510.0,
+        "p95_nearest_rank": 3543
+      },
+      "tokens": {
+        "input": 3052,
+        "cached_input": 0,
+        "output": 56
+      },
+      "estimated_standard_credits": "0.6664",
+      "api_standard_list_price_estimate_usd": "0.026656",
+      "confirmed_subscription_usd": null,
+      "rubric": {
+        "successes": 2,
+        "dispatched_frames": 2
+      },
+      "per_frame": [
+        {
+          "frame_index": 1,
+          "receipt_elapsed_ms": 3456,
+          "first_text_ms": 1770,
+          "amp_process_wall_ms": 3477,
+          "input_tokens": 1526,
+          "cached_tokens": 0,
+          "output_tokens": 28,
+          "input_image_sha256": "77933d13343e63cf5b74ee0488f9ff2a51810491dd2e4174d8a3b142e7080e23",
+          "status_correct": true,
+          "ticket_correct": true,
+          "no_actions": true,
+          "rubric_success": true,
+          "summary": "AST-242 \u00e2\u20ac\u201d Wire Orbit frame watcher. Status: In progress."
+        },
+        {
+          "frame_index": 3,
+          "receipt_elapsed_ms": 3483,
+          "first_text_ms": 1967,
+          "amp_process_wall_ms": 3543,
+          "input_tokens": 1526,
+          "cached_tokens": 0,
+          "output_tokens": 28,
+          "input_image_sha256": "fc2fd9fcbd105258aa306ef6a383e8bbd00b411c5010db2339aa69ebab47ad5b",
+          "status_correct": true,
+          "ticket_correct": true,
+          "no_actions": true,
+          "rubric_success": true,
+          "summary": "AST-242 (Wire Orbit frame watcher) \u00e2\u20ac\u201d Status: Complete."
+        }
+      ]
+    },
+    "always": {
+      "sequence_id": "e041-always-astra-001",
+      "frames_in_sequence": 6,
+      "model_calls": 6,
+      "orchestrator_wall_ms": 22771,
+      "receipt_latency_ms": {
+        "p50": 3691.5,
+        "p95_nearest_rank": 4052
+      },
+      "first_text_ms": {
+        "p50": 2073.0,
+        "p95_nearest_rank": 2511
+      },
+      "amp_process_wall_ms": {
+        "p50": 3714.0,
+        "p95_nearest_rank": 4070
+      },
+      "tokens": {
+        "input": 9156,
+        "cached_input": 0,
+        "output": 168
+      },
+      "estimated_standard_credits": "1.9992",
+      "api_standard_list_price_estimate_usd": "0.079968",
+      "confirmed_subscription_usd": null,
+      "rubric": {
+        "successes": 6,
+        "dispatched_frames": 6
+      },
+      "per_frame": [
+        {
+          "frame_index": 1,
+          "receipt_elapsed_ms": 3552,
+          "first_text_ms": 2013,
+          "amp_process_wall_ms": 3570,
+          "input_tokens": 1526,
+          "cached_tokens": 0,
+          "output_tokens": 28,
+          "input_image_sha256": "77933d13343e63cf5b74ee0488f9ff2a51810491dd2e4174d8a3b142e7080e23",
+          "status_correct": true,
+          "ticket_correct": true,
+          "no_actions": true,
+          "rubric_success": true,
+          "summary": "AST-242 \u00e2\u20ac\u201d Wire Orbit frame watcher. Status: In progress."
+        },
+        {
+          "frame_index": 2,
+          "receipt_elapsed_ms": 4052,
+          "first_text_ms": 2130,
+          "amp_process_wall_ms": 4070,
+          "input_tokens": 1526,
+          "cached_tokens": 0,
+          "output_tokens": 28,
+          "input_image_sha256": "77933d13343e63cf5b74ee0488f9ff2a51810491dd2e4174d8a3b142e7080e23",
+          "status_correct": true,
+          "ticket_correct": true,
+          "no_actions": true,
+          "rubric_success": true,
+          "summary": "AST-242 \u00e2\u20ac\u201d Wire Orbit frame watcher. Status: In progress."
+        },
+        {
+          "frame_index": 3,
+          "receipt_elapsed_ms": 3703,
+          "first_text_ms": 2040,
+          "amp_process_wall_ms": 3726,
+          "input_tokens": 1526,
+          "cached_tokens": 0,
+          "output_tokens": 28,
+          "input_image_sha256": "fc2fd9fcbd105258aa306ef6a383e8bbd00b411c5010db2339aa69ebab47ad5b",
+          "status_correct": true,
+          "ticket_correct": true,
+          "no_actions": true,
+          "rubric_success": true,
+          "summary": "Task AST-242 (Wire Orbit frame watcher) is marked Complete."
+        },
+        {
+          "frame_index": 4,
+          "receipt_elapsed_ms": 3885,
+          "first_text_ms": 2511,
+          "amp_process_wall_ms": 3904,
+          "input_tokens": 1526,
+          "cached_tokens": 0,
+          "output_tokens": 28,
+          "input_image_sha256": "fc2fd9fcbd105258aa306ef6a383e8bbd00b411c5010db2339aa69ebab47ad5b",
+          "status_correct": true,
+          "ticket_correct": true,
+          "no_actions": true,
+          "rubric_success": true,
+          "summary": "Task AST-242 (Wire Orbit frame watcher) is marked Complete."
+        },
+        {
+          "frame_index": 5,
+          "receipt_elapsed_ms": 3653,
+          "first_text_ms": 2106,
+          "amp_process_wall_ms": 3670,
+          "input_tokens": 1526,
+          "cached_tokens": 0,
+          "output_tokens": 28,
+          "input_image_sha256": "fc2fd9fcbd105258aa306ef6a383e8bbd00b411c5010db2339aa69ebab47ad5b",
+          "status_correct": true,
+          "ticket_correct": true,
+          "no_actions": true,
+          "rubric_success": true,
+          "summary": "Task AST-242 (Wire Orbit frame watcher) is marked Complete."
+        },
+        {
+          "frame_index": 6,
+          "receipt_elapsed_ms": 3680,
+          "first_text_ms": 1922,
+          "amp_process_wall_ms": 3702,
+          "input_tokens": 1526,
+          "cached_tokens": 0,
+          "output_tokens": 28,
+          "input_image_sha256": "fc2fd9fcbd105258aa306ef6a383e8bbd00b411c5010db2339aa69ebab47ad5b",
+          "status_correct": true,
+          "ticket_correct": true,
+          "no_actions": true,
+          "rubric_success": true,
+          "summary": "Task AST-242 (Wire Orbit frame watcher) is marked Complete."
+        }
+      ]
+    }
+  },
+  "observed_call_reduction_fraction": 0.6666666666666667,
+  "observed_credit_savings": "1.3328",
+  "observed_credit_savings_fraction": 0.6666666666666666,
+  "api_list_price_savings_estimate_usd": "0.053312",
+  "api_list_price_savings_fraction": 0.6666666666666666,
+  "limits": [
+    "One synthetic project-tracker app and one six-frame sequence; repeated frames are not independent tasks.",
+    "One matched run per arm; timing differences are descriptive rather than stable performance estimates.",
+    "API list-price estimates are hypothetical: dispatch used the Codex subscription route, and receipt USD plus subscription cash usage are null.",
+    "E037 used gpt-6-luna; E039 uses gpt-6.3-astra, so cross-experiment model comparisons are not matched.",
+    "No whole-PC energy, independent app workflow, Skydive/Freefall parity, or broad reliability was measured."
+  ]
+}

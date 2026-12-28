@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>amp — A second opinion for coding agents</title>
+<meta name="description" content="Give your coding agent a second opinion on a patch, a failing test or a handful of frames. Try the amp CLI offline.">
+<style>
+:root{--paper:#f3efe5;--ink:#17231f;--muted:#64716b;--orange:#f05c35;--line:#b8c2b8;--green:#174c3e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+a{color:inherit;text-underline-offset:4px}
+.wrap{max-width:1180px;margin:auto;padding:0 40px}
+.nav{height:72px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);font-size:13px}
+.brand{font-weight:800;letter-spacing:-.04em;font-size:22px;text-decoration:none}
+.brand b{color:var(--orange)}
+.nav a{margin-left:24px}
+.hero{padding:78px 0 64px;display:grid;grid-template-columns:1.02fr .98fr;gap:48px;align-items:center}
+.eyebrow,.kicker{font:700 11px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.12em;color:var(--green)}
+h1{font-size:clamp(48px,7vw,86px);letter-spacing:-.075em;line-height:.92;margin:22px 0 24px}
+h1 em{font-family:Georgia,serif;font-weight:400;color:var(--orange)}
+.lede{font-size:19px;max-width:510px;color:#42514a}
+.actions{display:flex;gap:20px;align-items:center;margin-top:32px}
+.button{background:var(--ink);color:white;padding:13px 19px;text-decoration:none;font-size:14px;font-weight:700}
+.diagram{background:#fffdf8;border:1px solid var(--line);padding:24px;box-shadow:10px 10px 0 #d8d7cc;transform:rotate(1deg)}
+.diagram-head{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px;font:700 11px ui-monospace,monospace;letter-spacing:.08em}
+.diagram-head span:last-child{color:var(--orange)}
+.step{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:14px 0;border-bottom:1px solid #e5e4dc}
+.num{font:700 12px ui-monospace,monospace;color:var(--orange)}
+.step strong{display:block;font-size:15px}
+.step small{color:var(--muted);font-size:13px}
+.result{padding:14px;background:#e8eee7;font:12px/1.5 ui-monospace,monospace;color:var(--green)}
+.section{border-top:1px solid var(--line);padding:26px 0 70px;display:grid;grid-template-columns:1fr 2fr;gap:48px}
+.section h2{font-size:34px;letter-spacing:-.05em;line-height:1.05;margin:0}
+.section p{margin:0 0 15px;max-width:680px;color:#42514a}
+.foot{border-top:1px solid var(--line);padding:22px 0 42px;color:var(--muted);font:12px ui-monospace,monospace}
+@media(max-width:760px){.wrap{padding:0 22px}
+.nav{height:60px}
+.nav a{margin-left:12px}
+.hero{display:block;padding:54px 0 44px}
+.diagram{margin:42px 5px 14px;transform:none}
+.section{grid-template-columns:1fr;gap:20px;padding-bottom:48px}
+h1{font-size:58px}
+.lede{font-size:17px}
+}
+@media(max-width:420px){.nav a:nth-child(2){display:none}
+.actions{align-items:flex-start;flex-direction:column}
+}
+pre{background:var(--ink);color:#fffdf8;padding:24px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 ui-monospace,monospace}
+.section>div{min-width:0}
+.kicker{margin-bottom:12px}
+.section{padding-top:42px}
+.section h3{margin:0 0 4px;letter-spacing:-.02em}
+.section p+h3{margin-top:26px}
+.num,.diagram-head span:last-child{color:#a03515}
+h1 em{color:#cc401c}
+.foot{display:flex;flex-wrap:wrap;gap:20px}
+a:hover{ text-decoration-thickness:2px }
+@media(max-width:970px){.hero{grid-template-columns:1fr}.diagram{transform:none}.section{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="nav">
+<a class="brand" href="#top">am<b>p</b></a>
+<div><a href="#try">Try offline</a><a href="#setup">Setup</a><a href="https://github.com/stancsz/amp">GitHub ↗</a></div>
+</nav>
+<main id="top">
+<section class="hero">
+<div>
+<div class="eyebrow">amp / CLI + skill for coding agents</div>
+<h1>Show the work.<br><em>Then ask.</em></h1>
+<p class="lede">Give your coding agent a second opinion. It can show another model a patch, a failed test or a few frames of video, ask one question and check the answer locally.</p>
+<div class="actions"><a class="button" href="#try">Try amp offline ↓</a><a href="https://github.com/stancsz/amp/blob/main/skills/README.md">Installation guide ↗</a></div>
+</div>
+<aside class="diagram" aria-label="Review notes from Warlink Range 07">
+<div class="diagram-head"><span>WARLINK / RANGE 07</span><span>FIELD NOTES</span></div>
+<div class="step"><span class="num">01</span><div><strong>The task</strong><small>Check a 15-second cut against the original footage.</small></div></div>
+<div class="step"><span class="num">02</span><div><strong>The first pass</strong><small>A sample of frames looked right.</small></div></div>
+<div class="step"><span class="num">03</span><div><strong>Astra’s question</strong><small>Could a gap fall between the frames you picked?</small></div></div>
+<div class="step"><span class="num">04</span><div><strong>Luna’s next check</strong><small>Compare every frame with seconds 7–22 of the master.</small></div></div>
+<div class="result">15 SEC × 60 FPS = 900 FRAMES<br><a href="https://github.com/stancsz/amp/blob/main/docs/research/2026-12-20-luna-guidance/README.md">Read Luna’s report ↗</a></div>
+</aside>
+</section>
+<section class="section" id="try">
+<div><div class="kicker">01 / Quick start</div><h2>Two runs.<br>Zero API calls.</h2></div>
+<div>
+<p>With stable Rust installed, open a terminal in the <a href="https://github.com/stancsz/amp">amp checkout</a>. Both commands use a built-in test provider.</p>
+<pre><code>cargo run --locked --offline -- decide "Choose" --options A,B,C --provider fake
+
+cargo run --locked --offline -- run --request tests/fixtures/decide.json --profile compact-v1 --provider fake</code></pre>
+<p>Look for <strong>A</strong> on the first run and <strong>C</strong> in the second JSON response. The answers differ by design. That’s how you know the second run picked up the compact profile.</p>
+</div>
+</section>
+<section class="section" id="setup">
+<div><div class="kicker">02 / Working together</div><h2>Who writes?<br>Who reviews?</h2></div>
+<div>
+<h3><a href="https://github.com/stancsz/amp/blob/main/skills/README.md#codex-profiles">Pick a Codex profile</a></h3>
+<p>In Balanced, Astra leads and writes the copy, prompts and key documents. Luna checks sources, implements the layout and tests the result. Choose Solo to keep the work with Astra, or Economy for a Luna-led workflow.</p>
+<h3><a href="https://github.com/stancsz/amp/blob/main/profiles/tiers.env.example">Route the question</a></h3>
+<p>Which test fixture fits this case? Is this migration reversible? Set separate models for routine and high-stakes questions. Inspect each route offline before you authorize a live request. <a href="https://github.com/stancsz/amp/blob/main/docs/reference/PROVIDERS.md">Check providers and billing</a>.</p>
+<h3><a href="https://github.com/stancsz/amp/blob/main/skills/amp/review.md">Review the exact files</a></h3>
+<p>Approve a sample before scaling up. When the work is done, inspect the final files and record a separate verdict. If the files change, the earlier approval no longer covers them.</p>
+</div>
+</section>
+<section class="section">
+<div><div class="kicker">03 / Open research</div><h2>Was the hint<br>worth asking for?</h2></div>
+<div>
+<p>In one 40-task study, Luna passed 37 tasks alone and 38 with a delayed hint from Astra. A second solo retry also reached 38 after a retrospective syntax correction. The obvious next question is how much the extra attempt mattered.</p>
+<p><a href="https://github.com/stancsz/amp/blob/main/docs/research/2026-12-19-r56/README.md">Inspect the experiment</a> · <a href="https://github.com/stancsz/amp#replay-40-tasks-in-a-minute">Replay the scores locally</a></p>
+</div>
+</section>
+</main>
+<footer class="foot"><strong>amp</strong><a href="https://github.com/stancsz/amp">Source code</a><a href="https://github.com/stancsz/amp/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/stancsz/amp/blob/main/README.zh-CN.md">简体中文</a><a href="https://github.com/stancsz/amp/blob/main/LICENSE">MIT license</a></footer>
+</div>
+</body>
+</html>

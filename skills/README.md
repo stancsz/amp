@@ -13,6 +13,36 @@ python tools/install.py
 
 For an existing pair, inspect the installation and use `python tools/install.py --upgrade`. The installer backs up both components outside discovery. Restore with `python tools/install.py --restore BACKUP_DIRECTORY`. Verify `amp guard --help` and `amp task --help`, then start a fresh session and confirm one entry named amp. For other hosts copy the complete bundle to the host's skill directory and keep the matching CLI on PATH.
 
+## Optional cost-efficient setup
+
+Use this when Luna can handle routine work at lower cost. Keep Astra for decisions and final checks. The [setup script](../tools/cost_setup.py) sets automatic compaction to 64,000 tokens for Astra only. It preserves context windows, Luna defaults and your usual model. Savings depend on your workload and pricing.
+
+From the repository root with Python 3.11+ and Codex on PATH, preview and then apply.
+
+```sh
+python tools/cost_setup.py
+python tools/cost_setup.py --apply
+```
+
+If a global compaction threshold blocks setup, review it before running `python tools/cost_setup.py --apply --remove-global-limit`. This returns other models to their catalog defaults. Keep the printed backup path. Restart Codex and check `codex debug models` for `auto_compact_token_limit` on Astra and unchanged Luna entries.
+
+**Refresh automatically.** The script rebuilds the catalog from Codex’s local `models_cache.json`. On Windows, preview and enable the daily task in PowerShell from a trusted checkout that will stay in place.
+
+```powershell
+./tools/cost_refresh.ps1
+./tools/cost_refresh.ps1 -Enable
+```
+
+This refreshes immediately and schedules a daily run at 09:00 local time while signed in. On other hosts, schedule `python /absolute/path/to/tools/cost_setup.py --refresh` daily with the same Codex home and Codex on PATH.
+
+Refresh reads the latest models Codex has cached. A missing cache or one older than seven days leaves the previous catalog in place. Check your Codex sign-in, let Codex update its cache and retry `python tools/cost_setup.py --refresh`. Restart Codex to load a changed catalog.
+
+**Run Watch on Luna.** Select `gpt-6-luna` in the coordinator before [setting up Watch](amp/references/watch.md). For an authorized existing monitor, switch its coordinator in place. Check the next completed scheduled turn for the Luna model and the expected thread reads. Leave refresh outside the heartbeat.
+
+**Undo.** Run `./tools/cost_refresh.ps1 -Disable` or remove your scheduled refresh. Restore the previous catalog and compaction settings from the backup, keeping later edits. Restart Codex.
+
+For lightweight delegation, review the [short global AGENTS.md reference](../setup/AGENTS.md) and merge the parts you want into your existing instructions.
+
 ## Set up a project
 
 Installation copies the CLI and skill. It leaves global instructions and hooks unchanged. No hook is required.
@@ -112,3 +142,40 @@ python -I -B "$HOME/.agents/skills/amp/scripts/install_hook.py" --mode detect
 ```
 
 Choose the scope before installation. For automatic calls in selected working directories use `--mode selected --project PATH` and repeat --project as needed. Optionally add `--warlink ROOT` to recognize first-person grip issues there. Remove duplicate project registrations first. Review the command and enable the feature in Codex. The installer preserves other hooks and never grants trust. To change scope or uninstall, remove only the auto_amp.py entry in the user hooks.json first. Check the effective hook list after restart. Run `python -I -B tests/auto_amp.py` for offline regression tests.
+
+## Codex profiles
+
+Run `python tools/install.py --setup guided` for a profile picker and a confirmation prompt. Press Enter at confirmation to keep current files.
+
+Optional setup requires Python 3.11+. Run from the checkout after installing the matching bundle. Normal install, upgrade and restore leave these settings alone. Run preview again when upgrading.
+
+```sh
+python tools/install.py --setup status
+python tools/install.py --setup preview --mode balanced
+python tools/install.py --setup apply --mode balanced
+python tools/install.py --setup rollback
+```
+
+| Profile | Instructions | Execution limit and end-of-turn trigger |
+|---|---|---|
+| balanced (default) | Astra owns taste and authorship, views renders, listens to audio and plays games firsthand. Up to two fresh Luna workers use AMP. | 160,000 and 50% |
+| solo | Astra executes with project memory | Keep user values |
+| economy | Luna leads and executes with AMP | 100,000 and 40% |
+| custom | Exact selection via --modules | Supply --tokens or --percent for context |
+
+Balanced includes `creative-ownership`. To preview only this module on a fresh setup, run `python tools/install.py --setup preview --mode custom --modules creative-ownership`. Include any previously managed modules you want to keep. Astra writes the first draft and all revisions. Luna handles repetitive, token-heavy execution and implements approved material unchanged. Astra judges creative intent, visual quality, music, audiovisual timing and gameplay. Missing first-hand access leaves the corresponding judgment open. A review-only rule cannot satisfy authorship. An explicit all-prompts rule covers image, video and music prompts. A single medium alone leaves the broader requirement open.
+
+These are trial presets. Percentages govern when to compact. Context windows vary. Neither quality parity nor savings are guaranteed. Model selection, delegation, the optional goal clock and reporting are instructions to the host. They do not change subscriptions, force a model, schedule a daemon or authorize data transfer. A cached catalog entry does not establish account access.
+
+```sh
+python tools/install.py --setup preview --mode custom --modules project-memory,goal-audit
+python tools/install.py --setup preview --mode custom --modules context --tokens 160000 --percent 50
+python tools/install.py --setup preview --modules astra-review,creative-ownership,luna-execution,amp-usage,project-memory,goal-audit,context
+python tools/install.py --setup uninstall
+```
+
+Review the managed diff before using apply with the same flags. A selection replaces all prior AMP-managed modules. User-owned TOML keys win. The installer compares individual rules with user-written instructions after separating any previous managed block. It uses local English and Chinese patterns, numeric limits and normalized sentence matches. No language model receives the file. Status and preview list rule IDs under `semantic_rules`. Covered rules stay user-owned. Only missing rules are proposed. Recognized conflicts go to review and are skipped. Fenced examples, comments and block quotes are ignored. Unfamiliar phrasing or scope may be misclassified, so check the diff. A managed block that you edited by hand still requires manual reconciliation. Uninstall removes only managed settings. Rollback reverses the latest setup change if affected files still match. Local .codex/setup-backups can contain private configuration. Protect it like the originals. For an isolated destination use --home PATH before --setup. The target is PATH/.codex.
+
+Status shows cached windows and isolated CLI readback. Add --desktop PATH to probe a trusted desktop Codex runtime executable as well. Unsupported settings are skipped on first install. Offline --support both, tokens or none bypasses detection. Use only with independent evidence. Restart the client after changes. Readback does not prove compaction occurred.
+
+See [review and usage checks](amp/review.md) for review tickets, regression cases and local metering. Start with a representative sample. Compare matched work and distinct advisor receipts before claiming savings.

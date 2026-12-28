@@ -48,6 +48,13 @@ def remaining(scratch, inspected_now=None):
         elif not match[2].partition("|")[2].strip():
             print("Missing evidence:", row)
             status = 2
+    if status == 0 and (scratch.parent / "review.json").exists():
+        try:
+            from review import gate
+            gate(scratch.parent)
+        except (ImportError, OSError, ValueError, KeyError, TypeError, StopIteration) as error:
+            print("Review pending:", error)
+            return 2
     if inspected_now is not None and status != 2:
         try:
             record = scratch.with_name("evidence.json")
@@ -84,15 +91,12 @@ def scaffold(project, task, base):
     memory, scratch = paths(project, task, base)
     for path, headings in [
         (memory, ["Project memory", "Decisions and evidence", "Lessons and pitfalls"]),
-        (scratch, ["Task " + task, "Objective and plan\nUser / intended use / constraints / disappointing shortcut:",
+        (scratch, ["Task " + task, "Objective and plan\nMission / intended use / constraints / disappointing shortcut:\nFocus:\nReturn to:",
                    "Outcomes", "Milestones\n80/20 first delivery -> next -> later:"
                    "\nStart / 10-minute check / 20-minute delivery target:"
                    "\nVerified result / evidence / diminishing returns / next priority:",
                    "Current bet\nPrediction / smallest test / switch if:",
                    "Attempts and results\nObserved / keep or change / next action:",
-                   "Decisions\nLOCAL | choice | deciding check and result | next action"
-                   "\nCONSULT | choice | verified receipt ID, served model, marker, dispatch_count=1 | verification and action"
-                   "\nUNAVAILABLE | choice | unresolved risk and concrete boundary | next check",
                    "Astra suggestions and status", "Verification and next action"]),
     ]:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)

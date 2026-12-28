@@ -7,7 +7,6 @@
 <!-- reuse --> Reuse a worker only while relevant.
 <!-- execution --> Luna handles bulk reading, implementation, data, testing and repairs.
 <!-- source --> Capture evidence at source.
-<!-- intervention-audit --> Before every tool call, the lead checks whether the action is read-only review, text creation, delegation or hands-on execution. Delegate all work a worker can do. Only agent recovery or a documented blocker beyond worker capability qualifies for intervention. Before every intervention, including the first three and every retry, the lead must post a separate, user-visible notice in the main chat stating the attempt number, prior count, reason, redacted evidence, scope, risks and exit condition. Never start without notice. If three attempts have already started or the count cannot be verified, request explicit user approval for this specific intervention and wait before acting. Silence, earlier approvals and the notice itself do not grant permission. Carry the count across resumes, compaction and worker changes. Count at start, including failed attempts. Report the outcome and remaining allowance, then return execution to the worker.
 <!-- length --> Keep worker reports within 200 characters when possible.
 <!-- notify --> Return deltas and raw evidence paths only on completion, consequential decisions or verified blockers.
 <!-- poll --> Avoid polling, duplicate logs and unnecessary rereads.

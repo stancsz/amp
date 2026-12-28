@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-25",
+  "commit": "a365c410cc8ffdf3aa26a02877a4d88ee6f5674b",
+  "checkout": "dirty, with pre-existing changes",
+  "worker": "Windows",
+  "rustc": "1.95.0 (59807616e 2026-04-14)",
+  "target": "x86_64-pc-windows-msvc",
+  "cargo_net_offline": true,
+  "checks": [
+    {"command": "python -B tests/local_ci.py", "exit": 0},
+    {"command": "python -B tests/archive.py", "exit": 0, "records": 53, "dispatches": 52, "completions": 50},
+    {"command": "python -B docs/research/2026-12-25-dory-parity/test_evaluate.py", "exit": 0, "tests": 4},
+    {"command": "python -B docs/research/2026-12-25-dory-parity/test_tools_eval.py", "exit": 0, "tests": 3},
+    {"command": "python -B docs/research/2026-12-25-dory-parity/test_bfcl_harness.py", "exit": 0, "tests": 4},
+    {"command": "python -B docs/research/2026-12-25-dory-parity/tools_eval.py docs/research/2026-12-25-dory-parity/synthetic-dev-replay.jsonl", "exit": 0}
+  ],
+  "ubuntu_worker": "unverified",
+  "owned_listeners": "stopped and checked",
+  "brain_cli": "CanonicalStoreError during search. Interrupted external edit prevented safe canonical recovery. No store repair was attempted."
+}

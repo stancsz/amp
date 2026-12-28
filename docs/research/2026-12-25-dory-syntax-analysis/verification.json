@@ -1,0 +1,18 @@
+{
+  "timestamp_utc": "2026-12-25T23:00:11.895614+00:00",
+  "files": {
+    "README.md": "87f33ee26a3d8213293bdd41ea001513c64e945d91181f1948cdca63ea3c774c",
+    "replay.py": "64e3a59a7a9fb75f600f8aea074df8b3d82d3a10e2c5f59f0135df5fbed1a4da"
+  },
+  "checks": {
+    "offline_replay": 0,
+    "windows_msvc_offline_ci": 0,
+    "archive": 0,
+    "delegation_audit": 0
+  },
+  "private_log_hashes": {
+    "syntax-analysis-ci.log": "19577bd5f9a330044b862f4703759ac0c591eb958a4c9b83f1314e9ea6c80d38",
+    "syntax-analysis-archive.log": "fd7950ab3cfebc96c8326f874c11763c6b8fab092d9f0ed7950159556488ba3d",
+    "syntax-analysis-delegation-audit.json": "a493318df9b203288648ea3a50803ad8cc417fd7cfc7923a98836147224d19e6"
+  }
+}

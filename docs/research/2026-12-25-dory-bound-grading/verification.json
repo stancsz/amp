@@ -1,0 +1,24 @@
+{
+  "timestamp_utc": "2026-12-25T21:10:17.761995+00:00",
+  "files": {
+    "bound_grade.py": "5a89f80ac977a40a579dedbf8b959234d4a6471fae029f45b330c91ef34deda8",
+    "README.md": "33e0c9fbd65f6501214f3d9962998b1f85810bad304a3ab3cbdfaa7af716784b",
+    "test_bound_grade.py": "c2f6e9821db38bd3935824a00cb227d247c06b0bb556bce2a841115780da0914"
+  },
+  "checks": {
+    "focused_tests": 0,
+    "windows_msvc_offline_ci": 0,
+    "archive": 0,
+    "delegation_audit_utf8": 0
+  },
+  "private_log_hashes": {
+    "bound-ci.log": "e69cf47ce3dd5bea2734c9cfe8b126e146c8e62e81829d8c06d6d3662d018f2d",
+    "bound-archive.log": "fd7950ab3cfebc96c8326f874c11763c6b8fab092d9f0ed7950159556488ba3d",
+    "bound-delegation-audit.json": "b90ecb8cc944f0a27920f4a2c082d45236e97524fb9e28a775bbe7bfd11efbc9"
+  },
+  "limitations": [
+    "Synthetic runtime records only; no real inference or grading",
+    "Trusted recorder and independent runtime attestation required",
+    "Ubuntu unverified"
+  ]
+}

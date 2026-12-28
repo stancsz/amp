@@ -1,0 +1,14 @@
+{
+  "sources": {
+    "skills/amp/SKILL.md": "597fd87fd11baa95393e2bd067203dfcc33541b2e52b25768f40cadf804b8d80",
+    "skills/amp/references/engineering.md": "c1dcc549926d35562f078723d4280aa26a2de006d6106feb978786bfa2f44efe",
+    "skills/amp/references/recovery.md": "19d7d20fd0ff0aaa5af45e210d3192c5138e9dcf8fd65b9573d23b87be3e9722"
+  },
+  "excerpts": [
+    "Luna implements the decision. Test advice against independent evidence and reject conflicting or unauthorized actions. Reopen a decision on contradictory evidence, regression of a prior pass or unresolved acceptance. Reapply the selection rule only with an available allowance. Otherwise diagnose locally. Isolate the smallest counterexample, repair the failed method and retest changed outputs and their dependents. Compare independent passes with the saved baseline. Preserve user edits.",
+    "An inherited or new evidence-free timeout or two same-cause failures on runnable work block another broad attempt. Identify the failed assumption and execute a smaller discriminating check first. After an identity timeout verify the intended target directly. After a repair retest the known failure. Source edits alone cannot discharge the gate.",
+    "Start with the cheapest check that can expose the defect. Use fixed inputs, a controlled clock or a sanitized, labeled replay where appropriate. Turn recurring corrections into tests or lint rules. Fix failures before expanding the run. Then inspect changed visuals and exercise the affected workflow end to end on the same build. Run the project's required checks before delivery. A replay proves only the recorded case.",
+    "Consult when competing diagnoses imply different recovery actions. Skip advice when a discriminating check is already known.",
+    "Separate a wrong diagnosis from a failed implementation. Check whether the patch actually applied the proposed change within scope and parses. Fix a known syntax or scope error locally. If the cause remains disputed and the consultation is available, send the smallest failing input, expected and actual results, last passing behavior and competing explanations. Ask for one experiment with a prediction for each cause. Run it, then retest the original failure and the behavior that must survive."
+  ]
+}

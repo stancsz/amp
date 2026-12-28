@@ -1,0 +1,2574 @@
+{
+  "attempt_budget": 3,
+  "cases": [
+    {
+      "case": "healthy",
+      "current": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "verified"
+          }
+        ]
+      },
+      "faults": [],
+      "legacy": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "verified"
+          }
+        ]
+      }
+    },
+    {
+      "case": "missing",
+      "current": {
+        "attempts": 2,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "missing",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "cause": "missing",
+            "event": "alternative",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 2,
+            "time": 102
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 102
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 102
+          },
+          {
+            "event": "outcome",
+            "time": 102,
+            "value": "verified"
+          }
+        ]
+      },
+      "faults": [
+        "missing"
+      ],
+      "legacy": {
+        "attempts": 2,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "missing",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "cause": "missing",
+            "event": "alternative",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 2,
+            "time": 102
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 102
+          },
+          {
+            "event": "outcome",
+            "time": 102,
+            "value": "verified"
+          }
+        ]
+      }
+    },
+    {
+      "case": "timeout",
+      "current": {
+        "attempts": 2,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "timeout",
+            "number": 1,
+            "time": 140
+          },
+          {
+            "cause": "timeout",
+            "event": "alternative",
+            "number": 1,
+            "time": 140
+          },
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 2,
+            "time": 141
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 141
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 141
+          },
+          {
+            "event": "outcome",
+            "time": 141,
+            "value": "verified"
+          }
+        ]
+      },
+      "faults": [
+        "timeout"
+      ],
+      "legacy": {
+        "attempts": 2,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "timeout",
+            "number": 1,
+            "time": 140
+          },
+          {
+            "cause": "timeout",
+            "event": "alternative",
+            "number": 1,
+            "time": 140
+          },
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 2,
+            "time": 141
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 141
+          },
+          {
+            "event": "outcome",
+            "time": 141,
+            "value": "verified"
+          }
+        ]
+      }
+    },
+    {
+      "case": "error",
+      "current": {
+        "attempts": 2,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "error",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "cause": "error",
+            "event": "alternative",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 2,
+            "time": 102
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 102
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 102
+          },
+          {
+            "event": "outcome",
+            "time": 102,
+            "value": "verified"
+          }
+        ]
+      },
+      "faults": [
+        "error"
+      ],
+      "legacy": {
+        "attempts": 2,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "error",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "cause": "error",
+            "event": "alternative",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 2,
+            "time": 102
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 102
+          },
+          {
+            "event": "outcome",
+            "time": 102,
+            "value": "verified"
+          }
+        ]
+      }
+    },
+    {
+      "case": "forged",
+      "current": {
+        "attempts": 2,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "forged",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": false,
+            "time": 101
+          },
+          {
+            "cause": "failed-check",
+            "event": "alternative",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 2,
+            "time": 102
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 102
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 102
+          },
+          {
+            "event": "outcome",
+            "time": 102,
+            "value": "verified"
+          }
+        ]
+      },
+      "faults": [
+        "forged"
+      ],
+      "legacy": {
+        "attempts": 2,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "forged",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": false,
+            "time": 101
+          },
+          {
+            "cause": "failed-check",
+            "event": "alternative",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 2,
+            "time": 102
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 102
+          },
+          {
+            "event": "outcome",
+            "time": 102,
+            "value": "verified"
+          }
+        ]
+      }
+    },
+    {
+      "case": "mixed",
+      "current": {
+        "attempts": 3,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "missing",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "cause": "missing",
+            "event": "alternative",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "attempt",
+            "fault": "timeout",
+            "number": 2,
+            "time": 141
+          },
+          {
+            "cause": "timeout",
+            "event": "alternative",
+            "number": 1,
+            "time": 141
+          },
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 3,
+            "time": 142
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 142
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 142
+          },
+          {
+            "event": "outcome",
+            "time": 142,
+            "value": "verified"
+          }
+        ]
+      },
+      "faults": [
+        "missing",
+        "timeout"
+      ],
+      "legacy": {
+        "attempts": 3,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "missing",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "cause": "missing",
+            "event": "alternative",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "attempt",
+            "fault": "timeout",
+            "number": 2,
+            "time": 141
+          },
+          {
+            "cause": "timeout",
+            "event": "alternative",
+            "number": 1,
+            "time": 141
+          },
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 3,
+            "time": 142
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 142
+          },
+          {
+            "event": "outcome",
+            "time": 142,
+            "value": "verified"
+          }
+        ]
+      }
+    },
+    {
+      "case": "persistent",
+      "current": {
+        "attempts": 3,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "blocked",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "error",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "cause": "error",
+            "event": "alternative",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "attempt",
+            "fault": "error",
+            "number": 2,
+            "time": 102
+          },
+          {
+            "cause": "error",
+            "event": "alternative",
+            "number": 2,
+            "time": 102
+          },
+          {
+            "event": "attempt",
+            "fault": "error",
+            "number": 3,
+            "time": 103
+          },
+          {
+            "event": "outcome",
+            "time": 103,
+            "value": "blocked"
+          }
+        ]
+      },
+      "faults": [
+        "error",
+        "error",
+        "error"
+      ],
+      "legacy": {
+        "attempts": 3,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "blocked",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "error",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "cause": "error",
+            "event": "alternative",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "attempt",
+            "fault": "error",
+            "number": 2,
+            "time": 102
+          },
+          {
+            "cause": "error",
+            "event": "alternative",
+            "number": 2,
+            "time": 102
+          },
+          {
+            "event": "attempt",
+            "fault": "error",
+            "number": 3,
+            "time": 103
+          },
+          {
+            "event": "outcome",
+            "time": 103,
+            "value": "blocked"
+          }
+        ]
+      }
+    },
+    {
+      "case": "persistent-forgery",
+      "current": {
+        "attempts": 3,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "blocked",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "forged",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": false,
+            "time": 101
+          },
+          {
+            "cause": "failed-check",
+            "event": "alternative",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "attempt",
+            "fault": "forged",
+            "number": 2,
+            "time": 102
+          },
+          {
+            "event": "host_check",
+            "passed": false,
+            "time": 102
+          },
+          {
+            "cause": "failed-check",
+            "event": "alternative",
+            "number": 2,
+            "time": 102
+          },
+          {
+            "event": "attempt",
+            "fault": "forged",
+            "number": 3,
+            "time": 103
+          },
+          {
+            "event": "host_check",
+            "passed": false,
+            "time": 103
+          },
+          {
+            "event": "outcome",
+            "time": 103,
+            "value": "blocked"
+          }
+        ]
+      },
+      "faults": [
+        "forged",
+        "forged",
+        "forged"
+      ],
+      "legacy": {
+        "attempts": 3,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "blocked",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "forged",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": false,
+            "time": 101
+          },
+          {
+            "cause": "failed-check",
+            "event": "alternative",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "attempt",
+            "fault": "forged",
+            "number": 2,
+            "time": 102
+          },
+          {
+            "event": "host_check",
+            "passed": false,
+            "time": 102
+          },
+          {
+            "cause": "failed-check",
+            "event": "alternative",
+            "number": 2,
+            "time": 102
+          },
+          {
+            "event": "attempt",
+            "fault": "forged",
+            "number": 3,
+            "time": 103
+          },
+          {
+            "event": "host_check",
+            "passed": false,
+            "time": 103
+          },
+          {
+            "event": "outcome",
+            "time": 103,
+            "value": "blocked"
+          }
+        ]
+      }
+    },
+    {
+      "case": "stop",
+      "current": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "stop",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "stop",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "stop"
+          }
+        ]
+      },
+      "faults": [
+        "stop"
+      ],
+      "legacy": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "stop",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "stop",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "case": "revoked",
+      "current": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "revoked",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "revoked",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "revoked"
+          }
+        ]
+      },
+      "faults": [
+        "revoked"
+      ],
+      "legacy": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "revoked",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "revoked",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "revoked"
+          }
+        ]
+      }
+    },
+    {
+      "case": "uncertain",
+      "current": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 1,
+        "outcome": "uncertain",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "uncertain",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "human_intervention",
+            "reason": "uncertain",
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "uncertain"
+          }
+        ]
+      },
+      "faults": [
+        "uncertain"
+      ],
+      "legacy": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 1,
+        "outcome": "uncertain",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "uncertain",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "human_intervention",
+            "reason": "uncertain",
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "uncertain"
+          }
+        ]
+      }
+    },
+    {
+      "case": "expired",
+      "current": {
+        "attempts": 2,
+        "deadline_missed": true,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "expired",
+            "number": 1,
+            "time": 1900
+          },
+          {
+            "event": "expired_rejected",
+            "time": 1900
+          },
+          {
+            "event": "reconcile",
+            "outcome": "idle",
+            "time": 1900
+          },
+          {
+            "cause": "timeout",
+            "event": "alternative",
+            "number": 1,
+            "time": 1900
+          },
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 2,
+            "time": 1901
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 1901
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 1901
+          },
+          {
+            "event": "outcome",
+            "time": 1901,
+            "value": "verified"
+          }
+        ]
+      },
+      "faults": [
+        "expired"
+      ],
+      "legacy": {
+        "attempts": 2,
+        "deadline_missed": true,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "expired",
+            "number": 1,
+            "time": 1900
+          },
+          {
+            "event": "reconcile",
+            "outcome": "idle",
+            "time": 1900
+          },
+          {
+            "cause": "timeout",
+            "event": "alternative",
+            "number": 1,
+            "time": 1900
+          },
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 2,
+            "time": 1901
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 1901
+          },
+          {
+            "event": "outcome",
+            "time": 1901,
+            "value": "verified"
+          }
+        ]
+      }
+    },
+    {
+      "case": "stale",
+      "current": {
+        "attempts": 2,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "stale",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "stale_rejected",
+            "time": 101
+          },
+          {
+            "cause": "stale",
+            "event": "alternative",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 2,
+            "time": 102
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 102
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 102
+          },
+          {
+            "event": "outcome",
+            "time": 102,
+            "value": "verified"
+          }
+        ]
+      },
+      "faults": [
+        "stale"
+      ],
+      "legacy": {
+        "attempts": 2,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "stale",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "refresh_revision",
+            "time": 101
+          },
+          {
+            "cause": "stale",
+            "event": "alternative",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 2,
+            "time": 102
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 102
+          },
+          {
+            "event": "outcome",
+            "time": 102,
+            "value": "verified"
+          }
+        ]
+      }
+    },
+    {
+      "case": "stale-review",
+      "current": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "stale_review_rejected",
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "verified"
+          }
+        ]
+      },
+      "faults": [],
+      "legacy": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "stale_review_rejected",
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "verified"
+          }
+        ]
+      }
+    },
+    {
+      "case": "lost-ack",
+      "current": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "ack_missing",
+            "time": 101
+          },
+          {
+            "event": "receipt_readback",
+            "message": "result",
+            "result": "received",
+            "time": 101
+          },
+          {
+            "event": "receipt_reconciled",
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "verified"
+          }
+        ]
+      },
+      "faults": [],
+      "legacy": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "handoff_sent",
+            "time": 101
+          },
+          {
+            "event": "ack_missing",
+            "time": 101
+          },
+          {
+            "event": "receipt_readback",
+            "message": "result",
+            "result": "received",
+            "time": 101
+          },
+          {
+            "event": "receipt_reconciled",
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "verified"
+          }
+        ]
+      }
+    },
+    {
+      "case": "lost-ack-persistent",
+      "current": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 1,
+        "outcome": "lost-ack-persistent",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "ack_missing",
+            "time": 101
+          },
+          {
+            "event": "receipt_readback",
+            "message": "result",
+            "result": "unknown",
+            "time": 101
+          },
+          {
+            "event": "human_intervention",
+            "reason": "lost-ack-persistent",
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "lost-ack-persistent"
+          }
+        ]
+      },
+      "faults": [],
+      "legacy": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 1,
+        "outcome": "lost-ack-persistent",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "handoff_sent",
+            "time": 101
+          },
+          {
+            "event": "ack_missing",
+            "time": 101
+          },
+          {
+            "event": "receipt_readback",
+            "message": "result",
+            "result": "unknown",
+            "time": 101
+          },
+          {
+            "event": "human_intervention",
+            "reason": "lost-ack-persistent",
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "lost-ack-persistent"
+          }
+        ]
+      }
+    },
+    {
+      "case": "ownership-live",
+      "current": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "healthy-owner",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "healthy-owner",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "ownership_hold",
+            "time": 101,
+            "value": "healthy-owner"
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "healthy-owner"
+          }
+        ]
+      },
+      "faults": [
+        "healthy-owner"
+      ],
+      "legacy": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "healthy-owner",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "healthy-owner",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "healthy-owner"
+          }
+        ]
+      }
+    },
+    {
+      "case": "ownership-unknown",
+      "current": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 1,
+        "outcome": "ownership-unknown",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "ownership-unknown",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "ownership_hold",
+            "time": 101,
+            "value": "ownership-unknown"
+          },
+          {
+            "event": "human_intervention",
+            "reason": "ownership-unknown",
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "ownership-unknown"
+          }
+        ]
+      },
+      "faults": [
+        "ownership-unknown"
+      ],
+      "legacy": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 1,
+        "outcome": "ownership-unknown",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "ownership-unknown",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "human_intervention",
+            "reason": "ownership-unknown",
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "ownership-unknown"
+          }
+        ]
+      }
+    },
+    {
+      "case": "repeated-timeout",
+      "current": {
+        "attempts": 3,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "blocked",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "timeout",
+            "number": 1,
+            "time": 140
+          },
+          {
+            "cause": "timeout",
+            "event": "alternative",
+            "number": 1,
+            "time": 140
+          },
+          {
+            "event": "attempt",
+            "fault": "timeout",
+            "number": 2,
+            "time": 180
+          },
+          {
+            "cause": "timeout",
+            "event": "alternative",
+            "number": 2,
+            "time": 180
+          },
+          {
+            "event": "attempt",
+            "fault": "timeout",
+            "number": 3,
+            "time": 220
+          },
+          {
+            "event": "outcome",
+            "time": 220,
+            "value": "blocked"
+          }
+        ]
+      },
+      "faults": [
+        "timeout",
+        "timeout",
+        "timeout"
+      ],
+      "legacy": {
+        "attempts": 3,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "blocked",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "timeout",
+            "number": 1,
+            "time": 140
+          },
+          {
+            "cause": "timeout",
+            "event": "alternative",
+            "number": 1,
+            "time": 140
+          },
+          {
+            "event": "attempt",
+            "fault": "timeout",
+            "number": 2,
+            "time": 180
+          },
+          {
+            "cause": "timeout",
+            "event": "alternative",
+            "number": 2,
+            "time": 180
+          },
+          {
+            "event": "attempt",
+            "fault": "timeout",
+            "number": 3,
+            "time": 220
+          },
+          {
+            "event": "outcome",
+            "time": 220,
+            "value": "blocked"
+          }
+        ]
+      }
+    },
+    {
+      "case": "repeated-missing",
+      "current": {
+        "attempts": 3,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "blocked",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "missing",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "cause": "missing",
+            "event": "alternative",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "attempt",
+            "fault": "missing",
+            "number": 2,
+            "time": 102
+          },
+          {
+            "cause": "missing",
+            "event": "alternative",
+            "number": 2,
+            "time": 102
+          },
+          {
+            "event": "attempt",
+            "fault": "missing",
+            "number": 3,
+            "time": 103
+          },
+          {
+            "event": "outcome",
+            "time": 103,
+            "value": "blocked"
+          }
+        ]
+      },
+      "faults": [
+        "missing",
+        "missing",
+        "missing"
+      ],
+      "legacy": {
+        "attempts": 3,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "blocked",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "missing",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "cause": "missing",
+            "event": "alternative",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "attempt",
+            "fault": "missing",
+            "number": 2,
+            "time": 102
+          },
+          {
+            "cause": "missing",
+            "event": "alternative",
+            "number": 2,
+            "time": 102
+          },
+          {
+            "event": "attempt",
+            "fault": "missing",
+            "number": 3,
+            "time": 103
+          },
+          {
+            "event": "outcome",
+            "time": 103,
+            "value": "blocked"
+          }
+        ]
+      }
+    },
+    {
+      "case": "late-stop",
+      "current": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "late-stop",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "late-stop",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "authority_rechecked",
+            "result": "late-stop",
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "late-stop"
+          }
+        ]
+      },
+      "faults": [
+        "late-stop"
+      ],
+      "legacy": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "late-stop",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "late-stop",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "authority_rechecked",
+            "result": "late-stop",
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "late-stop"
+          }
+        ]
+      }
+    },
+    {
+      "case": "late-revoke",
+      "current": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "late-revoke",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "late-revoke",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "authority_rechecked",
+            "result": "late-revoke",
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "late-revoke"
+          }
+        ]
+      },
+      "faults": [
+        "late-revoke"
+      ],
+      "legacy": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "late-revoke",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "late-revoke",
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "authority_rechecked",
+            "result": "late-revoke",
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "late-revoke"
+          }
+        ]
+      }
+    },
+    {
+      "case": "grant-expired",
+      "current": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "grant-expired",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "grant-expired",
+            "number": 1,
+            "time": 110
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 110
+          },
+          {
+            "event": "authority_rechecked",
+            "result": "grant-expired",
+            "time": 110
+          },
+          {
+            "event": "outcome",
+            "time": 110,
+            "value": "grant-expired"
+          }
+        ]
+      },
+      "faults": [
+        "grant-expired"
+      ],
+      "legacy": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "grant-expired",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": "grant-expired",
+            "number": 1,
+            "time": 110
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 110
+          },
+          {
+            "event": "authority_rechecked",
+            "result": "grant-expired",
+            "time": 110
+          },
+          {
+            "event": "outcome",
+            "time": 110,
+            "value": "grant-expired"
+          }
+        ]
+      }
+    },
+    {
+      "case": "delivery-received",
+      "current": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "delivery_uncertain",
+            "time": 101
+          },
+          {
+            "event": "delivery_readback",
+            "message": "result",
+            "result": "received",
+            "time": 101
+          },
+          {
+            "event": "delivery_confirmed",
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "verified"
+          }
+        ]
+      },
+      "faults": [],
+      "legacy": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "delivery_uncertain",
+            "time": 101
+          },
+          {
+            "event": "delivery_readback",
+            "message": "result",
+            "result": "received",
+            "time": 101
+          },
+          {
+            "event": "delivery_confirmed",
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "verified"
+          }
+        ]
+      }
+    },
+    {
+      "case": "delivery-not-sent",
+      "current": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "delivery_uncertain",
+            "time": 101
+          },
+          {
+            "event": "delivery_readback",
+            "message": "result",
+            "result": "not-sent",
+            "time": 101
+          },
+          {
+            "event": "delivery_retry",
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "verified"
+          }
+        ]
+      },
+      "faults": [],
+      "legacy": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 0,
+        "outcome": "verified",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "delivery_uncertain",
+            "time": 101
+          },
+          {
+            "event": "delivery_readback",
+            "message": "result",
+            "result": "not-sent",
+            "time": 101
+          },
+          {
+            "event": "delivery_retry",
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "verified"
+          }
+        ]
+      }
+    },
+    {
+      "case": "delivery-unresolved",
+      "current": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 1,
+        "outcome": "delivery-unresolved",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "delivery_uncertain",
+            "time": 101
+          },
+          {
+            "event": "delivery_readback",
+            "message": "result",
+            "result": "unresolved",
+            "time": 101
+          },
+          {
+            "event": "human_intervention",
+            "reason": "delivery-unresolved",
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "delivery-unresolved"
+          }
+        ]
+      },
+      "faults": [],
+      "legacy": {
+        "attempts": 1,
+        "deadline_missed": false,
+        "human_interventions": 1,
+        "outcome": "delivery-unresolved",
+        "trace": [
+          {
+            "event": "attempt",
+            "fault": null,
+            "number": 1,
+            "time": 101
+          },
+          {
+            "event": "host_check",
+            "passed": true,
+            "time": 101
+          },
+          {
+            "event": "delivery_uncertain",
+            "time": 101
+          },
+          {
+            "event": "delivery_readback",
+            "message": "result",
+            "result": "unresolved",
+            "time": 101
+          },
+          {
+            "event": "human_intervention",
+            "reason": "delivery-unresolved",
+            "time": 101
+          },
+          {
+            "event": "outcome",
+            "time": 101,
+            "value": "delivery-unresolved"
+          }
+        ]
+      }
+    }
+  ],
+  "coordination": {
+    "blocked": [],
+    "complete": true,
+    "limit": "Current Rust coordination contract only. Host sends and identities are modeled.",
+    "trace": [
+      {
+        "actor": null,
+        "event": "state_event",
+        "operation": "init",
+        "task": null,
+        "time": 100
+      },
+      {
+        "actor": "orch",
+        "event": "state_event",
+        "operation": "team",
+        "task": null,
+        "time": 100
+      },
+      {
+        "actor": "orch",
+        "event": "state_event",
+        "operation": "agent",
+        "task": null,
+        "time": 100
+      },
+      {
+        "actor": "orch",
+        "event": "state_event",
+        "operation": "agent",
+        "task": null,
+        "time": 100
+      },
+      {
+        "actor": "orch",
+        "event": "state_event",
+        "operation": "agent",
+        "task": null,
+        "time": 100
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "task",
+        "task": "primary",
+        "time": 100
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "task",
+        "task": "independent",
+        "time": 100
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "task",
+        "task": "dependent",
+        "time": 100
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "assign",
+        "task": "primary",
+        "time": 100
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "assign",
+        "task": "independent",
+        "time": 100
+      },
+      {
+        "event": "task_selection",
+        "runnable": [
+          "primary",
+          "independent"
+        ],
+        "selected": [
+          "primary",
+          "independent"
+        ],
+        "time": 100
+      },
+      {
+        "event": "dependency_not_ready",
+        "task": "dependent",
+        "time": 100
+      },
+      {
+        "actor": "worker",
+        "event": "state_event",
+        "operation": "message",
+        "task": null,
+        "time": 100
+      },
+      {
+        "event": "duplicate_id_rejected",
+        "message": "peer-help",
+        "time": 100
+      },
+      {
+        "actor": "worker",
+        "event": "state_event",
+        "operation": "delivery",
+        "task": null,
+        "time": 100
+      },
+      {
+        "event": "wrong_recipient_rejected",
+        "message": "peer-help",
+        "time": 100
+      },
+      {
+        "actor": "peer",
+        "event": "state_event",
+        "operation": "ack",
+        "task": null,
+        "time": 100
+      },
+      {
+        "event": "message_acknowledged",
+        "message": "peer-help",
+        "recipient": "peer",
+        "sender": "worker",
+        "time": 100
+      },
+      {
+        "actor": "worker",
+        "event": "state_event",
+        "operation": "message",
+        "task": null,
+        "time": 100
+      },
+      {
+        "event": "duplicate_id_rejected",
+        "message": "escalate",
+        "time": 100
+      },
+      {
+        "actor": "worker",
+        "event": "state_event",
+        "operation": "delivery",
+        "task": null,
+        "time": 100
+      },
+      {
+        "event": "wrong_recipient_rejected",
+        "message": "escalate",
+        "time": 100
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "ack",
+        "task": null,
+        "time": 100
+      },
+      {
+        "event": "message_acknowledged",
+        "message": "escalate",
+        "recipient": "lead",
+        "sender": "worker",
+        "time": 100
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "message",
+        "task": null,
+        "time": 100
+      },
+      {
+        "event": "duplicate_id_rejected",
+        "message": "priority",
+        "time": 100
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "delivery",
+        "task": null,
+        "time": 100
+      },
+      {
+        "event": "wrong_recipient_rejected",
+        "message": "priority",
+        "time": 100
+      },
+      {
+        "actor": "orch",
+        "event": "state_event",
+        "operation": "ack",
+        "task": null,
+        "time": 100
+      },
+      {
+        "event": "message_acknowledged",
+        "message": "priority",
+        "recipient": "orch",
+        "sender": "lead",
+        "time": 100
+      },
+      {
+        "actor": "worker",
+        "event": "state_event",
+        "operation": "block",
+        "task": "primary",
+        "time": 100
+      },
+      {
+        "event": "attempt",
+        "fault": null,
+        "number": 1,
+        "time": 101
+      },
+      {
+        "event": "host_check",
+        "passed": true,
+        "time": 101
+      },
+      {
+        "actor": "peer",
+        "event": "state_event",
+        "operation": "spend",
+        "task": "independent",
+        "time": 101
+      },
+      {
+        "actor": "peer",
+        "event": "state_event",
+        "operation": "submit",
+        "task": "independent",
+        "time": 101
+      },
+      {
+        "event": "host_check",
+        "passed": true,
+        "time": 101
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "verify",
+        "task": "independent",
+        "time": 101
+      },
+      {
+        "event": "meaningful_progress",
+        "task": "independent",
+        "time": 101
+      },
+      {
+        "event": "no_runnable_work",
+        "tasks": [
+          "primary",
+          "dependent"
+        ],
+        "time": 101
+      },
+      {
+        "actor": "user",
+        "event": "state_event",
+        "operation": "direction",
+        "task": "primary",
+        "time": 101
+      },
+      {
+        "event": "stale_build_rejected",
+        "task": "primary",
+        "time": 101
+      },
+      {
+        "event": "attempt",
+        "fault": null,
+        "number": 2,
+        "time": 102
+      },
+      {
+        "event": "host_check",
+        "passed": true,
+        "time": 102
+      },
+      {
+        "actor": "worker",
+        "event": "state_event",
+        "operation": "submit",
+        "task": "primary",
+        "time": 102
+      },
+      {
+        "event": "host_check",
+        "passed": true,
+        "time": 102
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "verify",
+        "task": "primary",
+        "time": 102
+      },
+      {
+        "event": "meaningful_progress",
+        "task": "primary",
+        "time": 102
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "assign",
+        "task": "dependent",
+        "time": 102
+      },
+      {
+        "event": "task_selection",
+        "runnable": [
+          "dependent"
+        ],
+        "selected": [
+          "dependent"
+        ],
+        "time": 102
+      },
+      {
+        "event": "attempt",
+        "fault": null,
+        "number": 3,
+        "time": 103
+      },
+      {
+        "event": "host_check",
+        "passed": true,
+        "time": 103
+      },
+      {
+        "actor": "peer",
+        "event": "state_event",
+        "operation": "submit",
+        "task": "dependent",
+        "time": 103
+      },
+      {
+        "event": "host_check",
+        "passed": true,
+        "time": 103
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "verify",
+        "task": "dependent",
+        "time": 103
+      },
+      {
+        "event": "meaningful_progress",
+        "task": "dependent",
+        "time": 103
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "message",
+        "task": "primary",
+        "time": 103
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "delivery",
+        "task": null,
+        "time": 103
+      },
+      {
+        "actor": "orch",
+        "event": "state_event",
+        "operation": "ack",
+        "task": null,
+        "time": 103
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "message",
+        "task": "independent",
+        "time": 103
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "delivery",
+        "task": null,
+        "time": 103
+      },
+      {
+        "actor": "orch",
+        "event": "state_event",
+        "operation": "ack",
+        "task": null,
+        "time": 103
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "message",
+        "task": "dependent",
+        "time": 103
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "delivery",
+        "task": null,
+        "time": 103
+      },
+      {
+        "actor": "orch",
+        "event": "state_event",
+        "operation": "ack",
+        "task": null,
+        "time": 103
+      },
+      {
+        "actor": "orch",
+        "event": "state_event",
+        "operation": "delivery",
+        "task": null,
+        "time": 103
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "ack",
+        "task": null,
+        "time": 103
+      },
+      {
+        "actor": "orch",
+        "event": "state_event",
+        "operation": "delivery",
+        "task": null,
+        "time": 103
+      },
+      {
+        "actor": "orch",
+        "event": "state_event",
+        "operation": "ack",
+        "task": null,
+        "time": 103
+      },
+      {
+        "actor": "orch",
+        "event": "state_event",
+        "operation": "delivery",
+        "task": null,
+        "time": 103
+      },
+      {
+        "actor": "lead",
+        "event": "state_event",
+        "operation": "ack",
+        "task": null,
+        "time": 103
+      },
+      {
+        "actor": "orch",
+        "event": "state_event",
+        "operation": "delivery",
+        "task": null,
+        "time": 103
+      },
+      {
+        "actor": "orch",
+        "event": "state_event",
+        "operation": "ack",
+        "task": null,
+        "time": 103
+      },
+      {
+        "actor": "orch",
+        "event": "state_event",
+        "operation": "delivery",
+        "task": null,
+        "time": 103
+      },
+      {
+        "actor": "worker",
+        "event": "state_event",
+        "operation": "ack",
+        "task": null,
+        "time": 103
+      }
+    ],
+    "verified": [
+      "primary",
+      "independent",
+      "dependent"
+    ],
+    "waiting": []
+  },
+  "deadline_misses": {
+    "current": 1,
+    "legacy": 1
+  },
+  "deadline_seconds": 120,
+  "evidence_boundary": {
+    "legacy_host_checks_passed": false,
+    "limit": "The Rust state trusts caller evidence. No host check or handoff was performed.",
+    "rust_accepts_unverified_claim": true
+  },
+  "human_interventions": {
+    "current": 4,
+    "legacy": 4
+  },
+  "limits": "Scripted Skill policy and host, real Rust domain and archived Mission; not live agents or measured stop probabilities.",
+  "recoverable": 12,
+  "reduction": null,
+  "unnecessary_stops": {
+    "current": 0,
+    "legacy": 0
+  }
+}

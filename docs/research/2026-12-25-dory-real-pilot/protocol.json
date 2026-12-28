@@ -1,0 +1,34 @@
+{
+  "eligible": [
+    "pytest-dev__pytest-5631",
+    "sympy__sympy-13372",
+    "sphinx-doc__sphinx-7590"
+  ],
+  "limits": {
+    "calls": 24,
+    "timeout_ms": 120000
+  },
+  "prompts_sha256": "ca7f87c7f24f2777c70f0416933af77340e5890e61c6e750b7d9ddb2f2eb08ca",
+  "images": {
+    "pytest-dev__pytest-5631": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-5631@sha256:c76510e12a1765211e064f6e8de09e51ac0f7839f60d72305b374e004308b6a1",
+    "sympy__sympy-13372": "swebench/sweb.eval.x86_64.sympy_1776_sympy-13372@sha256:afc436645be2d3bc40184b51f04e9a0cecad3945746e9bcfeaf6733b1d7cf436",
+    "sphinx-doc__sphinx-7590": "swebench/sweb.eval.x86_64.sphinx-doc_1776_sphinx-7590@sha256:5c86dab7120b83b3bdb4af86743a3910da328029ed92183477fe9865ea76cb2f"
+  },
+  "gold_controls": {
+    "pytest-dev__pytest-5631": "bc6f360407c8f81fb34b8561ec73b264737fd2c08294c6c4c33fb2268e499843",
+    "sympy__sympy-13372": "dee3e6d8d53efeb37a32f18e42447042a4373ba2cb8796138f27b8c593533b1a",
+    "sphinx-doc__sphinx-7590": "2b6fdb9c0a2842ab7ab4c5ef81288eebf40ec61558d1dd2eba2d173c2dcf2324"
+  },
+  "files": {
+    "select_cases.py": "1e526abeb71bbc9dc0c2f9842b0d24df42fea66fc5c328ffd37589e0c4fabb29",
+    "freeze.py": "23a28e8fad985d6648c51f875dd638ba470634c48be4f87ca6981be2f9ccd912",
+    "adapter.py": "387f1b84d5c1ba04ad3d531ba3528ffd0a1f4a34303a43a9e0cba7ff27071a5b",
+    "run_pilot.py": "a0a5096fd12d5f8160ac8d0ef9c285e953d954759e74bb47d07928df84c1740a",
+    "bound_grade.py": "2d5cc926a27d681dd155515e83b60dc4d4e0937f0d5cc73fd7efba1949e20bbd",
+    "images.json": "af206b783b87ddb66a6913d0bf81fdf792e6b8abf2e853753dece7d77a036ac0",
+    "../2026-12-25-dory-issue-repair/repair.py": "e5095efdbcaad203a6ec36520f56ecefdb6d284f727b89a698e8a06c8097f966",
+    "../2026-12-25-dory-issue-repair/container_tool.py": "68238ede071bd2b0d19fd4d5fc4cfdec0b7bcc8c3e0bc235f84f5f35011bd261",
+    "../2026-12-25-dory-issue-confirmation/grade_confirmation.py": "60dc734357972c37240deaf523c2e4e3900e6ef27758513659305cdcf3f8b818"
+  },
+  "scope": "Three fresh development cases only. No retries or confirmation."
+}

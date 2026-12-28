@@ -1,0 +1,83 @@
+{
+  "selection": [
+    "psf__requests-1724",
+    "pytest-dev__pytest-5262",
+    "sympy__sympy-18189",
+    "sphinx-doc__sphinx-8593"
+  ],
+  "eligible": [
+    "pytest-dev__pytest-5262",
+    "sympy__sympy-18189",
+    "sphinx-doc__sphinx-8593"
+  ],
+  "controls": {
+    "psf__requests-1724": {
+      "passed": false,
+      "report_sha256": "c198cceb2028e42e1c3fee584f6009db9970791e196b233c3daa060477dac429",
+      "reason": "Gold unresolved with network disabled; test output contains connection errors."
+    },
+    "pytest-dev__pytest-5262": {
+      "passed": true,
+      "report_sha256": "60d04d08eccc14f83dda44475dbedbc8a128ca56198ecf414a547323247761ef"
+    },
+    "sympy__sympy-18189": {
+      "passed": true,
+      "report_sha256": "4748a86ba752c949c0c74ff2f1a4cdc19aa0d8d01896aa5960a15fbaf4be3e9a"
+    },
+    "sphinx-doc__sphinx-8593": {
+      "passed": true,
+      "report_sha256": "c5c8f1496ed6d9c223f01cce06ff016766cf18de18feec42de2d3667699150c8"
+    }
+  },
+  "images": {
+    "psf__requests-1724": "swebench/sweb.eval.x86_64.psf_1776_requests-1724@sha256:e369005d38858ea90f843d853cb8427a2681b7513b846d12a34cb8d52c00763e",
+    "pytest-dev__pytest-5262": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-5262@sha256:0d6480e4b7519e81cdc8359fedfeb5389e1949f31a8bc9da7869b0d66a7ce2a4",
+    "sympy__sympy-18189": "swebench/sweb.eval.x86_64.sympy_1776_sympy-18189@sha256:7f3118533e22d47a19b9784ab86c7b0251cd6fec0acc71f7fe8805809f052724",
+    "sphinx-doc__sphinx-8593": "swebench/sweb.eval.x86_64.sphinx-doc_1776_sphinx-8593@sha256:815b32905af211560f2ccece18e672fb3660569d3f00b3b6c663fe55efe8e6a8"
+  },
+  "files": {
+    "freeze.py": "15318403339c4da950a80a965cd24e4ec978e6765f72c749a5f881b9380627d2",
+    "path_tool.py": "ac89b97ee757a5a828f1f056473b7b7a675645c832266f247201a47332cb534f",
+    "prepare.py": "62f686a40d2fac44c2a72c4c1b808be330e9a07f0c3db06e1dcf7ef91a53aa1f",
+    "run.py": "07f0b5a102e7a7a2a0aee4691eb242470d0524d2320d093b246f1c876a6e5801",
+    "score.py": "89f0aaca8fe905da390693337efa8a1934f1f10490a38cee40c3754075d57a54",
+    "select_issues.py": "b152b56bf39de14e78557c4cee7754d3953afab8086e18bb0d6ad3cb785fc6f3",
+    "test_path_tool.py": "373516ed6ec48bdcc94f7fa938a8e0633b3db49f9eadb85906bbca9cc1ff3c0a",
+    "../2026-12-25-dory-issue-repair/repair.py": "e5095efdbcaad203a6ec36520f56ecefdb6d284f727b89a698e8a06c8097f966",
+    "../2026-12-25-dory-issue-repair/container_tool.py": "68238ede071bd2b0d19fd4d5fc4cfdec0b7bcc8c3e0bc235f84f5f35011bd261",
+    "../2026-12-25-dory-issue-repair/transport.py": "d7f7d5ed8783dbb292683026b7666994e91c77e9b9c9a1192c8428ce5a339257",
+    "../2026-12-25-dory-issue-repair/prepare_scores.py": "890b9e55c4e9ac29a8b6b2d0d9df33b8e426914dce0d8940cb77b47d1898d259"
+  },
+  "order": [
+    [
+      "baseline",
+      "dory"
+    ],
+    [
+      "feedback",
+      "dory"
+    ],
+    [
+      "feedback",
+      "luna"
+    ],
+    [
+      "baseline",
+      "luna"
+    ]
+  ],
+  "runtime": {
+    "amp_sha256": "304c6d6c29595562a0dfd74bdaae9f4f80ee6d12c41448822996fb843a478334",
+    "gguf_sha256": "3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+    "build": "MSVC 1.95, codex,ollama; private copy with Dory allowlist and endpoint override",
+    "gpu": "NVIDIA GeForce RTX 5070 Ti, 616.56",
+    "server_sha256": "c28312edbfadf2d61f885414898a565036c2e4cfc2387a680341a261b1762dd5"
+  },
+  "prompts_sha256": "e231c86018bfbfb5a2a49de160f65b9f48885d7e32d15457b3245768c339e51b",
+  "limits": {
+    "calls": 24,
+    "timeout_ms": 120000
+  },
+  "criterion": "Development only. Compare paired official resolutions, calls, repeats, tool errors and wall time. No parity claim.",
+  "scope": "Prior confirmation consumed; no new confirmation authorized by this protocol."
+}

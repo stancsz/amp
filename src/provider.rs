@@ -1,6 +1,7 @@
 use crate::attachments::Attachment;
 #[derive(Default)]
 pub struct Stats {
+    pub confirmed_usd: Option<f64>,
     pub model: Option<String>,
     pub first_text_ms: Option<u64>,
     pub input_tokens: Option<u64>,

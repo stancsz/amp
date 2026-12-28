@@ -2,3 +2,6 @@
 *.png binary
 *.wav binary
 vendor/** -text
+
+# Preserve byte hashes of frozen historical Dory research inputs and source.
+docs/research/2026-12-25-dory-*/** -text whitespace=cr-at-eol

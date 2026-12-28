@@ -1,5 +1,7 @@
 # Experiment033: Orbit watch capture stays live during inference
 
+> **Archive note.** The preflight readings remain in the local Experiment 032 run directory.
+
 Date: 2026-12-20
 
 ## Change
@@ -12,7 +14,7 @@ This removes model latency from the sampling schedule, but it does not guarantee
 
 - Rustfall formatting and offline Clippy passed.
 - Rustfall tests passed 36/36, including a deterministic bounded-queue/drop-counter test.
-- The E032 30-sample GPU preflight was retried with unique output paths and refused: utilization ranged 40–48% (maximum48%); inference did not start. Raw readings are preserved at [guard-001.json](../experiment-032-2026-12-20-orbit-change-gated-watch/runs/guard-001.json).
+- The E032 30-sample GPU preflight was retried with unique output paths and refused: utilization ranged 40–48% (maximum48%); inference did not start. Raw readings are preserved at guard-001.json (`../experiment-032-2026-12-20-orbit-change-gated-watch/runs/guard-001.json`).
 - No live screen was captured and no model request was made.
 
 ## Limits and next work

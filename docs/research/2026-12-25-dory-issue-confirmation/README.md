@@ -4,7 +4,7 @@ This comparison uses the 15 previously selected SWE-bench Verified issues. The d
 
 ## Design
 
-The pinned image digests, source hashes, selection and decision rule are in [screening-protocol.json](screening-protocol.json). [protocol.json](protocol.json) adds gold-control results, eligible IDs, runtime fingerprints and the private prompt digest. All 15 gold controls resolved under isolated official SWE-bench 4.1.0 grading before model inference.
+The pinned image digests, source hashes, selection and decision rule are in screening-protocol.json (local evidence: `screening-protocol.json`). protocol.json (local evidence: `protocol.json`) adds gold-control results, eligible IDs, runtime fingerprints and the private prompt digest. All 15 gold controls resolved under isolated official SWE-bench 4.1.0 grading before model inference.
 
 Each arm uses AMP with the same issue statement, repository tools and 24-call budget. Each model call has a 120-second timeout. The local Dory adapter uses a reasoning budget of 256 tokens and an 8192-token context. The experimental AMP build adds the Dory model allowlist and routes its Ollama endpoint to loopback port 11435. The same build calls Luna through Codex. Reference patches and hidden tests stay with the grader. Each agent runs in a disposable container without network or host credential mounts, with capabilities dropped and resource limits.
 

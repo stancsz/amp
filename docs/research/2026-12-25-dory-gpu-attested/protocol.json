@@ -1,0 +1,68 @@
+{
+  "selected": [
+    "pytest-dev__pytest-5840",
+    "sympy__sympy-21847",
+    "sphinx-doc__sphinx-7748"
+  ],
+  "eligible": [
+    "pytest-dev__pytest-5840",
+    "sympy__sympy-21847",
+    "sphinx-doc__sphinx-7748"
+  ],
+  "controls": {
+    "pytest-dev__pytest-5840": {
+      "passed": true,
+      "report_sha256": "47b2470ad7ff9aa5e1baeeb763d0d826a17fb27570e8e3974f0555cbf6598ca8"
+    },
+    "sympy__sympy-21847": {
+      "passed": true,
+      "report_sha256": "c1e2d234b1b358330533772e4f1888e2bef55d92cd6db9f55ddda3f93640e0de"
+    },
+    "sphinx-doc__sphinx-7748": {
+      "passed": true,
+      "report_sha256": "4d3b51d71bc20a351ad5c47b2d83047851cc55d57365021c575aa7fd512b71d5"
+    }
+  },
+  "files": {
+    "select_cases.py": "9cff89eb9f16b042cad8793efe89048a0a2d6dda7f7bb7f43c4b270224864eed",
+    "selection.json": "56fc02c6ccb2738047a6e232109bb2303651af1f8c1cc26a87d25736caaa5926",
+    "images.json": "9378e0fa4fabc10cc92ab0a94ce23183f2f5e9984683a894ab89357d38a44d84",
+    "transport_attested.py": "0bac665f25002563e5d3dd6f5645173a849995c198a1ab1b5fc20f169d563f5d",
+    "../2026-12-25-dory-issue-confirmation/confirmation.py": "0ca127a35c62cdb7f70edcf42c31fb9ceae090455fbaef5269ebd9cf6c56b070",
+    "../2026-12-25-dory-issue-repair/repair.py": "e5095efdbcaad203a6ec36520f56ecefdb6d284f727b89a698e8a06c8097f966",
+    "../2026-12-25-dory-issue-repair/container_tool.py": "68238ede071bd2b0d19fd4d5fc4cfdec0b7bcc8c3e0bc235f84f5f35011bd261",
+    "../2026-12-25-dory-issue-repair/transport.py": "d7f7d5ed8783dbb292683026b7666994e91c77e9b9c9a1192c8428ce5a339257",
+    "../2026-12-25-dory-issue-repair/prepare_scores.py": "890b9e55c4e9ac29a8b6b2d0d9df33b8e426914dce0d8940cb77b47d1898d259"
+  },
+  "images": {
+    "pytest-dev__pytest-5840": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-5840@sha256:21a4deef9114348ab02986927e057d6bc0caf46fceca06414493f91ce4c64283",
+    "sympy__sympy-21847": "swebench/sweb.eval.x86_64.sympy_1776_sympy-21847@sha256:9a45ffe20cac4243930e8c5b2b065adbc08f476c880d7465ca0fbfb9f98c6456",
+    "sphinx-doc__sphinx-7748": "swebench/sweb.eval.x86_64.sphinx-doc_1776_sphinx-7748@sha256:572d11650dea6831a1c81bb31ed468c49370f607b9af7dd762b16283c47bbd27"
+  },
+  "prompts_sha256": "ba0000f3bf26f266e963784cda1a63a19afaeae944f83fe20b72dcc9003bb2f0",
+  "runtime": {
+    "amp_sha256": "304c6d6c29595562a0dfd74bdaae9f4f80ee6d12c41448822996fb843a478334",
+    "server_sha256": "c28312edbfadf2d61f885414898a565036c2e4cfc2387a680341a261b1762dd5",
+    "gguf_sha256": "3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+    "requested_layers": 99,
+    "observed_layers": 37,
+    "total_layers": 37,
+    "device": "CUDA0 RTX 5070 Ti",
+    "kv": "CUDA0 1152 MiB",
+    "flash_attention": "enabled",
+    "context": 8192,
+    "slots": 4,
+    "server_flags": [
+      "-ngl 99",
+      "-c 8192",
+      "--jinja",
+      "-lv 4"
+    ],
+    "process_evidence": "nvidia-smi lists owned server PID; WDDM reports memory N/A"
+  },
+  "limits": {
+    "calls": 24,
+    "timeout_ms": 120000
+  },
+  "scope": "Fresh development pilot only. Same baseline AMP scaffold and limits for both arms. No retries, no parity claim."
+}

@@ -1,0 +1,200 @@
+{
+  "selection": "pilot",
+  "paired": {
+    "pairs": 12,
+    "dory": 4,
+    "luna": 9,
+    "dory_only": 1,
+    "luna_only": 6,
+    "difference": -0.4166666666666667,
+    "lower_95_conservative": -0.786947768528843,
+    "meets_minus_5pp": false
+  },
+  "arms": {
+    "dory": {
+      "calls": 145,
+      "elapsed_ms": 1409261,
+      "task_p50_ms": 119385.5,
+      "task_p95_ms": 210321,
+      "statuses": {
+        "completed": 145
+      },
+      "input_tokens": 552044,
+      "output_tokens": 42247,
+      "confirmed_usd": null
+    },
+    "luna": {
+      "calls": 136,
+      "elapsed_ms": 301849,
+      "task_p50_ms": 22512.0,
+      "task_p95_ms": 45413,
+      "statuses": {
+        "completed": 136
+      },
+      "input_tokens": 473455,
+      "output_tokens": 9341,
+      "confirmed_usd": null
+    }
+  },
+  "cases": [
+    {
+      "id": "multi_turn_base_56",
+      "dory": {
+        "solved": false,
+        "calls": 9,
+        "elapsed_ms": 89390
+      },
+      "luna": {
+        "solved": true,
+        "calls": 12,
+        "elapsed_ms": 21790
+      }
+    },
+    {
+      "id": "multi_turn_base_173",
+      "dory": {
+        "solved": false,
+        "calls": 9,
+        "elapsed_ms": 81392
+      },
+      "luna": {
+        "solved": false,
+        "calls": 8,
+        "elapsed_ms": 17567
+      }
+    },
+    {
+      "id": "multi_turn_base_106",
+      "dory": {
+        "solved": false,
+        "calls": 10,
+        "elapsed_ms": 84868
+      },
+      "luna": {
+        "solved": true,
+        "calls": 10,
+        "elapsed_ms": 21151
+      }
+    },
+    {
+      "id": "multi_turn_base_164",
+      "dory": {
+        "solved": false,
+        "calls": 12,
+        "elapsed_ms": 119351
+      },
+      "luna": {
+        "solved": true,
+        "calls": 10,
+        "elapsed_ms": 23073
+      }
+    },
+    {
+      "id": "multi_turn_base_116",
+      "dory": {
+        "solved": true,
+        "calls": 13,
+        "elapsed_ms": 133065
+      },
+      "luna": {
+        "solved": true,
+        "calls": 13,
+        "elapsed_ms": 22710
+      }
+    },
+    {
+      "id": "multi_turn_base_70",
+      "dory": {
+        "solved": false,
+        "calls": 13,
+        "elapsed_ms": 119420
+      },
+      "luna": {
+        "solved": true,
+        "calls": 10,
+        "elapsed_ms": 23275
+      }
+    },
+    {
+      "id": "multi_turn_base_96",
+      "dory": {
+        "solved": false,
+        "calls": 18,
+        "elapsed_ms": 153695
+      },
+      "luna": {
+        "solved": true,
+        "calls": 8,
+        "elapsed_ms": 22314
+      }
+    },
+    {
+      "id": "multi_turn_base_147",
+      "dory": {
+        "solved": true,
+        "calls": 6,
+        "elapsed_ms": 81610
+      },
+      "luna": {
+        "solved": false,
+        "calls": 7,
+        "elapsed_ms": 17252
+      }
+    },
+    {
+      "id": "multi_turn_base_97",
+      "dory": {
+        "solved": false,
+        "calls": 18,
+        "elapsed_ms": 210321
+      },
+      "luna": {
+        "solved": true,
+        "calls": 21,
+        "elapsed_ms": 45413
+      }
+    },
+    {
+      "id": "multi_turn_base_73",
+      "dory": {
+        "solved": true,
+        "calls": 9,
+        "elapsed_ms": 95219
+      },
+      "luna": {
+        "solved": true,
+        "calls": 9,
+        "elapsed_ms": 16835
+      }
+    },
+    {
+      "id": "multi_turn_base_178",
+      "dory": {
+        "solved": false,
+        "calls": 14,
+        "elapsed_ms": 120651
+      },
+      "luna": {
+        "solved": false,
+        "calls": 14,
+        "elapsed_ms": 40368
+      }
+    },
+    {
+      "id": "multi_turn_base_186",
+      "dory": {
+        "solved": true,
+        "calls": 14,
+        "elapsed_ms": 120279
+      },
+      "luna": {
+        "solved": true,
+        "calls": 14,
+        "elapsed_ms": 30101
+      }
+    }
+  ],
+  "trace_sha256": [
+    "62315745fdfe771214601cff34ae60ef5c30cdcd39f27e8cf03f677a224504be"
+  ]
+}

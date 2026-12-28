@@ -1,5 +1,5 @@
 # Use AMP
-- Answer simple questions directly. For supervision, follow AMP Swarm below.
+- Answer simple questions directly. For supervision, follow AMP Watch below.
 - In every execution thread, load and follow $amp before starting or resuming investigation, planning, delegation, implementation or verification.
 - Run AMP locally. Consult Astra only when AMP’s decision rule requires it and dispatch is enabled.
 - Keep global hooks and the optional delegation and audit profile off.
@@ -38,6 +38,11 @@
 - On resume, reuse the task ID, replay any journal, preserve consultation limits and recheck the last result.
 - Keep only dated, verified lessons with evidence in MEMORY.md. Recheck them before use.
 
+# AMP Watch
+- Use $amp-watch for interactive supervision. Leave healthy workers running. Request missing evidence from the responsible worker. Resume stalled work with the next actionable check.
+- Scheduled checks follow only the saved heartbeat’s thread reads and messages. Skip skills, files, notes, goal tracking, delegation and tests.
+
 # AMP Swarm
-- Use $amp swarm status to inspect authorized project coordination. Leave healthy workers running. Request missing evidence from the responsible worker.
-- Scheduled checks follow only the saved heartbeat’s thread reads and messages. Skip skills, files, notes, goal tracking, delegation and tests. Launch and resume require explicit scoped approval.
+
+- An explicit Swarm request authorizes launch and resume within the current grant. Ask before expanding scope or when the host requires confirmation.
+- Use the Rust CLI and Swarm guide to check ownership, route messages and verify receipts. Respect stops, expiry and budget.

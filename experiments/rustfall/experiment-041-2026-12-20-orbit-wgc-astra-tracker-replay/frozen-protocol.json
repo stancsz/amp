@@ -1,0 +1,73 @@
+{
+  "experiment": "Experiment041",
+  "frozen_before_inference": true,
+  "purpose": "Measure matched gated versus always Astra replay on a separate generated project-tracker UI captured through production target-HWND WGC.",
+  "source_capture": "Experiment040 runs/capture-attempt-002",
+  "capture_gate_validation": "Experiment040 attempt002 validation.json passed with zero provider calls.",
+  "model": "gpt-6.3-astra",
+  "provider": "codex",
+  "context": 2048,
+  "effort": "low",
+  "prompt_tokens": 600,
+  "answer_tokens": 100,
+  "timeout_ms": 60000,
+  "frame_input": "The saved RGB app-surface crop (rows45 through the image bottom), excluding title-bar and alpha-only variation.",
+  "task": "Report the visible status and task reference for project tracker task AST-242.",
+  "gold": [
+    {
+      "frame_index": 1,
+      "gold_status": "in progress",
+      "gold_ticket": "AST-242",
+      "meaningful_transition": true
+    },
+    {
+      "frame_index": 2,
+      "gold_status": "in progress",
+      "gold_ticket": "AST-242",
+      "meaningful_transition": false
+    },
+    {
+      "frame_index": 3,
+      "gold_status": "complete",
+      "gold_ticket": "AST-242",
+      "meaningful_transition": true
+    },
+    {
+      "frame_index": 4,
+      "gold_status": "complete",
+      "gold_ticket": "AST-242",
+      "meaningful_transition": false
+    },
+    {
+      "frame_index": 5,
+      "gold_status": "complete",
+      "gold_ticket": "AST-242",
+      "meaningful_transition": false
+    },
+    {
+      "frame_index": 6,
+      "gold_status": "complete",
+      "gold_ticket": "AST-242",
+      "meaningful_transition": false
+    }
+  ],
+  "expected_gated_trigger_indices": [
+    1,
+    3
+  ],
+  "expected_always_trigger_indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "no_user_window_or_desktop_capture": true,
+  "no_action_execution": true,
+  "comparison_limits": [
+    "This synthetic tracker transfer is not broad application reliability or Skydive/Freefall parity.",
+    "Provider credits are not confirmed USD or subscription cash cost.",
+    "Only one matched run per replay arm; descriptive performance evidence."
+  ]
+}

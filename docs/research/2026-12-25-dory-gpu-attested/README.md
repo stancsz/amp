@@ -18,7 +18,7 @@ Use the pinned SWE-bench dataset and images. Keep prompts, patches, raw logs and
 
 ## Results
 
-[Official grades and paired metrics](results.json) show zero resolved issues out of three for each arm. Dory produced three empty patches. Luna produced two empty patches and one unresolved patch. The grader reported no errors. Luna had one incomplete dispatch with no served model and its partial work was retained.
+Official grades and paired metrics (local evidence: `results.json`) show zero resolved issues out of three for each arm. Dory produced three empty patches. Luna produced two empty patches and one unresolved patch. The grader reported no errors. Luna had one incomplete dispatch with no served model and its partial work was retained.
 
 Dory made 52 calls, with 37 repeated actions and 38 tool errors. Luna made 68 calls, with 32 repeats and 30 tool errors. The respective AMP call times totaled 113.548 and 849.130 seconds. Full task wall times totaled 126.536 and 862.549 seconds. Different call counts and the incomplete dispatch confound direct speed comparisons.
 
@@ -26,6 +26,6 @@ Equal zero scores provide little evidence of comparable repair quality. The cons
 
 ## Verification limits
 
-[Runtime evidence](runtime-evidence.json) records the observed placement and private evidence hashes. Every Dory response named the pinned model and used the recorded loopback route. The same server process appeared in all 221 GPU samples, with a sample within 2.533 seconds of each response. The startup log reports model and KV placement. These observations do not measure per-request GPU kernel utilization. Luna's completed receipts identify the served model, but remote device placement remains unavailable.
+Runtime evidence (local evidence: `runtime-evidence.json`) records the observed placement and private evidence hashes. Every Dory response named the pinned model and used the recorded loopback route. The same server process appeared in all 221 GPU samples, with a sample within 2.533 seconds of each response. The startup log reports model and KV placement. These observations do not measure per-request GPU kernel utilization. Luna's completed receipts identify the served model, but remote device placement remains unavailable.
 
 The [attestation check](verify_attestation.py) verifies receipt counts, models, routes and sample timing. The [scorer](../2026-12-25-dory-issue-confirmation/score_confirmation_v2.py) verifies packet and patch hashes before grading. The two arms used separate official grading run IDs.

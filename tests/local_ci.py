@@ -19,30 +19,24 @@ python -B tests/continuity.py
 python -B tests/evidence.py
 python -B tests/review.py
 python -B tests/install.py
-python -B tests/swarm_sync.py
 python -B tests/cost_setup.py
 python -B tests/delivery_evidence.py
 python -B tests/verification_loop.py
+python -B tests/product_quality.py
 python -B experiments/boundary/test_study.py
 python -B experiments/boundary/test_harness.py
+python -B tests/watch.py
+cargo build --offline --locked --example swarm_sim_state
+python -B tests/swarm_simulator.py
+python -B tests/test_codex_setup.py
+python -B tests/test_semantic_setup.py
+python -B tests/rule_matrix.py
+python -B skills/amp/scripts/test_review.py
 cargo clippy --locked --offline --all-targets --all-features -- -D warnings
 cargo test --locked --offline --all-features
 python tests/starters.py
 python -X utf8 tests/replay.py
-python -B tests/ci_modes.py
-python -B tests/archive.py
 """.strip().splitlines()
-
-
-FAST = ["python -B tests/swarm_sync.py", "python -B tests/cost_setup.py", "python -B tests/ci_modes.py"]
-
-
-def commands_for(fast=False, schemas=False):
-    if fast and schemas:
-        raise ValueError("Choose fast or schemas")
-    if schemas:
-        return ["python tests/contracts.py --schemas"]
-    return FAST if fast else OFFLINE
 
 
 def run(*args):
@@ -54,11 +48,9 @@ def run(*args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    modes = parser.add_mutually_exclusive_group()
-    modes.add_argument("--schemas", action="store_true", help="Run only the schema consumer job")
-    modes.add_argument("--fast", action="store_true", help="Run focused Python checks")
+    parser.add_argument("--schemas", action="store_true", help="Run only the schema consumer job")
     args = parser.parse_args()
-    commands = commands_for(args.fast, args.schemas)
+    commands = ["python tests/contracts.py --schemas"] if args.schemas else OFFLINE
     inputs = ["Cargo.toml", "Cargo.lock", *[word for cmd in commands
                                          for word in cmd.split() if word.endswith(".py")]]
     for name in inputs:
@@ -76,11 +68,10 @@ def main():
             run(python, "tests/contracts.py", "--schemas")
             return
 
-        for command in commands:
+        for command in OFFLINE:
             program, *flags = command.split()
             run(sys.executable if program == "python" else program, *flags)
 
 
 if __name__ == "__main__":
     main()
-

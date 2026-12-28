@@ -1,0 +1,134 @@
+[
+  {
+    "case": "http-query-marker",
+    "arm": "direct_ollama",
+    "choice": "B",
+    "answer": "B",
+    "expected": "A",
+    "correct": false,
+    "wall_ms": 11327.6,
+    "prompt_eval_count": 107,
+    "eval_count": 2
+  },
+  {
+    "case": "help-routing",
+    "arm": "direct_ollama",
+    "choice": "B",
+    "answer": "B",
+    "expected": "B",
+    "correct": true,
+    "wall_ms": 211.3,
+    "prompt_eval_count": 92,
+    "eval_count": 2
+  },
+  {
+    "case": "known-compiler-check",
+    "arm": "direct_ollama",
+    "choice": "A",
+    "answer": "A",
+    "expected": "A",
+    "correct": true,
+    "wall_ms": 189.0,
+    "prompt_eval_count": 94,
+    "eval_count": 2
+  },
+  {
+    "case": "argument-boundary",
+    "arm": "direct_ollama",
+    "choice": "B",
+    "answer": "B",
+    "expected": "B",
+    "correct": true,
+    "wall_ms": 187.7,
+    "prompt_eval_count": 74,
+    "eval_count": 2
+  },
+  {
+    "case": "contact-sheet-timing",
+    "arm": "direct_ollama",
+    "choice": "A",
+    "answer": "A",
+    "expected": "A",
+    "correct": true,
+    "wall_ms": 221.5,
+    "prompt_eval_count": 85,
+    "eval_count": 2
+  },
+  {
+    "case": "single-sample-result",
+    "arm": "direct_ollama",
+    "choice": "B",
+    "answer": "B",
+    "expected": "B",
+    "correct": true,
+    "wall_ms": 142.2,
+    "prompt_eval_count": 96,
+    "eval_count": 2
+  },
+  {
+    "case": "custom-endpoint-credentials",
+    "arm": "direct_ollama",
+    "choice": "A",
+    "answer": "A",
+    "expected": "A",
+    "correct": true,
+    "wall_ms": 234.6,
+    "prompt_eval_count": 82,
+    "eval_count": 2
+  },
+  {
+    "case": "empty-test-selection",
+    "arm": "direct_ollama",
+    "choice": "B",
+    "answer": "B",
+    "expected": "B",
+    "correct": true,
+    "wall_ms": 134.1,
+    "prompt_eval_count": 94,
+    "eval_count": 2
+  },
+  {
+    "case": "uncertain-dispatch",
+    "arm": "direct_ollama",
+    "choice": "A",
+    "answer": "A",
+    "expected": "A",
+    "correct": true,
+    "wall_ms": 291.6,
+    "prompt_eval_count": 86,
+    "eval_count": 2
+  },
+  {
+    "case": "paired-latency",
+    "arm": "direct_ollama",
+    "choice": "B",
+    "answer": "B",
+    "expected": "B",
+    "correct": true,
+    "wall_ms": 302.4,
+    "prompt_eval_count": 92,
+    "eval_count": 2
+  },
+  {
+    "case": "no-known-check",
+    "arm": "direct_ollama",
+    "choice": "A",
+    "answer": "A",
+    "expected": "A",
+    "correct": true,
+    "wall_ms": 162.2,
+    "prompt_eval_count": 94,
+    "eval_count": 2
+  },
+  {
+    "case": "review-is-not-proof",
+    "arm": "direct_ollama",
+    "choice": "B",
+    "answer": "B",
+    "expected": "B",
+    "correct": true,
+    "wall_ms": 198.2,
+    "prompt_eval_count": 87,
+    "eval_count": 2
+  }
+]

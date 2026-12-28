@@ -1,0 +1,54 @@
+{
+  "telemetry": {
+    "pilot": {
+      "calls": 55,
+      "tokens": {
+        "prompt_tokens": 109160,
+        "completion_tokens": 16131,
+        "total_tokens": 125291
+      },
+      "mean_server_ms": 8636.745454545455,
+      "mean_tokens_per_call": {
+        "prompt_tokens": 1984.7272727272727,
+        "completion_tokens": 293.2909090909091,
+        "total_tokens": 2278.018181818182
+      },
+      "mean_reasoning_chars": 1012.1818181818181
+    },
+    "confirmation": {
+      "calls": 360,
+      "tokens": {
+        "prompt_tokens": 708351,
+        "completion_tokens": 107991,
+        "total_tokens": 816342
+      },
+      "mean_server_ms": 2133.8166666666666,
+      "mean_tokens_per_call": {
+        "prompt_tokens": 1967.6416666666667,
+        "completion_tokens": 299.975,
+        "total_tokens": 2267.616666666667
+      },
+      "mean_reasoning_chars": 1100.0777777777778
+    }
+  },
+  "provenance": {
+    "gpu": "NVIDIA GeForce RTX 5070 Ti reported in runtime fingerprint; actual per-run device use unverified",
+    "model": "Both launch commands requested the same pinned GGUF 3e4cb141…",
+    "gpu_layers_requested": 99,
+    "gpu_layers_observed": null,
+    "context": 8192,
+    "pilot_server_flags": [
+      "-ngl 99",
+      "-c 8192",
+      "--jinja"
+    ],
+    "confirmation_server_flags": [
+      "-ngl 99",
+      "-c 8192",
+      "--jinja"
+    ],
+    "adapter_settings": "Same frozen transport source, including thinking and reasoning budget request",
+    "limits": "No per-layer GPU utilization or offload trace was captured. The timing cause remains unknown.",
+    "correction": "See runtime-provenance-correction.md. Original provenance was superseded after timestamped launch review."
+  }
+}

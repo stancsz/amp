@@ -194,12 +194,15 @@ class Rust:
             raise AssertionError((op, response))
         return response["state"]
 
-    def report(self, now):
-        self.proc.stdin.write(json.dumps({"time": now, "view": "report"}) + "\n")
+    def view(self, now, name, **args):
+        self.proc.stdin.write(json.dumps({"time": now, "view": name, "args": args}) + "\n")
         self.proc.stdin.flush()
         response = json.loads(self.proc.stdout.readline())
         assert response["ok"], response
-        return response["view"]["summary"]
+        return response["view"]
+
+    def report(self, now):
+        return self.view(now, "report")["summary"]
 
     def close(self):
         self.proc.stdin.close()
@@ -449,6 +452,9 @@ def coordination(binary):
                 send("delivery", actor="orch", id=ident, status="sent")
                 send("ack", actor=message["to"], id=ident)
         assert rust.report(host.time)["complete"]
+        report = rust.view(host.time, "report")
+        assert not rust.view(host.time, "report", since=report["fingerprint"])["changed"]
+        assert not rust.view(host.time, "heartbeat", last_check=host.time)["due"]
         return {"trace": host.trace, "verified": ["primary", "independent", "dependent"],
                 "blocked": [], "waiting": [], "complete": True,
                 "limit": "Current Rust coordination contract only. Host sends and identities are modeled."}
@@ -500,4 +506,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

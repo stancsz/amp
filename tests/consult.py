@@ -11,13 +11,7 @@ from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/amp/scripts"))
 import consult
 
-PACKET = json.dumps(dict(schema_version=1, operation="ask",
-    goal="Objective: Natural first-person reload hands at gameplay size.\n"
-         "Proposed approach: Investigate the shared deformation stage before further finger tuning.\n"
-         "Unresolved question: Does shared deformation cause the wrist and finger errors?",
-    evidence=["A relaxation cap change from 0.48 to 0.72 cm made no visible difference at gameplay size. Native skin separates fingers but loses magazine contact. Fitted skin maintains contact but bunches fingers."],
-    constraints=["Keep camera, time, pose, magazine and solver inputs fixed. No depth inference from a single view."],
-    payload={})).encode()
+PACKET = b'{"schema_version":1,"operation":"ask","goal":"For natural first-person reload hands, should we continue local finger tuning or investigate a shared deformation stage? Challenge both options and propose one reversible test with predictions, a control and an inconclusive outcome.","evidence":["A relaxation cap change from 0.48 to 0.72 cm made no visible difference at gameplay size. Wrist and several fingers look wrong. Native skin separates fingers but loses magazine contact. Fitted skin maintains contact but bunches fingers. Exact cause unknown."],"constraints":["Keep camera, time, pose, magazine and solver inputs fixed. No depth inference from a single view."],"payload":{}}'
 DIGEST = "123456789abcdef0" * 4
 
 
@@ -30,26 +24,17 @@ class Replay(unittest.TestCase):
         self.calls = []
         self.digest = DIGEST
         self.reject = False
-        self.insufficient = False
-        self.model = consult.MODEL
-        self.effort = "medium"
-        self.provider = "codex"
 
     def cli(self, args, data=None):
         self.calls.append((args, data))
-        body = dict(model=self.model, provider=self.provider, effort=self.effort, operation="ask", valid=True, review_sha256=self.digest)
+        body = dict(model=consult.MODEL, provider="codex", effort="medium", operation="ask", valid=True, review_sha256=self.digest)
         if args[0] == "run":
             self.assertEqual(args[args.index("--review-sha256")+1], DIGEST)
             self.assertEqual(args[3:args.index("--review-sha256")], self.calls[-2][0][2:])
             self.assertEqual(self.calls[-2][1], data)
             receipt = dict(receipt_id="test", synthetic=False, operation="ask",
-                           profile=dict(model=self.model, effort=self.effort), provider=self.provider,
-                           served_model=self.model, dispatch_count=1, outcome="completed",
-                           input_tokens=21, output_tokens=9, reasoning_tokens=4, cached_tokens=2,
-                           request_metrics=dict(evidence_count=1, constraints_count=1,
-                                                attachment_count=0, request_size_bytes=500))
-            if self.insufficient:
-                receipt.update(outcome="insufficient")
+                           profile=dict(model=consult.MODEL, effort="medium"), provider="codex",
+                           served_model=consult.MODEL, dispatch_count=1, outcome="completed")
             if self.reject:
                 receipt.update(dispatch_count=0, outcome="rejected", provider=None, served_model=None)
             else:
@@ -58,45 +43,12 @@ class Replay(unittest.TestCase):
             body = dict(receipt=receipt, receipt_id="test", receipt_write_failed=False,
                         status=receipt["outcome"], operation="ask",
                         code="review_mismatch" if self.reject else None,
-                        contribution=None if self.insufficient else dict(type="insight", text="Compare fixed-pose outputs"))
+                        contribution=dict(type="insight", text="Compare fixed-pose outputs"))
             self.body = body
-        return SimpleNamespace(stdout=json.dumps(body), returncode=(
-            (4 if self.reject else 2 if self.insufficient else 0) if args[0] == "run" else 0))
+        return SimpleNamespace(stdout=json.dumps(body), returncode=int(self.reject and args[0]=="run"))
 
     def ask(self):
         return consult.consult(PACKET, self.marker, ["control.png", "test.png"], "journal", self.cli)
-
-    def test_context_preflight_blocks_before_cli_for_both_tiers(self):
-        base = json.loads(PACKET)
-        objective = "Natural first-person reload hands at gameplay size."
-        cases = [
-            dict(goal="What should we do?"),
-            dict(goal="Objective: TBD\nProposed approach: N/A\nUnresolved question: ?"),
-            dict(goal=f"Objective: {objective}\nProposed approach: {objective}\nUnresolved question: Why?"),
-            dict(evidence=[]),
-            dict(evidence=["unknown"]),
-            dict(evidence=[objective]),
-            dict(constraints=[]),
-            dict(constraints=["TBD"]),
-            dict(constraints=base["evidence"]),
-        ]
-        for tier in ("routine", "strong"):
-            for change in cases:
-                with self.subTest(tier=tier, change=change):
-                    report = consult.consult(json.dumps(dict(base, **change)).encode(), self.marker, [], None,
-                                             lambda *args: self.fail("preflight invoked CLI"), tier)
-                    self.assertEqual(report["state"], "insufficient")
-                    self.assertEqual(report["dispatch_count"], 0)
-                    self.assertTrue(report["issues"])
-                    self.assertFalse(self.marker.exists())
-
-    def test_unicode_and_uncertain_evidence_are_valid(self):
-        packet = json.loads(PACKET)
-        packet["goal"] = ("Objective: Vérifier la prise du chargeur.\n"
-                          "Proposed approach: Comparer les images.\n"
-                          "Unresolved question: Où se trouve l’erreur ?")
-        packet["evidence"] = ["Les mesures sont contradictoires et la cause reste inconnue."]
-        self.assertIn("advice", consult.consult(json.dumps(packet).encode(), self.marker, [], None, self.cli))
 
     def test_escalation(self):
         self.assertFalse(consult.triggers(1, 14, 1, False, False))
@@ -137,63 +89,6 @@ class Replay(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.ask()
         self.assertEqual([a[0] for a, _ in self.calls], ["config", "validate"])
-
-    def test_disabled_provider_stops_before_validation(self):
-        def disabled(args, data=None):
-            self.assertEqual(args[0], "config")
-            return SimpleNamespace(returncode=0, stdout=json.dumps(dict(
-                provider="codex", model=consult.MODEL, effort="medium", provider_enabled=False)))
-        report = consult.consult(PACKET, self.marker, [], None, disabled)
-        self.assertEqual(report["state"], "unavailable")
-        self.assertEqual(report["dispatch_count"], 0)
-        self.assertFalse(self.marker.exists())
-        self.assertNotIn("advice", report)
-
-    def test_decision_evidence(self):
-        report = self.ask()
-        self.assertEqual(report["served_model"], consult.MODEL)
-        self.assertEqual(report["receipt_id"], "test")
-        self.assertEqual(report["dispatch_count"], 1)
-        self.assertEqual(report["input_tokens"], 21)
-        scratch = self.marker.with_name("SCRATCH.md")
-        consult.record_decision(scratch, report, ["shared cause"])
-        note = scratch.read_text()
-        self.assertIn("CONSULT", note)
-        self.assertIn(report["receipt_file"], note)
-        self.assertNotIn(report["advice"], note)
-
-    def test_provider_insufficient_is_spent_without_advice_or_retry(self):
-        for tier, model, effort in (("routine", "gpt-6.2-sol", "medium"),
-                                    ("strong", "gpt-6.3-astra", "medium")):
-            with self.subTest(tier=tier):
-                self.marker.unlink(missing_ok=True)
-                self.calls.clear()
-                self.insufficient = True
-                self.model, self.effort = model, effort
-                report = consult.consult(PACKET, self.marker, [], None, self.cli, tier)
-                self.assertEqual(report["state"], "insufficient")
-                self.assertEqual(report["dispatch_count"], 1)
-                self.assertEqual(report["served_model"], model)
-                self.assertEqual((report["input_tokens"], report["output_tokens"],
-                                  report["reasoning_tokens"], report["cached_tokens"]), (21, 9, 4, 2))
-                self.assertEqual(report["request_metrics"]["request_size_bytes"], 500)
-                self.assertEqual(report["receipt"], self.body["receipt"])
-                self.assertNotIn("advice", report)
-                scratch = self.marker.with_name("SCRATCH.md")
-                consult.record_decision(scratch, report, [])
-                self.assertIn('"request_metrics"', scratch.read_text())
-                self.assertIn('"dispatch_count": 1', scratch.read_text())
-                with self.assertRaises(ValueError):
-                    consult.consult(PACKET, self.marker, [], None, self.cli, tier)
-                self.assertEqual([args[0] for args, _ in self.calls], ["config", "validate", "run"])
-                for change in (dict(provider="fake"), dict(served_model="other"),
-                               dict(dispatch_count=0), dict(synthetic=True)):
-                    receipt = dict(self.body["receipt"], **change)
-                    result = dict(self.body, receipt=receipt)
-                    self.assertNotEqual(consult.check_receipt(result, receipt, self.marker, 2,
-                                                              model, "codex", effort), "insufficient")
-                self.assertNotEqual(consult.check_receipt(self.body, self.body["receipt"], self.marker, 0,
-                                                          model, "codex", effort), "insufficient")
 
     def test_zero_dispatch_requires_explicit_revalidation(self):
         self.reject = True

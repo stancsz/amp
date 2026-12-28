@@ -1,0 +1,89 @@
+{
+  "selection": [
+    "pytest-dev__pytest-6202",
+    "sympy__sympy-20428",
+    "sphinx-doc__sphinx-9698",
+    "matplotlib__matplotlib-22719"
+  ],
+  "eligible": [
+    "pytest-dev__pytest-6202",
+    "sympy__sympy-20428",
+    "sphinx-doc__sphinx-9698"
+  ],
+  "controls": {
+    "pytest-dev__pytest-6202": {
+      "passed": true,
+      "report_sha256": "e1da0ba594212e94093c6d2dc5acffa54cfa4672fa0af3160a91729b918ec6a8"
+    },
+    "sympy__sympy-20428": {
+      "passed": true,
+      "report_sha256": "1e5d6d38c9a73e9b3cdd26da6573331cd23104e4c0e34090bf163778eb3cbaac"
+    },
+    "sphinx-doc__sphinx-9698": {
+      "passed": true,
+      "report_sha256": "8b676ad620e7dccf61d69040bad1ea4dda0bf714ca58a540ab4b6ba9ff9e38c0"
+    },
+    "matplotlib__matplotlib-22719": {
+      "passed": false,
+      "report_sha256": "74b31cddc75f572130347070a6d81004149aba6812ba7efbeb36a6ff17377535",
+      "reason": "Gold test failed with pytest-rerunfailures localhost name resolution in the network-isolated container."
+    }
+  },
+  "images": {
+    "pytest-dev__pytest-6202": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-6202@sha256:d2d9f0bf1ed8a5f50799291be86144768c3f7ad9400482d6dab7f05830f3e226",
+    "sympy__sympy-20428": "swebench/sweb.eval.x86_64.sympy_1776_sympy-20428@sha256:5e4cde96a50b814adfab5f2dc786b2a865ee3b146c18f1f231c467d6f8aeac96",
+    "sphinx-doc__sphinx-9698": "swebench/sweb.eval.x86_64.sphinx-doc_1776_sphinx-9698@sha256:38120cc331db6bb9d962101a6795a515d56c8a4ace9983f17afede39fd926d5b",
+    "matplotlib__matplotlib-22719": "swebench/sweb.eval.x86_64.matplotlib_1776_matplotlib-22719@sha256:c717250d0f6b4a9c65cd719057124119671e995e35b1a5b48a613288c31b85e8"
+  },
+  "files": {
+    "freeze.py": "d42c89031a9a524361225da0b8d76e23bf144bcb83768e6f00a40cbc4a0da242",
+    "missing_reads.py": "f5552b0f14b12565248f8d18b8ab0975be43638205723816645f2f781a819164",
+    "preflight.py": "1e2ea4ee26452dba4f3c61e8e0e3e253e419b3058e48a27ea8e66df70328ce60",
+    "prepare.py": "2b4b791402cddc4cd47d3ccc29c6004e7995ff05b0c3dadc44a80e81bda50afd",
+    "retrieve.py": "c0c992fd45a071c0514b999aa4faf091cbca7458c93b8650333b42bea6973874",
+    "run.py": "620c429a28213471edb80521a573f6a1f9e348fc8bbe7e1eef017eee10b2393f",
+    "score.py": "f8ab79ec7170e27b303d6e001f6d0c0a00fd17e6e3049181fcf0f4a1b2664c19",
+    "select_issues.py": "16165ca86d279dfc5afc5ff8037d73eccd7bc60c098f110615304edd9975412e",
+    "test_retrieve.py": "97cdf2a4e8742044ffeb25f5524cb4ece074c925ca3071b93f25952b1cd01b2e",
+    "verify.py": "c677a7bffc9b90d1bc650eac6d1646ba9fe5f75bac692282ba072ce73117c9f3",
+    "selection.json": "d114b996a525a7bb986994f6eaf43f4b6ae67e55ee55331532581e6d9677333d",
+    "preflight.json": "6ef58dc61e0311d1e18e6cd97d211d5f7d8b5503248fb418a02fcf7e957678bc",
+    "../2026-12-25-dory-issue-repair/repair.py": "e5095efdbcaad203a6ec36520f56ecefdb6d284f727b89a698e8a06c8097f966",
+    "../2026-12-25-dory-issue-repair/container_tool.py": "68238ede071bd2b0d19fd4d5fc4cfdec0b7bcc8c3e0bc235f84f5f35011bd261",
+    "../2026-12-25-dory-issue-repair/transport.py": "d7f7d5ed8783dbb292683026b7666994e91c77e9b9c9a1192c8428ce5a339257",
+    "../2026-12-25-dory-issue-repair/prepare_scores.py": "890b9e55c4e9ac29a8b6b2d0d9df33b8e426914dce0d8940cb77b47d1898d259"
+  },
+  "order": [
+    [
+      "baseline",
+      "dory"
+    ],
+    [
+      "retrieval",
+      "dory"
+    ],
+    [
+      "retrieval",
+      "luna"
+    ],
+    [
+      "baseline",
+      "luna"
+    ]
+  ],
+  "runtime": {
+    "amp_sha256": "304c6d6c29595562a0dfd74bdaae9f4f80ee6d12c41448822996fb843a478334",
+    "gguf_sha256": "3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f",
+    "build": "MSVC 1.95, codex,ollama; private copy with Dory allowlist and endpoint override",
+    "gpu": "NVIDIA GeForce RTX 5070 Ti, 616.56",
+    "server_sha256": "c28312edbfadf2d61f885414898a565036c2e4cfc2387a680341a261b1762dd5"
+  },
+  "prompts_sha256": "ba477345c8ba4f395ef6821b4c6b15da4332118a34aaf78da2a33d774252a072",
+  "limits": {
+    "calls": 24,
+    "timeout_ms": 120000
+  },
+  "criterion": "Development only. Compare paired official resolutions, calls, repeats, tool errors and wall time. No parity claim.",
+  "scope": "Prior confirmation consumed; no new confirmation authorized by this protocol.",
+  "algorithm": "BM25 k1=1.2 b=0.75 over tracked Python files <=128KiB, path tokens weighted 3x, top 3 files with 42-line windows capped at 2800 characters each."
+}

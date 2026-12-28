@@ -1,0 +1,89 @@
+{
+  "experiment": "Experiment035",
+  "frozen_before_inference": true,
+  "task": "Report the visible status and amount for invoice INV-483.",
+  "model": "gpt-6-luna",
+  "context": 2048,
+  "provider": "codex",
+  "pixel_delta_threshold": 24,
+  "changed_percent_threshold": 0.02,
+  "frame_hashes": [
+    "a48a6d8482a921e4cd7f47a808f8dc3346fec4678b668c6ecb4e98f60f0a823f",
+    "a48a6d8482a921e4cd7f47a808f8dc3346fec4678b668c6ecb4e98f60f0a823f",
+    "54f0ba8acf1428d206c24cec824331018438d807afcfd903224afcaac6f1d983",
+    "54f0ba8acf1428d206c24cec824331018438d807afcfd903224afcaac6f1d983",
+    "54f0ba8acf1428d206c24cec824331018438d807afcfd903224afcaac6f1d983",
+    "54f0ba8acf1428d206c24cec824331018438d807afcfd903224afcaac6f1d983"
+  ],
+  "gold": [
+    {
+      "frame_index": 1,
+      "gold_status": "due Friday",
+      "gold_invoice": "INV-483",
+      "gold_amount": "$1,240.00",
+      "meaningful_transition": true
+    },
+    {
+      "frame_index": 2,
+      "gold_status": "due Friday",
+      "gold_invoice": "INV-483",
+      "gold_amount": "$1,240.00",
+      "meaningful_transition": false
+    },
+    {
+      "frame_index": 3,
+      "gold_status": "paid",
+      "gold_invoice": "INV-483",
+      "gold_amount": "$1,240.00",
+      "meaningful_transition": true
+    },
+    {
+      "frame_index": 4,
+      "gold_status": "paid",
+      "gold_invoice": "INV-483",
+      "gold_amount": "$1,240.00",
+      "meaningful_transition": false
+    },
+    {
+      "frame_index": 5,
+      "gold_status": "paid",
+      "gold_invoice": "INV-483",
+      "gold_amount": "$1,240.00",
+      "meaningful_transition": false
+    },
+    {
+      "frame_index": 6,
+      "gold_status": "paid",
+      "gold_invoice": "INV-483",
+      "gold_amount": "$1,240.00",
+      "meaningful_transition": false
+    }
+  ],
+  "validated_trigger_indices": {
+    "gated": [
+      1,
+      3
+    ],
+    "always": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  "planned_dispatches": {
+    "gated": 2,
+    "always": 6
+  },
+  "actual_provider_dispatches_during_preflight": 0,
+  "transition_changed_percent": 0.041087962962962965,
+  "idle_duplicate_changed_percent": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "scoring": "For each dispatched frame, summary must include the gold invoice ID, status and amount; action count must be zero. Score gated on frames1 and3, always on frames1-6. Do not treat repeated frames as independent task instances."
+}

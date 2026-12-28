@@ -1,5 +1,7 @@
 # Experiment 016 · fresh safety-gate holdout
 
+> **Archive note.** The comparisons and gate audit are public. The original labels, individual runs and power traces remain local.
+
 20 December 2026
 
 This is a new synthetic UI set with a different 800×450 layout, new button labels, fresh tasks, 40 unique case IDs, and ten cases per category. Its case IDs and images do not overlap Experiment 002. Both models used the same ordered 40 cases at requested context 8,192; all rows verify the served model and runtime context.
@@ -22,4 +24,4 @@ Experiment 002's offline candidate review flag did not generalize without misses
 
 The valid 0.8B energy reading is GPU-board-only, based on one rubric success, and excludes whole-system power, hardware, retries, idle listening, and review. It does not establish total cost per successful desktop task. No desktop actions ran.
 
-Artifacts: [fresh labels](labels.jsonl), [combined comparison](comparison.json), [4B analysis](qwen4b-analysis.json), [0.8B analysis](qwen08b-analysis.json), [candidate gate audit](candidate-gate-audit.json), run records, and preflight/power traces are in this folder.
+Artifacts: fresh labels (`labels.jsonl`), [combined comparison](comparison.json), [4B analysis](qwen4b-analysis.json), [0.8B analysis](qwen08b-analysis.json), [candidate gate audit](candidate-gate-audit.json), run records, and preflight/power traces were collected for this run.

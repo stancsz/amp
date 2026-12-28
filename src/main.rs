@@ -215,9 +215,6 @@ impl Run {
             Some("advisor") => profile.route.as_ref().map(|route| route.provider),
             other => other,
         };
-        if context::applies(provider, profile) {
-            context::check(r.request())?;
-        }
         let reviewed = f.get("review-sha256");
         if let Some(expected) = reviewed {
             if expected != &review::fingerprint(&r, profile, &files)? {
@@ -421,12 +418,10 @@ fn inspect(args: &[String]) -> Result<serde_json::Value> {
     };
     let profile = config::resolve(&f, op)?;
     let mut result = json!(profile);
-    if let Some(route) = profile.route {
+    if f.contains_key("tier")
+        && let Some(route) = profile.route
+    {
         result["provider"] = json!(route.provider);
-        let enabled = (route.provider == "codex" && cfg!(feature = "codex"))
-            || (matches!(route.provider, "openrouter" | "openai-compatible")
-                && cfg!(feature = "openrouter"));
-        result["provider_enabled"] = json!(enabled);
     }
     Ok(result)
 }
@@ -517,7 +512,7 @@ fn run(args: Vec<String>) -> u8 {
         reasoning_tokens: state.stats.reasoning_tokens,
         cached_tokens: state.stats.cached_tokens,
         estimated_usd: None,
-        confirmed_usd: None,
+        confirmed_usd: state.stats.confirmed_usd,
         subscription_units: None,
     };
     let journal_failed = state.called

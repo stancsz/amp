@@ -1,0 +1,33 @@
+{
+  "confirmation_count": 15,
+  "dataset": "princeton-nlp/SWE-bench_Verified",
+  "dataset_sha256": "a45b1fe4e2f0c8390b2b2938ac83e92ed5979000856808f3679c07812e9e6dcd",
+  "dev": [
+    "pallets__flask-5014",
+    "sympy__sympy-23534",
+    "pytest-dev__pytest-5809"
+  ],
+  "files": {
+    "container_tool.py": "68238ede071bd2b0d19fd4d5fc4cfdec0b7bcc8c3e0bc235f84f5f35011bd261",
+    "grade_windows.py": "80dd2c3d44fab7cb363d6a85b35c1eb5e3508df66bc63e09937ceb18fc48fbb3",
+    "repair.py": "e5095efdbcaad203a6ec36520f56ecefdb6d284f727b89a698e8a06c8097f966",
+    "test_repair.py": "548cec4d63b2c428419d23de37bb040aedc732e05d7458f9eaf9db73af0fc85a",
+    "transport.py": "d7f7d5ed8783dbb292683026b7666994e91c77e9b9c9a1192c8428ce5a339257"
+  },
+  "gold_control": "3/3 resolved using isolated network-disabled official swebench 4.1.0 grading",
+  "images": {
+    "pallets__flask-5014": "swebench/sweb.eval.x86_64.pallets_1776_flask-5014@sha256:bde4fbdafa36141d4396944da88ec37aabdef612ed36920090675bccd0ca5d72",
+    "pytest-dev__pytest-5809": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-5809@sha256:0185f5d9efb9cf1364122a7eff7fc5f02227698d01f7e4f2d593917816df42d3",
+    "sympy__sympy-23534": "swebench/sweb.eval.x86_64.sympy_1776_sympy-23534@sha256:8a18511507a128964f0a001f54354370b84f4598d59b43d8df24163ba560a516"
+  },
+  "limits": {
+    "calls": 24,
+    "context": 8192,
+    "output_tokens": 2304,
+    "reasoning_budget": 256,
+    "timeout_ms": 120000
+  },
+  "revision": "c104f840cc67f8b6eec6f759ebc8b2693d585d4a",
+  "selection": "First hash-ranked case per Flask, SymPy and pytest. Requests case excluded before inference after gold control hit HTTP 429/TLS errors.",
+  "started_utc": "2026-12-25T12:30:04.802453+00:00"
+}

@@ -20,12 +20,22 @@ impl Registry {
         connection.execute_batch(
             "PRAGMA foreign_keys=ON;
              CREATE TABLE IF NOT EXISTS snapshot (id INTEGER PRIMARY KEY CHECK(id=1), digest TEXT NOT NULL, sequence INTEGER NOT NULL, project TEXT NOT NULL, orchestrator TEXT NOT NULL);
-             CREATE TABLE IF NOT EXISTS teams (id TEXT PRIMARY KEY, lead TEXT NOT NULL);
+             CREATE TABLE IF NOT EXISTS teams (id TEXT PRIMARY KEY, lead TEXT NOT NULL, parent TEXT);
              CREATE TABLE IF NOT EXISTS agents (id TEXT PRIMARY KEY, role TEXT NOT NULL, team TEXT NOT NULL, host TEXT NOT NULL, thread TEXT NOT NULL, model TEXT NOT NULL, active INTEGER NOT NULL, last_seen INTEGER NOT NULL, UNIQUE(host,thread));
              CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, sender TEXT NOT NULL, recipient TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL, task TEXT, revision INTEGER);
              CREATE INDEX IF NOT EXISTS inbox ON messages(recipient,status);
              CREATE TABLE IF NOT EXISTS leases (run TEXT PRIMARY KEY, until_time INTEGER NOT NULL);"
         ).map_err(|_| "registry_unavailable")?;
+        // Existing indexes predate nested teams. The journal remains authoritative.
+        let has_parent = connection
+            .prepare("SELECT name FROM pragma_table_info('teams') WHERE name='parent'")
+            .and_then(|mut stmt| stmt.exists([]))
+            .map_err(|_| "registry_unavailable")?;
+        if !has_parent {
+            connection
+                .execute_batch("ALTER TABLE teams ADD COLUMN parent TEXT")
+                .map_err(|_| "registry_unavailable")?;
+        }
         Ok(Self(connection))
     }
 
@@ -56,8 +66,11 @@ impl Registry {
         )
         .map_err(|_| "registry_unavailable")?;
         for (id, team) in &state.teams {
-            tx.execute("INSERT INTO teams VALUES (?1,?2)", params![id, team.lead])
-                .map_err(|_| "registry_unavailable")?;
+            tx.execute(
+                "INSERT INTO teams (id,lead,parent) VALUES (?1,?2,?3)",
+                params![id, team.lead, team.parent],
+            )
+            .map_err(|_| "registry_unavailable")?;
         }
         for (id, agent) in &state.agents {
             tx.execute(
@@ -163,13 +176,13 @@ impl Registry {
         }
         let mut stmt = self
             .0
-            .prepare("SELECT id,lead FROM teams ORDER BY id")
+            .prepare("SELECT id,lead,parent FROM teams ORDER BY id")
             .map_err(|_| "registry_unavailable")?;
         let teams = stmt
             .query_map([], |r| {
                 Ok((
                     r.get::<_, String>(0)?,
-                    json!({"lead":r.get::<_,String>(1)?}),
+                    json!({"lead":r.get::<_,String>(1)?,"parent":r.get::<_,Option<String>>(2)?}),
                 ))
             })
             .map_err(|_| "registry_unavailable")?
@@ -181,7 +194,12 @@ impl Registry {
             let manager = if id == &orchestrator {
                 None
             } else if lead == Some(id.as_str()) {
-                Some(orchestrator.as_str())
+                teams
+                    .get(team)
+                    .and_then(|t| t["parent"].as_str())
+                    .and_then(|parent| teams.get(parent))
+                    .and_then(|t| t["lead"].as_str())
+                    .or(Some(orchestrator.as_str()))
             } else {
                 lead
             };

@@ -18,7 +18,7 @@ Run `select_cases.py` with the pinned parquet to replay selection. The model run
 
 ## Interpretation
 
-Measured results and per-case accounting appear in [results.json](results.json). Elapsed time measures AMP inference calls including process overhead, excluding tool execution, validation, container startup and grading. Repeated actions count identical action objects within an issue. Tool errors count returned tool errors. These are scaffold-assisted results, not unaided model performance. No provider token or monetary cost is inferred from elapsed time.
+Measured results and per-case accounting appear in results.json (local evidence: `results.json`). Elapsed time measures AMP inference calls including process overhead, excluding tool execution, validation, container startup and grading. Repeated actions count identical action objects within an issue. Tool errors count returned tool errors. These are scaffold-assisted results, not unaided model performance. No provider token or monetary cost is inferred from elapsed time.
 
 Both arms resolved 2 of 3 issues. Both resolved Flask and pytest, and both produced empty SymPy patches. The official grader reported no errors. Dory used 55 calls, 11 repeated actions and 15 tool errors in 476.909 seconds of inference. Luna used 62 calls, 25 repeated actions and 26 tool errors in 410.339 seconds. Dory took about 16% longer in this sample. All 117 calls had verified receipts.
 

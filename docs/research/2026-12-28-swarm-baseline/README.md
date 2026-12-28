@@ -11,7 +11,7 @@ python -B tests/swarm_simulator.py
 
 Use the installed native toolchain on other hosts. The simulator runs its
 entire suite twice and asserts byte-identical serialized traces. Source and
-output fingerprints are in [sha256.json](sha256.json). Full observed output is
+output fingerprints use LF-normalized text and are in [sha256.json](sha256.json). Full observed output is
 in [simulation.json](simulation.json).
 
 ## Results
@@ -53,3 +53,11 @@ The named tests are in this checkout. Run the Rust suite with
 | Ownership | `src/swarm/storage.rs::worker_lease_requires_manager_after_expiry` rejects expired worker writes; the simulator's ownership-live/unknown cases hold without dispatch. | The host inventory and exclusive live ownership are modeled. Lease expiry alone cannot establish that a host turn stopped. |
 | Reviews and evidence | `tests/swarm.rs::checkout_handoff_restart_and_stale_review` rejects stale and self reviews. Simulator evidence_boundary shows that Rust accepts caller claims without checking a host artifact. | Binary identity and actual acceptance commands require host verification. |
 | Continued work | Simulator coordination checks peer/manager acknowledgment, dependency readiness, independent progress and revised task execution against Rust state. | No live agents, scheduler or external message transport are exercised. |
+
+The release also tests nested team ownership and routing, legacy revisioned
+journal replay, projection failures after a committed write, and task
+progress independent of worker liveness. These are covered by the Rust tests
+`recursive_teams_preserve_home_identity_and_route_results`,
+`replay_legacy_revisioned_budget_and_approval_events`,
+`committed_write_reports_registry_failure_and_rebuilds`, and
+`worker_liveness_does_not_hide_stale_task_progress`.

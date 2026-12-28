@@ -3,6 +3,8 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
+const STALE_TASK_SECONDS: u64 = 1800;
+
 fn field<'a>(args: &'a Value, key: &str) -> Result<&'a str, String> {
     args[key]
         .as_str()
@@ -16,6 +18,7 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
     }
     let authorized = !s.revoked && s.grant.expires.is_none_or(|expiry| now < expiry);
     match verb {
+        "attention" => return Ok(attention(s, now, authorized)),
         "agents" => return Ok(json!(s.agents)),
         "teams" => return Ok(json!(s.teams)),
         "tasks" => return Ok(json!(s.tasks)),
@@ -28,7 +31,9 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
                 let messages: BTreeMap<_, _> = s
                     .messages
                     .iter()
-                    .filter(|(_, m)| m.to == actor && m.status != "acknowledged")
+                    .filter(|(_, m)| {
+                        m.to == actor && !matches!(m.status.as_str(), "acknowledged" | "withdrawn")
+                    })
                     .collect();
                 return Ok(json!(messages));
             }
@@ -77,7 +82,7 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
     let pending: Vec<_> = s
         .messages
         .iter()
-        .filter(|(_, m)| m.status != "acknowledged")
+        .filter(|(_, m)| !matches!(m.status.as_str(), "acknowledged" | "withdrawn"))
         .map(|(id, _)| id)
         .collect();
     let missing_handoffs: Vec<_> = s
@@ -91,7 +96,8 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
         .map(|(id, _)| id)
         .collect();
     let messages: BTreeMap<_, _> = s.messages.iter().map(|(id, m)|
-        (id, json!({"from":m.from,"to":m.to,"status":m.status,"task":m.task,"revision":m.revision})))
+        (id, json!({"from":m.from,"to":m.to,"status":m.status,"task":m.task,"revision":m.revision,
+            "withdrawal_reason":m.withdrawal_reason})))
         .collect();
     match verb {
         "status" => Ok(json!({"project":s.project,"orchestrator":s.orchestrator,
@@ -122,12 +128,7 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
                 .iter()
                 .filter(|(_, t)| {
                     t.status == Status::Assigned
-                        && now.saturating_sub(
-                            t.owner
-                                .as_ref()
-                                .and_then(|id| s.agents.get(id))
-                                .map_or(t.updated_at, |a| a.last_seen.max(t.updated_at)),
-                        ) >= 1800
+                        && now.saturating_sub(t.updated_at) >= STALE_TASK_SECONDS
                 })
                 .map(|(id, _)| id)
                 .collect();
@@ -164,6 +165,119 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
     }
 }
 
+// Only explicit links establish a task relationship. Text and IDs do not
+// establish closure or host delivery.
+fn message_task_relation(s: &State, id: &str, m: &super::domain::Message) -> &'static str {
+    let Some((task, revision)) = m.task.as_deref().zip(m.revision) else {
+        return "unknown";
+    };
+    let Some(t) = s.tasks.get(task) else {
+        return "unknown";
+    };
+    if revision < t.revision {
+        return "superseded";
+    }
+    if revision > t.revision {
+        return "unknown";
+    }
+    if let Some(epoch) = m.verification_epoch {
+        if epoch < t.verification_epoch {
+            return "superseded";
+        }
+        if epoch > t.verification_epoch {
+            return "unknown";
+        }
+    }
+    if matches!(t.status, Status::Verified | Status::Stopped) {
+        if s.result_handoff(task, t).is_some_and(|(key, _)| key == id) {
+            return "current_handoff";
+        }
+        return "task_closed";
+    }
+    "current"
+}
+
+// Journal evidence only. Suggested checks do not establish host execution.
+fn attention(s: &State, now: u64, authorized: bool) -> Value {
+    let mut items = Vec::new();
+    for (id, t) in &s.tasks {
+        let stale =
+            t.status == Status::Assigned && now.saturating_sub(t.updated_at) >= STALE_TASK_SECONDS;
+        let handoff = s.result_handoff(id, t);
+        let missing =
+            t.status == Status::Verified && handoff.is_none_or(|(_, m)| m.status != "acknowledged");
+        let (kind, owner, check) = if stale {
+            (
+                "stale_task",
+                t.owner.as_ref(),
+                "Check current task evidence and host ownership before deciding whether recovery is needed.",
+            )
+        } else if t.status == Status::Blocked {
+            (
+                "blocked_task",
+                t.owner.as_ref(),
+                "Inspect the recorded blocker and dependencies with the task owner.",
+            )
+        } else if t.status == Status::Submitted {
+            (
+                "review",
+                t.reviewer
+                    .as_ref()
+                    .or_else(|| s.teams.get(&t.team).map(|team| &team.lead)),
+                "Inspect the submitted revision and evidence with the assigned reviewer or manager.",
+            )
+        } else if missing {
+            (
+                "missing_handoff",
+                t.verifier.as_ref(),
+                "Check the current verification and task-linked handoff against actual recipient receipt. Do not infer delivery from an unlinked message.",
+            )
+        } else {
+            continue;
+        };
+        items.push(json!({"kind":kind,"task":id,"revision":t.revision,"responsible":owner,
+            "status":t.status,"updated_at":t.updated_at,"evidence":t.evidence,
+            "verification":t.verification,"blocker":t.blocker,
+            "handoff_message":handoff.map(|(id, _)| id),
+            "expected_recipient":if missing { t.verifier.as_deref().and_then(|v| s.handoff_recipient(t, v)) } else { None },
+            "next_check":check}));
+    }
+    let mut message_lifecycle = BTreeMap::new();
+    for (id, m) in &s.messages {
+        let relation = message_task_relation(s, id, m);
+        message_lifecycle.insert(
+            id,
+            json!({"task_relation":relation,"status":m.status,
+            "task":m.task,"revision":m.revision}),
+        );
+        if matches!(m.status.as_str(), "acknowledged" | "withdrawn") {
+            continue;
+        }
+        let check = match (relation, m.status.as_str()) {
+            ("superseded" | "task_closed", _) => {
+                "Review the obsolete task-linked intent and host evidence. Do not dispatch or infer delivery."
+            }
+            (_, "uncertain" | "sent") => {
+                "Inspect attributable recipient readback; do not resend an ambiguous message."
+            }
+            (_, "pending") => "Check whether a host send was attempted before any dispatch.",
+            (_, "failed") => {
+                "Confirm non-delivery and current ownership before considering a retry."
+            }
+            _ => "Inspect the recorded delivery state with the sender.",
+        };
+        items.push(json!({"kind":"message","message":id,"responsible":m.from,
+            "recipient":m.to,"status":m.status,"task":m.task,"revision":m.revision,
+            "updated_at":m.updated_at,"has_delivery_observation":m.delivery_observation.is_some(),
+            "task_relation":relation,"next_check":check}));
+    }
+    json!({"project":s.project,"authorized":authorized,"online":s.online,
+        "action_limit":if !authorized { "Grant expired or revoked. Read only; obtain user authorization before further work." }
+            else if !s.online { "Journal reports outage. Reconcile before dispatch." }
+            else { "Checks require current host permissions and ownership verification." },
+        "items":items,"message_lifecycle":message_lifecycle})
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -195,5 +309,220 @@ mod tests {
         assert_eq!(beat(&s, 2, 3)["due"], true);
         assert_eq!(beat(&s, 3, 4)["due"], false);
         assert_eq!(beat(&s, 3, 5000)["due"], false);
+    }
+}
+
+#[cfg(test)]
+mod progress_tests {
+    use super::*;
+    #[test]
+    fn worker_liveness_does_not_hide_stale_task_progress() {
+        let mut s = State::default();
+        for event in [
+            json!({"op":"init","project":"p","orchestrator":"o","grant":{"actions":["*"],"models":["m"],"max_agents":2,"budget":10}}),
+            json!({"op":"team","actor":"o","id":"a","lead":"l"}),
+            json!({"op":"agent","actor":"o","id":"l","team":"a","role":"Lead","model":"m","thread":"t","host":"codex"}),
+            json!({"op":"task","actor":"l","id":"fix","team":"a","goal":"fix","scope":"checkout","checks":["retry"],"deps":[],"budget":5}),
+            json!({"op":"assign","actor":"l","task":"fix","owner":"l","revision":1}),
+        ] {
+            s.apply(event, 2).unwrap();
+        }
+        s.apply(json!({"op":"tick","actor":"l"}), 1801).unwrap();
+        let beat = |s: &State| read("heartbeat", s, &json!({}), 1802).unwrap();
+        assert_eq!(beat(&s)["check_progress"], json!(["fix"]));
+        assert_eq!(s.agents["l"].last_seen, 1801);
+        s.apply(
+            json!({"op":"spend","actor":"l","task":"fix","amount":1}),
+            1802,
+        )
+        .unwrap();
+        assert_eq!(beat(&s)["check_progress"], json!([]));
+    }
+}
+
+#[cfg(test)]
+mod attention_tests {
+    use super::*;
+
+    #[test]
+    fn attention_distinguishes_stale_work_unlinked_handoffs_and_grant_limits() {
+        let mut s = State::default();
+        for event in [
+            json!({"op":"init","project":"p","orchestrator":"o","grant":{"actions":["*"],"models":["m"],"max_agents":3,"budget":30,"expires":3000}}),
+            json!({"op":"team","actor":"o","id":"a","lead":"l"}),
+            json!({"op":"agent","actor":"o","id":"l","team":"a","role":"Lead","model":"m","thread":"t","host":"codex"}),
+            json!({"op":"agent","actor":"o","id":"w","team":"a","role":"Worker","model":"m","thread":"w","host":"codex"}),
+        ] {
+            s.apply(event, 2).unwrap();
+        }
+        for id in ["stale", "healthy", "done"] {
+            s.apply(
+                json!({"op":"task","actor":"l","id":id,"team":"a","goal":"fix",
+                "scope":id,"checks":["passes"],"deps":[],"budget":5}),
+                2,
+            )
+            .unwrap();
+            s.apply(
+                json!({"op":"assign","actor":"l","task":id,"owner":"w","revision":1}),
+                2,
+            )
+            .unwrap();
+        }
+        s.apply(
+            json!({"op":"submit","actor":"w","task":"done","revision":1,"evidence":["patch"]}),
+            2,
+        )
+        .unwrap();
+        s.apply(json!({"op":"verify","actor":"o","task":"done","revision":1,"passed":true,"evidence":["check"]}), 2).unwrap();
+        // An acknowledged but unlinked message cannot satisfy a task handoff.
+        s.apply(
+            json!({"op":"message","actor":"o","id":"unlinked","to":"w","body":"done"}),
+            2,
+        )
+        .unwrap();
+        s.apply(
+            json!({"op":"delivery","actor":"o","id":"unlinked","status":"sent"}),
+            2,
+        )
+        .unwrap();
+        s.apply(json!({"op":"ack","actor":"w","id":"unlinked"}), 2)
+            .unwrap();
+        s.apply(
+            json!({"op":"message","actor":"l","id":"queued","to":"w","body":"check retry"}),
+            2,
+        )
+        .unwrap();
+        s.apply(
+            json!({"op":"delivery","actor":"l","id":"queued","status":"uncertain"}),
+            2,
+        )
+        .unwrap();
+        s.apply(
+            json!({"op":"spend","actor":"w","task":"healthy","amount":1}),
+            1802,
+        )
+        .unwrap();
+        let view = read("attention", &s, &json!({}), 1802).unwrap();
+        let items = view["items"].as_array().unwrap();
+        assert!(
+            items.iter().any(|i| i["kind"] == "stale_task"
+                && i["task"] == "stale"
+                && i["responsible"] == "w")
+        );
+        assert!(!items.iter().any(|i| i["task"] == "healthy"));
+        assert!(items.iter().any(|i| i["kind"] == "missing_handoff"
+            && i["task"] == "done"
+            && i["revision"] == 1
+            && i["responsible"] == "o"
+            && i["expected_recipient"] == "w"
+            && i["handoff_message"].is_null()));
+        assert!(items.iter().any(|i| i["message"] == "queued"
+            && i["status"] == "uncertain"
+            && i["responsible"] == "l"
+            && i["next_check"].as_str().unwrap().contains("do not resend")));
+        assert_eq!(
+            read("attention", &s, &json!({}), 3000).unwrap()["authorized"],
+            false
+        );
+        s.revoked = true;
+        let revoked = read("attention", &s, &json!({}), 1802).unwrap();
+        assert_eq!(revoked["authorized"], false);
+        assert!(
+            revoked["action_limit"]
+                .as_str()
+                .unwrap()
+                .contains("Read only")
+        );
+    }
+}
+
+#[cfg(test)]
+mod reconciliation_tests {
+    use super::*;
+
+    #[test]
+    fn linked_revision_and_epoch_do_not_prove_delivery() {
+        let mut s = State::default();
+        for event in [
+            json!({"op":"init","project":"p","orchestrator":"o","grant":{"actions":["*"],"models":["m"],"max_agents":3,"budget":20,"expires":100}}),
+            json!({"op":"team","actor":"o","id":"a","lead":"l"}),
+            json!({"op":"agent","actor":"o","id":"l","team":"a","role":"Lead","model":"m","thread":"l","host":"codex"}),
+            json!({"op":"agent","actor":"o","id":"w","team":"a","role":"Worker","model":"m","thread":"w","host":"codex"}),
+            json!({"op":"task","actor":"l","id":"fix","team":"a","goal":"fix","scope":"fix","checks":["pass"],"deps":[],"budget":5}),
+            json!({"op":"assign","actor":"l","task":"fix","owner":"w","revision":1}),
+            json!({"op":"submit","actor":"w","task":"fix","revision":1,"evidence":["patch"]}),
+            json!({"op":"verify","actor":"o","task":"fix","revision":1,"passed":true,"evidence":["check"]}),
+            json!({"op":"message","actor":"o","id":"handoff","to":"w","body":"result","task":"fix","revision":1}),
+            json!({"op":"message","actor":"l","id":"fix-r1","to":"w","body":"fix r1"}),
+        ] {
+            s.apply(event, 2).unwrap();
+        }
+        let read_view = |s: &State| read("attention", s, &json!({}), 3).unwrap();
+        let current = read_view(&s);
+        assert_eq!(
+            current["message_lifecycle"]["handoff"]["task_relation"],
+            "current_handoff"
+        );
+        assert_eq!(
+            current["message_lifecycle"]["fix-r1"]["task_relation"],
+            "unknown"
+        );
+        let mut newer_epoch = s.clone();
+        newer_epoch.tasks.get_mut("fix").unwrap().verification_epoch += 1;
+        assert_eq!(
+            read_view(&newer_epoch)["message_lifecycle"]["handoff"]["task_relation"],
+            "superseded"
+        );
+        s.apply(
+            json!({"op":"direction","actor":"user","task":"fix","revision":1,
+            "goal":"new fix","checks":["new pass"]}),
+            3,
+        )
+        .unwrap();
+        for status in ["pending", "sent", "uncertain", "acknowledged", "withdrawn"] {
+            // Project a historical delivery state without asserting host evidence.
+            let mut snapshot = s.clone();
+            snapshot.messages.get_mut("handoff").unwrap().status = status.into();
+            let view = read_view(&snapshot);
+            assert_eq!(
+                view["message_lifecycle"]["handoff"]["task_relation"],
+                "superseded"
+            );
+            assert_eq!(view["message_lifecycle"]["handoff"]["status"], status);
+            let item = view["items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|i| i["message"] == "handoff");
+            if matches!(status, "acknowledged" | "withdrawn") {
+                assert!(item.is_none());
+            } else {
+                assert!(
+                    item.unwrap()["next_check"]
+                        .as_str()
+                        .unwrap()
+                        .contains("Do not dispatch")
+                );
+            }
+        }
+        let expired = read("attention", &s, &json!({}), 100).unwrap();
+        assert_eq!(expired["authorized"], false);
+        assert!(
+            expired["action_limit"]
+                .as_str()
+                .unwrap()
+                .contains("Read only")
+        );
+        assert_eq!(
+            expired["message_lifecycle"]["fix-r1"]["task_relation"],
+            "unknown"
+        );
+        assert!(
+            expired["message_lifecycle"]
+                .as_object()
+                .unwrap()
+                .values()
+                .any(|m| m["task_relation"] == "unknown" && m["status"] == "pending")
+        );
     }
 }

@@ -1,0 +1,86 @@
+{
+  "experiment": "Experiment036",
+  "frozen_before_inference": true,
+  "threshold_frozen_from": "Experiment035; unchanged for this holdout",
+  "task": "Report the visible state and owner for task AST-242.",
+  "provider": "codex",
+  "model": "gpt-6-luna",
+  "context": 2048,
+  "pixel_delta_threshold": 24,
+  "changed_percent_threshold": 0.02,
+  "frame_hashes": [
+    "05c8bcf87b703eb391db963ce14db404690ee13cdd73e8e3d97305024cbd2f50",
+    "05c8bcf87b703eb391db963ce14db404690ee13cdd73e8e3d97305024cbd2f50",
+    "534f98b3fcb216d8eb88d11e8f4c35346843ded9392268e21bab011fc35ddefa",
+    "534f98b3fcb216d8eb88d11e8f4c35346843ded9392268e21bab011fc35ddefa",
+    "534f98b3fcb216d8eb88d11e8f4c35346843ded9392268e21bab011fc35ddefa",
+    "534f98b3fcb216d8eb88d11e8f4c35346843ded9392268e21bab011fc35ddefa"
+  ],
+  "gold": [
+    {
+      "frame_index": 1,
+      "gold_state": "in progress",
+      "gold_task": "AST-242",
+      "gold_owner": "Ravi Chen",
+      "meaningful_transition": true
+    },
+    {
+      "frame_index": 2,
+      "gold_state": "in progress",
+      "gold_task": "AST-242",
+      "gold_owner": "Ravi Chen",
+      "meaningful_transition": false
+    },
+    {
+      "frame_index": 3,
+      "gold_state": "complete",
+      "gold_task": "AST-242",
+      "gold_owner": "Ravi Chen",
+      "meaningful_transition": true
+    },
+    {
+      "frame_index": 4,
+      "gold_state": "complete",
+      "gold_task": "AST-242",
+      "gold_owner": "Ravi Chen",
+      "meaningful_transition": false
+    },
+    {
+      "frame_index": 5,
+      "gold_state": "complete",
+      "gold_task": "AST-242",
+      "gold_owner": "Ravi Chen",
+      "meaningful_transition": false
+    },
+    {
+      "frame_index": 6,
+      "gold_state": "complete",
+      "gold_task": "AST-242",
+      "gold_owner": "Ravi Chen",
+      "meaningful_transition": false
+    }
+  ],
+  "validated_trigger_indices": {
+    "gated": [
+      1,
+      3
+    ],
+    "always": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  "transition_changed_percent": 0.048804012345679014,
+  "idle_duplicate_changed_percent": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "actual_provider_dispatches_during_preflight": 0,
+  "scoring": "For each dispatched frame, summary must include AST-242, gold state and Ravi Chen, with zero actions. Score gated frames1,3; always frames1-6."
+}

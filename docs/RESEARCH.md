@@ -6,6 +6,7 @@ For Astra/Luna creative preference transfer and an enforceable output gate, see 
 
 | Question and evidence | What happened | What remains open |
 |---|---|---|
+| [Feature and installation audit](research/2026-12-27-feature-install-audit/README.md) | Local source, installed CLI and skill compared without inference. | Provider availability and hook execution remain unverified. |
 | [Decision ownership](research/2026-12-20-ownership64/FINDINGS.md) · 64 assignments on eight upstream tasks | Returning test design to Luna raised joint passes from 1/8 to 4/8 on identical patches. Both reviewers missed both cases where every candidate failed. | Tests did not guide repairs. The [workflow](NORTH_STAR.md) needs fresh trials. |
 | [Fresh Rust changes](BENCHMARK.md) · 28 sessions | Final frozen suites passed on 6/8 tasks for Luna, 7/8 with current amp and 8/8 for Astra. The candidate improved HTTP and tied on WAV. | No solver used live advice. Extra checks exposed missed regressions. Both defaults retained. |
 | [M7A scorer](research/2026-12-20-m7a/README.md) · 12 synthetic pairs | Checks delivery, reporting, harmful advice and evidence freshness independently. | Live follow-through and transfer remain unmeasured. |

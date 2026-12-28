@@ -122,7 +122,7 @@ with tempfile.TemporaryDirectory() as temp:
     assert "Before ending a turn, execute the next authorized step" in delivery
     assert "If an unmet criterion has a known, permitted next action" in delivery
     assert delivery.index("Apply explicit scope first") < delivery.index("Before ending a turn, execute")
-    assert "Do not wait for a heartbeat" in delivery and "Honor explicit stops, pauses" in delivery
+    assert "Do not wait for AMP Watch" in delivery and "Honor explicit stops, pauses" in delivery
     assert "Reconcile updates in order" in delivery and "most consequential omission" in delivery
     for prompt in ("Intent", "Creative direction", "Final delivery"):
         assert f"**{prompt}**" in main
@@ -169,7 +169,7 @@ with tempfile.TemporaryDirectory() as temp:
         assert decision({examples[context], "Available and material"}) == expected
     assert all(flag in main for flag in ("--review", "--model", "--once", "--review-sha256", "--journal"))
     assert "single_suite" in (folder / "references/engineering.md").read_text(encoding="utf8")
-    assert "If permission is missing, pause" not in (folder / "references/recovery.md").read_text(encoding="utf8")
+    assert "If permission is missing, pause" not in (folder / "references/RECOVERY.md").read_text(encoding="utf8")
     for rule in ("Compare consequence of error first", "earliest decision",
                  "unknown in the handoff", "Mark spent on dispatch or uncertain dispatch",
                  "reject conflicting or unauthorized actions", "regression of a prior pass",
@@ -184,16 +184,20 @@ with tempfile.TemporaryDirectory() as temp:
         title = "# amp" if doc.startswith("skills/") else '<h1 align="center">amp</h1>'
         assert title in (root / doc).read_text(encoding="utf8").splitlines()
     guides = set((folder / "references").rglob("*.md"))
-    spec = importlib.util.spec_from_file_location("amp_consult", folder / "scripts/consult.py")
-    consult = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(consult)
-    assert {p.stem for p in guides} >= {"engineering", "product", "recovery", "teach", "visual", "audio", "video"}
+    assert {p.stem for p in guides} >= {"engineering", "product", "RECOVERY", "teach", "visual", "audio", "video"}
     assert {folder / link for link in re.findall(r"\]\((references/[^)]+)\)", main)} == guides
     for path in [entry, *sorted(guides)]:
         body = path.read_text(encoding="utf8")
         for link in re.findall(r"\]\(([^)]+)\)", body):
+            if re.fullmatch(r'codex://threads/[A-Za-z0-9_-]+', link):
+                continue
             target = (path.parent / link).resolve()
             assert target.is_relative_to(folder.resolve()) and target.is_file(), target
+        if path == folder / "references/watch.md":
+            assert "## Setup and changes" in body and "## Self-contained heartbeat" in body
+            assert body.count("{{COORDINATOR}}") == 2 and body.count("{{ROSTER}}") == 2
+            assert len(re.findall(r"```text\n.*?\n```", body, re.S)) == 1
+            continue
         if path in guides:
             assert "Consult when " in body and "Skip advice " in body
         if path.stem == "video":
@@ -309,6 +313,76 @@ with tempfile.TemporaryDirectory() as temp:
         assert result.returncode == 23
         sentinel.unlink()
 print("Recovery gate blocked failure, timeout, launch error and malformed input; preserved broad status.")
+
+# Synthetic host-side reply correlation for the documented fallback. The CLI
+# cannot read the host; these checks do not establish a real delivery.
+def reply_matches(message, reply, used_turns):
+    identity = (message["host"], message["thread"], message["send_turn"])
+    if (not all(identity) or identity in used_turns or not reply.get("reply_turn")
+            or reply["reply_turn"] == message["send_turn"]):
+        return False
+    if any(reply.get(k) != message[k] for k in ("host", "thread", "recipient", "id", "send_turn")):
+        return False
+    body = message["body"]
+    digest = hashlib.sha256(body.encode("utf8")).hexdigest()
+    if "body" not in reply and "sha256" not in reply:
+        return False
+    return (("body" not in reply or reply["body"] == body)
+            and ("sha256" not in reply or reply["sha256"] == digest))
+
+
+message = dict(host="codex", thread="qa-thread", recipient="qa", id="review-1",
+               send_turn="send-1", body="Check retry patch v2")
+# The inbound prompt is unavailable. Only the observed recipient reply is supplied.
+reply = dict(host="codex", thread="qa-thread", recipient="qa", id="review-1",
+             send_turn="send-1", reply_turn="reply-1",
+             sha256=hashlib.sha256(message["body"].encode("utf8")).hexdigest())
+assert reply_matches(message, reply, set())
+assert reply_matches(message, dict(reply, body=message["body"]), set())
+for field, wrong in [("id", "review-2"), ("thread", "other"), ("host", "other"),
+                     ("recipient", "other"), ("send_turn", "other"), ("reply_turn", "")]:
+    assert not reply_matches(message, dict(reply, **{field: wrong}), set())
+assert not reply_matches(message, dict(reply, body="Wrong patch"), set())
+assert not reply_matches(message, dict(reply, sha256="wrong"), set())
+assert not reply_matches(message, dict(reply, reply_turn="send-1"), set())
+assert not reply_matches(message, {k: v for k, v in reply.items() if k != "sha256"}, set())
+assert not reply_matches(message, reply, {("codex", "qa-thread", "send-1")})
+
+# A successful command can leave the task unchanged. A focused preflight
+# checks current manager verification before permitting a first route.
+# The guard itself only enforces exit status and order.
+with tempfile.TemporaryDirectory() as temp:
+    cwd = Path(temp)
+    state = cwd / "task.json"
+    sentinel = cwd / "action-ran"
+    preflight = [sys.executable, "-c",
+                 "import json,sys; s=json.load(open('task.json')); "
+                 "sys.exit(0 if s['revision']==2 and s['verified_revision']==2 and s['authorized'] and "
+                 "s['delivery']=='not-sent' else 1)"]
+    action = [sys.executable, "-c", "from pathlib import Path; Path('action-ran').touch()"]
+    plan = json.dumps(dict(preflight=preflight, broad=action)).encode()
+    stale = dict(revision=1, verified_revision=1, authorized=True, delivery="not-sent")
+    state.write_text(json.dumps(stale), encoding="utf8")
+    for _ in range(2):
+        noop = subprocess.run([sys.executable, "-c", "pass"], cwd=cwd, env=env, timeout=10)
+        assert noop.returncode == 0
+        assert json.loads(state.read_text(encoding="utf8")) == stale
+        result = subprocess.run([binary, "guard", "--request", "-"], input=plan,
+                                cwd=cwd, env=env, capture_output=True, timeout=10)
+        assert result.returncode != 0 and not sentinel.exists()
+        assert json.loads(state.read_text(encoding="utf8")) == stale
+    for delivery, authorized, verified in [("uncertain", True, 2), ("sent", True, 2),
+                                           ("not-sent", False, 2), ("not-sent", True, 1)]:
+        state.write_text(json.dumps(dict(revision=2, verified_revision=verified,
+                                         authorized=authorized, delivery=delivery)), encoding="utf8")
+        result = subprocess.run([binary, "guard", "--request", "-"], input=plan,
+                                cwd=cwd, env=env, capture_output=True, timeout=10)
+        assert result.returncode != 0 and not sentinel.exists()
+    state.write_text(json.dumps(dict(revision=2, verified_revision=2, authorized=True,
+                                     delivery="not-sent")), encoding="utf8")
+    result = subprocess.run([binary, "guard", "--request", "-"], input=plan,
+                            cwd=cwd, env=env, capture_output=True, timeout=10)
+    assert result.returncode == 0 and sentinel.exists()
 
 
 def verify(kind, packet, expected, reason):

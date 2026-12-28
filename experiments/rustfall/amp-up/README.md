@@ -18,4 +18,3 @@ Example local validation:
 ```
 
 For the measured Qwen run and current limitations, see [Experiment027](../experiment-027-2026-12-20-amp-qwen-matched-smoke/README.md).
-

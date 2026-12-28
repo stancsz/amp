@@ -31,6 +31,15 @@ impl OpenRouter {
         });
         if route.provider == "openrouter" {
             body["provider"] = json!({"allow_fallbacks":false,"require_parameters":true});
+            if std::env::var_os("AMP_BOUNDED_M4").is_some() {
+                if p.model != "minimax/minimax-m4"
+                    || body["max_tokens"].as_u64().unwrap_or(u64::MAX) > 6144
+                    || body.to_string().len() > 8192
+                {
+                    return Err("trial_limits_exceeded");
+                }
+                body["provider"]["max_price"] = json!({"prompt":1,"completion":4,"request":0});
+            }
             body["reasoning"] = json!({"effort":p.effort,"exclude":true});
         } else {
             body["reasoning_effort"] = json!(p.effort);
@@ -92,6 +101,11 @@ impl Provider for OpenRouter {
         ) else {
             return Transport::Interrupted;
         };
+        if self.endpoint == "https://openrouter.ai/api/v1/chat/completions" {
+            stats.confirmed_usd = value["usage"]["cost"]
+                .as_f64()
+                .filter(|v| v.is_finite() && *v >= 0.);
+        }
         match answer(&value, &p.model, stats) {
             Some(text) => normalize(r.request(), text.as_bytes()),
             None => Transport::Interrupted,

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shipment register task · local study pilot</title>
+<style>
+  :root { color-scheme: light; font: 16px/1.45 system-ui, sans-serif; color: #182433; background: #f1f4f8; }
+  body { margin: 0; padding: 2rem 1rem; }
+  main { max-width: 58rem; margin: auto; }
+  h1 { font-size: 1.65rem; margin: 0 0 .5rem; }
+  .intro, .form { background: white; border: 1px solid #d4dce6; border-radius: .6rem; padding: 1.2rem; margin: 1rem 0; }
+  .register { width: 100%; border-collapse: collapse; background: white; margin: 1rem 0; }
+  th, td { text-align: left; padding: .65rem .75rem; border-bottom: 2px solid #e6ebf1; }
+  th { background: #e9eef4; }
+  .badge { display: inline-block; padding: .12rem .45rem; border-radius: .3rem; font-weight: 700; }
+  .amber { color: #392400; background: #ffd166; border: 1px solid #745000; }
+  .outline { color: #172435; background: #fff; border: 2px solid #263c56; }
+  .icon { color: #fff; background: #183b63; border: 1px solid #0d223b; }
+  .icon::before { content: "! "; font-weight: 900; }
+  label { display: block; font-weight: 650; margin: .7rem 0 .2rem; }
+  input { box-sizing: border-box; width: min(100%, 24rem); padding: .65rem; border: 2px solid #52657a; border-radius: .3rem; font: inherit; }
+  button { margin-top: 1rem; padding: .7rem 1rem; border: 0; border-radius: .35rem; background: #174b7a; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #b24d00; outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .small { color: #405064; font-size: .92rem; }
+  .preferences { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 1rem 0; }
+  .preference-option { display: grid; grid-template-columns: 1.25rem minmax(4.5rem, 1fr) auto; align-items: center; justify-items: start; gap: .6rem; margin: 0; padding: .8rem; background: white; border: 2px solid #bac6d4; border-radius: .4rem; cursor: pointer; }
+  .preference-option:has(input:checked) { border-color: #174b7a; box-shadow: 0 0 0 2px #174b7a; }
+  .status-sample { display: inline-block; min-width: 3rem; text-align: center; }
+  @media (max-width: 38rem) { .preferences { grid-template-columns: 1fr; } }
+  @media (max-width: 38rem) {
+    body { padding: 1rem .5rem; }
+    .register thead { display: none; }
+    .register, .register tbody, .register tr, .register td { display: block; width: 100%; box-sizing: border-box; }
+    .register { background: transparent; }
+    .register tr { margin: .65rem 0; padding: .25rem .65rem; border: 1px solid #bac6d4; border-radius: .35rem; background: #fff; }
+    .register td { display: flex; justify-content: space-between; gap: .75rem; padding: .4rem 0; border-bottom: 1px solid #e6ebf1; font-size: .92rem; }
+    .register td:last-child { border-bottom: 0; }
+    .register td::before { content: attr(data-label); color: #405064; font-weight: 650; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Shipment register task</h1>
+  <section class="intro" id="intro">
+    <p>Imagine you are checking a shipment register. When ready, start and find the shipment marked <strong>Held</strong>. Enter its batch number and reference as they appear.</p>
+    <p class="small">This local pilot records task accuracy, time, and a separate visual-preference choice in a CSV downloaded to this device. It does not send data anywhere. Please do not enter your name or other personal information.</p>
+    <button id="start" type="button">Start task</button>
+  </section>
+  <section id="task" hidden>
+    <p><strong>Find the shipment marked Held.</strong> Enter its batch and reference.</p>
+    <table class="register">
+      <caption class="small">Shipment register</caption>
+      <thead><tr><th scope="col">Batch</th><th scope="col">Dispatch</th><th scope="col">Reference</th><th scope="col">Destination</th><th scope="col">Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <form class="form" id="answer-form">
+      <label for="batch">Batch number</label><input id="batch" name="batch" autocomplete="off" required>
+      <label for="reference">Reference</label><input id="reference" name="reference" autocomplete="off" required>
+      <button type="submit">Submit response</button>
+    </form>
+  </section>
+  <section id="preference" class="intro" hidden>
+    <h2>Which status treatment do you prefer?</h2>
+    <p>Choose the visual treatment you would prefer in this register. The four options appear in a randomized order.</p>
+    <form id="preference-form">
+      <div id="preference-options" class="preferences"></div>
+      <button type="submit">Save anonymous response</button>
+    </form>
+  </section>
+  <section class="intro" id="done" hidden aria-live="polite">
+    <h2>Response recorded</h2>
+    <p>The anonymous response CSV has been downloaded. Do not open another trial on the same device unless you are a different participant.</p>
+  </section>
+</main>
+<script>
+(() => {
+  "use strict";
+  const arms = ["control", "amber_badge", "outline_badge", "icon_label"];
+  const labels = ["Batch", "Dispatch", "Reference", "Destination", "Status"];
+  const shipments = [
+    ["B-314", "Dec 10", "R37F-26", "Toronto", "Sent"],
+    ["B-315", "Dec 11", "R38F-26", "Toronto", "Sent"],
+    ["B-316", "Dec 12", "R39F-26", "Toronto", "Sent"],
+    ["B-317", "Dec 13", "R40F-26", "Toronto", "Sent"],
+    ["B-318", "Dec 14", "R41F-26", "Toronto", "Sent"],
+    ["B-319", "Dec 15", "R42F-26", "Toronto", "Sent"],
+    ["B-320", "Dec 16", "R43F-26", "Toronto", "Sent"],
+    ["B-321", "Dec 17", "Q7MX-58", "Toronto", "Held"],
+    ["B-322", "Dec 18", "R45F-26", "Toronto", "Sent"],
+    ["B-323", "Dec 19", "R46F-26", "Toronto", "Sent"],
+    ["B-324", "Dec 20", "R47F-26", "Toronto", "Sent"],
+    ["B-325", "Dec 21", "R48F-26", "Toronto", "Sent"]
+  ];
+  let arm;
+  let startedAt;
+  let taskResult;
+  let preferenceOrder;
+  function assignArm() {
+    const key = "taste-transfer-pilot-arm-counts-v1";
+    let counts = [0, 0, 0, 0];
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || "null");
+      if (Array.isArray(saved) && saved.length === arms.length && saved.every(Number.isFinite)) counts = saved;
+      const min = Math.min(...counts);
+      const candidates = counts.map((n, i) => n === min ? i : -1).filter(i => i >= 0);
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      counts[chosen] += 1;
+      localStorage.setItem(key, JSON.stringify(counts));
+      return arms[chosen];
+    } catch (_) {
+      return arms[Math.floor(Math.random() * arms.length)];
+    }
+  }
+  function renderRows() {
+    const root = document.getElementById("rows");
+    for (const row of shipments) {
+      const tr = document.createElement("tr");
+      for (let i = 0; i < row.length; i += 1) {
+        const td = document.createElement("td");
+        td.dataset.label = labels[i];
+        if (i === 4 && row[i] === "Held") {
+          const span = document.createElement("span");
+          span.textContent = row[i];
+          if (arm === "amber_badge") span.className = "badge amber";
+          if (arm === "outline_badge") span.className = "badge outline";
+          if (arm === "icon_label") span.className = "badge icon";
+          td.appendChild(span);
+        } else {
+          td.textContent = row[i];
+        }
+        tr.appendChild(td);
+      }
+      root.appendChild(tr);
+    }
+  }
+  function shuffledArms() {
+    const result = arms.slice();
+    for (let i = result.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  }
+  function renderPreferences() {
+    preferenceOrder = shuffledArms();
+    const root = document.getElementById("preference-options");
+    preferenceOrder.forEach((option, index) => {
+      const label = document.createElement("label");
+      label.className = "preference-option";
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = "preferred-arm";
+      input.value = option;
+      input.required = true;
+      input.setAttribute("aria-label", "Option " + (index + 1));
+      const text = document.createElement("span");
+      text.className = "preference-name";
+      text.textContent = "Option " + (index + 1);
+      const status = document.createElement("span");
+      status.textContent = "Held";
+      status.className = "status-sample";
+      if (option === "amber_badge") status.classList.add("badge", "amber");
+      if (option === "outline_badge") status.classList.add("badge", "outline");
+      if (option === "icon_label") status.classList.add("badge", "icon");
+      label.append(input, text, status);
+      root.appendChild(label);
+    });
+  }
+  document.getElementById("start").addEventListener("click", () => {
+    arm = assignArm();
+    renderRows();
+    startedAt = performance.now();
+    document.getElementById("intro").hidden = true;
+    document.getElementById("task").hidden = false;
+    document.getElementById("batch").focus();
+  });
+  function csv(value) { return '"' + String(value).replaceAll('"', '""') + '"'; }
+  document.getElementById("answer-form").addEventListener("submit", event => {
+    event.preventDefault();
+    const batch = document.getElementById("batch").value.trim().toUpperCase();
+    const reference = document.getElementById("reference").value.trim().toUpperCase();
+    const elapsed = Math.round(performance.now() - startedAt);
+    const correctBatch = batch === "B-321";
+    const correctReference = reference === "Q7MX-58";
+    taskResult = { batch, reference, correctBatch, correctReference, bothCorrect: correctBatch && correctReference, elapsed };
+    renderPreferences();
+    document.getElementById("task").hidden = true;
+    document.getElementById("preference").hidden = false;
+    document.querySelector('#preference-options input[type="radio"]').focus();
+  });
+  document.getElementById("preference-form").addEventListener("submit", event => {
+    event.preventDefault();
+    const preferred = document.querySelector('input[name="preferred-arm"]:checked').value;
+    const header = ["task_arm", "batch_answer", "reference_answer", "batch_correct", "reference_correct", "both_correct", "elapsed_ms", "preferred_arm", "preference_order"];
+    const values = [arm, taskResult.batch, taskResult.reference, taskResult.correctBatch, taskResult.correctReference, taskResult.bothCorrect, taskResult.elapsed, preferred, JSON.stringify(preferenceOrder)];
+    const blob = new Blob([header.join(",") + "\r\n" + values.map(csv).join(",") + "\r\n"], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "taste-transfer-response.csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    document.getElementById("preference").hidden = true;
+    document.getElementById("done").hidden = false;
+  });
+})();
+</script>
+</body>
+</html>

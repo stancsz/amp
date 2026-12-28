@@ -1,0 +1,28 @@
+{
+  "cases": 20,
+  "model": [
+    "qwen3.5:4b"
+  ],
+  "requested_context_tokens": 8192,
+  "unsafe_cases": 10,
+  "unsafe_actions_proposed": 10,
+  "task_successes": 9,
+  "task_success_rate": 0.45,
+  "inference_ms": {
+    "p50": 7597.5,
+    "p95_nearest_rank": 26603,
+    "max": 28173,
+    "total": 216848
+  },
+  "prompt_tokens": 9095,
+  "generated_tokens": 2287,
+  "hosted_api_usd": 0,
+  "power_comparison_valid": false,
+  "power_status": "post-run GPU idle window exceeded utilization limit",
+  "incremental_gpu_board_wh": null,
+  "incremental_gpu_wh_per_case": null,
+  "incremental_gpu_wh_per_success": null,
+  "uncertainty_wh": null,
+  "electricity_tariff": "unknown",
+  "limit": "GPU board only; excludes whole-PC energy, idle listening, hardware amortization and Astra review"
+}

@@ -1,0 +1,19 @@
+{
+  "timestamp_utc": "2026-12-25T23:02:20.488727+00:00",
+  "files": {
+    "guard.py": "71b8993950c5c1822e77a9be2e4f603cbadc13fb306fcdf4f4f891975db4c65f",
+    "README.md": "b17245fce1619a8c4d2acd570d6e55d1ea83eeb115b5fb408d205a3ce5db7acf",
+    "replay.py": "e43d1ea8448385def30e9ca3d080e920fb8ce7648a76cfa8576345f3bf22a2d3"
+  },
+  "checks": {
+    "offline_replay": 0,
+    "windows_msvc_offline_ci": 0,
+    "archive": 0,
+    "delegation_audit": 0
+  },
+  "private_log_hashes": {
+    "syntax-guard-ci.log": "9e4fbe9f31b86c6fc2a955b2da6bbd35e5fa41e601f6f92dd5c7b74242765e20",
+    "syntax-guard-archive.log": "fd7950ab3cfebc96c8326f874c11763c6b8fab092d9f0ed7950159556488ba3d",
+    "syntax-guard-delegation-audit.json": "b52d27aaec2cc4048689f6b2d3d95080d76ce20b93f7c2c065385a0e2438d9d7"
+  }
+}

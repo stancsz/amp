@@ -1,89 +1,93 @@
-<p align="center">
-  <img src="assets/baby-astra.jpg" width="138" alt="amp and Luna modeling game assets in eight scenes">
-</p>
-
 <h1 align="center">amp</h1>
 
-<p align="center"><strong>Luna + amp = Mini Astra</strong></p>
+![amp · CLI + agent skill — Show the work. Then ask.](assets/amp-banner.svg)
 
-<p align="center">Luna builds the game. With amp, she can borrow Astraâ€™s eyes, ears, and taste.</p>
+**Give your coding agent a second opinion on the one thing it can’t verify alone.**
 
-<p align="center">
-  <a href="README.md">English</a> Â· <a href="README.zh-CN.md">ç®€ä½“ä¸­æ–‡</a>
-</p>
+A test passes. Would it have caught the original bug? With **amp**, your agent can take the failing case, the patch and that single question to another model. The agent stays on the task, runs the suggested check and records what happened.
 
-<p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-387457" alt="MIT"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/research-preview%201-6456a6" alt="Research Preview 1"></a>
-</p>
+[**Try it offline**](https://github.com/stancsz/amp#try-it-offline) · [Install for Codex or Claude Code](skills/README.md) · [Project site](https://stancsz.github.io/amp/) · [Research](docs/RESEARCH.md) · [简体中文](README.zh-CN.md)
 
-<p align="center">
-  <a href="skills/README.md">Install amp</a> Â· <a href="docs/reference/ATTACHMENTS.md">Review media</a> Â· <a href="docs/RESEARCH.md">Research</a>
-</p>
+## Creative Ownership in Balanced mode
 
-<p align="center"><sub>WARLINK RANGE 07ã€€ /ã€€ Unreal Engineã€€ /ã€€ In-game capture</sub></p>
+**Astra owns taste. Luna handles the heavy lifting.** In Balanced mode the lead decides what the work should make someone feel. Luna takes on repetitive, token-intensive work such as sorting sources, preparing assets, rendering variants, encoding media, processing logs and running regression tests.
+
+Astra looks at the finished image, listens to the mix and watches the cut with sound. For a game, Astra plays the loop and asks whether the next choice is interesting enough to keep playing. A smooth frame rate can confirm performance. Only playing can reveal how the controls feel. If Astra cannot see, hear or play the relevant result, that part stays unverified.
+
+Astra writes the first word and the last. That includes the label on a button, a product launch story, a README, a GitHub Pages headline, and the instructions in AGENTS.md and SKILL.md. Astra also designs and writes every prompt, from a system instruction embedded in code to a brief for an image, video, animation, piece of music or sound effect.
+
+For a launch video, Astra writes the script, plans the shots and writes the visual and music prompts. Luna checks facts, runs the authorized renders, builds the page and tests playback. If a line falls flat, Luna flags it and Astra rewrites it. Asking Astra to sign off on a Luna draft would skip the authorship this profile requires.
+
+**The prompt handoff** starts with Astra supplying the exact prompt, a version and success criteria. Luna runs that version unchanged, checks the output and returns the original artifact, settings and test evidence. If the result misses the mark, Luna identifies the defect. Astra rewrites the prompt, Luna reruns it and Astra personally reviews the new result before delivery.
+
+Preview the rules with `python tools/install.py --setup preview --mode balanced`. The installer leaves recognized equivalents in place and flags conflicts for review. These instructions guide the agents. They do not lock the editor or authorize publication.
 
 ## What can hide between 900 frames?
 
-Follow the white plate as Lunaâ€™s camera enters lane 07. Then watch the left hand as the reload begins. How many frames could you cut before the movement felt wrong?
-
 <p align="center">
-  <img src="assets/range07/entry.gif" width="49%" alt="Entering lane 07">
-  <img src="assets/range07/reload.gif" width="49%" alt="Beginning a reload">
+  <img src="assets/range07/entry.gif" width="49%" alt="Walking into lane 07 toward the white target">
+  <img src="assets/range07/reload.gif" width="49%" alt="The first movement of a reload">
 </p>
+<p align="center"><sub>Warlink Range 07 · Silent gameplay excerpts · <a href="NOTICE.md">Credits</a></sub></p>
 
-<p align="center"><sub>Entering the boothã€€ /ã€€ Starting a reloadã€€ Â·ã€€ Silent Cinema excerptsã€€ Â·ã€€ <a href="NOTICE.md">Credits</a></sub></p>
+Watch the left hand begin to reload. If a few frames went missing, would a handful of sharp screenshots give it away?
 
-Luna helped build and test Warlink Range 07. When the team reviewed a separate 15-second gameplay clip, Astra challenged the way Luna had checked it.
+That was the problem with a separate 15-second capture. Astra, the reviewer, questioned the sampling method. Luna, the agent doing the work, went back to the master and reported a match across **all 900 frames**, from second 7 to second 22 at 60 fps. [Read the review notes](docs/research/2026-12-20-luna-guidance/README.md).
 
-> Could a few good frames hide a gap in the footage?
-
-Luna went back to the master. At **60 fps**, that meant checking **900 frames**. Luna reported matching the entire sequence to seconds **7â€“22** of the original. [Read the field notes](docs/research/2026-12-20-luna-guidance/README.md).
-
-## What to show Astra
-
-| What Luna needs | What Astra can help judge | How Luna checks |
-|---|---|---|
-| **Eyes** | A still shows `0 / 10 shots`. Which two frames bracket the first change? | Find the exact frame in the source video. |
-| **Ears** | Suppose a plate seems to ring early. Pair a timestamped frame grid with up to 15 seconds of PCM WAV audio. | Compare the waveform with the first visible movement and replay the passage. |
-| **Taste** | Which opener helps a new player find the target, the walk into the booth or the reload? | Show each cut to first-time players and see where they look. |
-
-These are example reviews. The GIFs above are silent.
+The useful part of that exchange was a better test. You can use the same approach with a diff, a [grid of frames or a short WAV clip](docs/reference/ATTACHMENTS.md). The original video stays local.
 
 ## AMP Swarm
 
-Invoke `$amp swarm` to coordinate agents around a project goal. The [Swarm playbook](skills/amp/references/swarm.md) covers ownership, grants, handoffs, independent review and scheduled management. The standalone CLI keeps a local project journal and makes no host calls. The Swarm monitor uses a self-contained thread-only heartbeat. Host provisioning and unattended operation require capability checks and explicit authorization.
+Invoke `$amp swarm` to coordinate agents around a project goal. Each project defaults to one active Swarm with one Orchestrator. A second concurrent Swarm requires explicit user approval for that run. The [Swarm playbook](skills/amp/references/swarm.md) covers ownership, grants, handoffs, independent review and scheduled management. The standalone CLI keeps a local project journal and makes no host calls. Existing [AMP Watch](skills/amp/references/watch.md) heartbeats remain thread-only. Host provisioning and unattended operation require capability checks and explicit authorization.
 
-## How amp works
+The [AMP Swarm guide](skills/amp/references/swarm.md) describes the project-local Rust journal, role coordination and launch and resume within the current grant.
 
-The Amp skill can use [project recovery lessons](skills/amp/references/lessons.md) with a local Evo build that supports `evo lesson`. The Rust CLI remains standalone. At the first failure the skill can ask for a diagnostic under matching conditions. Only the projectâ€™s own verified observations count. Normal recovery stays available without Evo.
+## Try it offline
 
-For a local comparison, build Evo in its checkout, then run `python -B tests/recovery_learning.py ../evo/target/debug/evo` from this checkout (append `.exe` on Windows). The suite uses temporary project homes, no providers and a scripted decision replay. It prints per-case results with and without lookup. Run `python -B tests/recovery_benchmark.py` for the baseline alone.
+With stable Rust installed, run these commands from the checkout. Dependencies are vendored. No API key is needed.
 
-Luna starts with a local test. If the result leaves a question open, the [amp skill](skills/amp/SKILL.md) helps her choose what to show Astra. For a video review, she can share a grid of timestamped frames and keep the original clip on her machine.
+~~~sh
+cargo run --locked --offline -- decide "Choose" --options A,B,C --provider fake
+cargo run --locked --offline -- run --request tests/fixtures/decide.json --profile compact-v1 --provider fake
+~~~
 
-With permission, Luna runs `amp` with the selected evidence. The CLI checks the request locally and makes **at most one provider call**.
+Expect **A** first, then **C** in JSON. The fake provider deliberately changes its answer so you can tell whether the CLI picked up the profile.
 
-```mermaid
-sequenceDiagram
-    participant L as Luna
-    participant A as amp CLI
-    participant P as Provider
-    L->>A: Run one request with selected evidence
-    A->>A: Check inputs, profile and provider capabilities
-    alt A check fails
-        A-->>L: Rejection and receipt (0 calls)
-    else All checks pass
-        A->>P: Send one request
-        P-->>A: Answer or status
-        A->>A: Validate the answer or classify the outcome
-        A-->>L: Result and receipt (1 call)
-    end
-```
+## Set up your agent
 
-Luna checks Astraâ€™s advice against the original footage, makes the edit and tests it. [Read the architecture guide](docs/reference/ARCHITECTURE.md) for details on validation, provider limits and failure handling.
+For Codex, build the adapter and install the matching CLI and skill with Python 3.10+.
 
-## When does Astra help?
+~~~sh
+cargo build --release --locked --offline --features codex
+python tools/install.py
+~~~
+
+Start a fresh session and invoke `$amp` in Codex or `/amp` in Claude Code after [setting up your host](skills/README.md). The skill helps the agent choose evidence. The Rust CLI checks the request locally. A live consultation needs permission, an enabled provider and credentials. [Inspect a receipt](docs/reference/TELEMETRY.md).
+
+The [optional cost-efficient setup](skills/README.md) covers Astra compaction at 64k, Luna defaults, Watch on Luna and daily catalog refresh.
+
+### Choose who does the work
+
+With Python 3.11+, preview the optional Codex settings before applying them.
+
+~~~sh
+python tools/install.py --setup preview --mode balanced
+~~~
+
+In **Balanced**, Astra leads the work and personally writes creative copy, prompts and key documents. Luna can check sources, build the layout and test it. The [review procedure](skills/amp/review.md) ties the reviewer’s verdict to the exact sample and final files. **Solo** keeps execution with Astra. **Economy** puts Luna in charge. [Compare profiles or build your own](skills/README.md).
+
+### Choose who answers
+
+A routine question about a test fixture and a decision about a data migration can go to different advisors. Inspect both routes offline.
+
+~~~sh
+amp config resolve --tier routine
+amp config resolve --tier strong
+~~~
+
+Use the [tier template](profiles/tiers.env.example) to select providers and models. For all three adapters, build with `--features codex,openrouter,openai-api`. OpenRouter and the direct OpenAI API accept text here and may incur charges. Direct API billing is separate from Codex. [Provider setup](docs/reference/PROVIDERS.md) · [Configuration](docs/reference/CONFIGURATION.md)
+
+## Where did a second opinion help?
 
 | Study Â· scoring unit | Luna alone | Luna with Astra | Direct Astra |
 |---|---:|---:|---:|
@@ -94,48 +98,6 @@ Luna checks Astraâ€™s advice against the original footage, makes the edit a
 **Who writes the test matters.** On identical patches, moving test design from Astra to Luna raised joint passes from 1/8 to 4/8. The tests were scored separately and did not guide repairs.
 
 Compare within each row. These experiments used different workflows and attempt counts. In the first, Lunaâ€™s second retry also reached 38/40 after a retrospective syntax fix. The results donâ€™t establish model parity.
-
-## Try it offline
-
-The [installation guide](skills/README.md) includes an optional cost-efficient setup for Astra compaction, Luna monitoring and daily catalog refresh. After installation, invoke `$amp` in Codex or `/amp` in Claude Code. To try the CLI without sending anything, run the commands below from the repository root.
-
-**Research Preview 1** includes real archived experiments and an offline Rust CLI. The [published preview](https://github.com/stancsz/amp/releases/tag/v0.1.0-preview.1) uses synthetic answers only. Replays and the default build need no account.
-
-### Choose an advisor
-
-Use **routine** for everyday questions (Codex Sol 6.2 medium) and **strong** for consequential decisions (Codex Astra 6.3 medium). Build both Codex and external support with `cargo build --release --locked --offline --features codex,openrouter`. Inspect either tier offline.
-
-```sh
-amp config resolve --tier routine
-amp config resolve --tier strong
-```
-
-For a Sol or Astra question, follow the [example request](skills/amp/SKILL.md). Give the objective, proposed approach and unresolved question on separate labeled lines. Include observed evidence and binding constraints. A local insufficient_context rejection spends no quota. A provider response of INSUFFICIENT counts as a dispatch. Keep its receipt and gather better evidence before reconsidering the decision. Receipt counts describe how much context was supplied. They cannot establish relevance or accuracy.
-
-Set variables in your process or home `~/.env`. See the [two-tier template](profiles/tiers.env.example). Empty values use defaults. Process values override file entries. Amp ignores project dotenv files. To route routine text questions to MiniMax M4 through OpenRouter, set these entries and supply `OPENROUTER_API_KEY` in the process.
-
-```dotenv
-AMP_ROUTINE_PROVIDER=openrouter
-AMP_ROUTINE_MODEL=minimax/minimax-m4
-AMP_ROUTINE_EFFORT=medium
-AMP_ROUTINE_API_KEY=${OPENROUTER_API_KEY}
-```
-
-For another OpenAI-compatible service, set the provider to `openai-compatible`, specify `AMP_ROUTINE_BASE_URL` ending in the API version (for example `https://api.example.com/v1`), and use a dedicated key and exact model ID. Replace `ROUTINE` with `STRONG` to configure the other tier independently. The generic adapter appends `/chat/completions`, sends `reasoning_effort`, and requires HTTPS except on localhost or 127.0.0.1. The OpenRouter adapter uses its fixed URL and nested reasoning settings. Only the OpenRouter adapter expands the literal key reference above. Keep keys out of source control.
-
-Use `--provider advisor --tier routine` for the selected route. Pass the same tier and resolved model to validation and dispatch. The consultation helper defaults to routine and accepts `--tier strong`. External requests are text only and billed by the selected service. Missing required settings stop dispatch. There is no automatic retry or escalation. Astra-specific release checks still require Astra.
-
-Local validation is offline. Live answers require an explicitly selected provider. The `codex` feature uses an authorized ChatGPT subscription; the separate `openai-api` feature uses `OPENAI_API_KEY` and is billed through the API account. The API route does not read Codex credentials or accept custom endpoints. Neither live provider runs in CI.
-
-With current stable Rust and the vendored dependencies, try both profiles offline.
-
-```sh
-cargo build --locked --offline
-cargo run --locked --offline -- decide "Choose" --options A,B,C --provider fake
-cargo run --locked --offline -- run --request tests/fixtures/decide.json --profile compact-v1 --provider fake
-```
-
-Expect A, then C in JSON. That difference is deliberate so you can detect a profile that was silently ignored. [CLI contracts](docs/reference/CONTRACTS.md) Â· [Profiles](docs/reference/CONFIGURATION.md) Â· [Receipts](docs/reference/TELEMETRY.md)
 
 ## Replay 40 tasks in a minute
 
@@ -151,9 +113,11 @@ The last line should read `Retrospective self plus syntax correction [2] 38`. Th
 
 The [local Rust commands](docs/reference/EXECUTION.md) verify file identity and captured test results and run a prerequisite before broad QA. They work offline without Python or provider credentials. The [amp workflow](skills/README.md) uses these checks to verify delivery.
 
-## Local CI
+## Product Quality Gate
 
-Run `python tests/local_ci.py --fast` for quick deterministic feedback while editing. This subset does not replace the full run below.
+A passing technical check is not necessarily a good final product. The existing local hook can surface evidence-triggered review candidates when an actual product sample first appears, matched iterations stagnate, the direct experience is still unknown after tests, or a planned operation crosses an explicit time boundary. Use the [PQG producer interface](skills/amp/references/product-quality.md) to record a checkpoint. No model calls are automatic from PQG; unresolved judgments use the existing authorized consultation path and shared budget.
+
+## Local CI
 
 Run `python tests/local_ci.py` from the repository root on Windows or Linux.
 It runs the offline checks in order and stops at the first failure.
@@ -165,6 +129,6 @@ Neither command publishes or deploys anything.
 
 We're looking for **ten fresh cases**. Describe a failure and a way to tell whether it was fixed. A hint that made things worse is especially useful. You can also audit a score or design a paired trial.
 
-[Start with one hint](CONTRIBUTING.md) Â· [Choose an experiment](docs/research/EXPERIMENTS.md) Â· [Open an issue](https://github.com/stancsz/amp/issues/new/choose)
+[Start with one hint](CONTRIBUTING.md) · [Choose an experiment](docs/RESEARCH.md) · [Open an issue](https://github.com/stancsz/amp/issues/new/choose)
 
 [Roadmap](docs/ROADMAP.md) Â· [Documentation](docs/README.md) Â· [Release notes](CHANGELOG.md) Â· [MIT](LICENSE) Â· [Third-party materials and branding](NOTICE.md)

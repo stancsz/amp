@@ -1,0 +1,32 @@
+"""Frozen synthetic issue repositories for the tool-use evaluation."""
+from tool_cases import DEV
+
+HELDOUT = [
+    ("lease_valid", "Lease validation accepts a record with start, expires and revoked fields and an integer now. A lease is valid when start <= now < expires and revoked is false.",
+     "def lease_valid(record, now):\n    return record['start'] <= now <= record['expires']\n",
+     [(({"start": 1, "expires": 3, "revoked": False}, 3), False),
+      (({"start": 1, "expires": 3, "revoked": False}, 2), True)],
+     [(({"start": 1, "expires": 3, "revoked": True}, 2), False),
+      (({"start": 1, "expires": 3, "revoked": False}, 1), True),
+      (({"start": 1, "expires": 3, "revoked": False}, 0), False)]),
+    ("apply_events", "Apply ledger events in order to an initial integer balance. Each event has id and amount. Ignore repeated ids after their first occurrence. Return [balance, accepted_ids] in arrival order.",
+     "def apply_events(initial, events):\n    ids = []\n    for event in events:\n        initial += event['amount']\n        ids.append(event['id'])\n    return [initial, ids]\n",
+     [((10, [{"id": "a", "amount": 3}, {"id": "a", "amount": 3}]), [13, ["a"]])],
+     [((0, []), [0, []]), ((5, [{"id": "b", "amount": -2}, {"id": "a", "amount": 4}]), [7, ["b", "a"]])]),
+    ("retry_delays", "Return a list of attempts integer delays starting at base and doubling each time, capped at cap. Return [] when attempts is zero. Inputs are nonnegative integers.",
+     "def retry_delays(attempts, base, cap):\n    return [base * 2 ** i for i in range(attempts)]\n",
+     [((4, 2, 5), [2, 4, 5, 5])], [((0, 2, 5), []), ((3, 8, 4), [4, 4, 4])]),
+    ("allowed", "Determine whether a user can perform action. grants and denies are lists of action strings. A deny always overrides a grant. Actions absent from grants are denied.",
+     "def allowed(grants, denies, action):\n    return action in grants\n",
+     [((["read"], ["read"], "read"), False), ((["read"], [], "read"), True)],
+     [(([], [], "write"), False), ((["read", "write"], ["write"], "read"), True)]),
+    ("page_items", "Rows have unique integer id fields. Return the first limit rows with id strictly greater than cursor, sorted by id. limit is nonnegative.",
+     "def page_items(rows, cursor, limit):\n    return sorted(rows, key=lambda row: row['id'])[:limit]\n",
+     [(([{"id": 3}, {"id": 1}, {"id": 2}], 1, 2), [{"id": 2}, {"id": 3}])],
+     [(([], 0, 3), []), (([{"id": 1}], 1, 1), []), (([{"id": 4}], 0, 0), [])]),
+    ("route", "Select the longest matching route prefix for a path. Routes maps slash-prefixed paths without trailing slash to handler names. A prefix matches the whole path or a path starting with prefix plus slash. Return None if no match.",
+     "def route(routes, path):\n    for prefix in routes:\n        if path.startswith(prefix):\n            return routes[prefix]\n    return None\n",
+     [(( {"/a": "a", "/a/b": "b"}, "/a/b/c"), "b"),
+      (({"/a": "a"}, "/abc"), None)],
+     [(({"/a": "a"}, "/a"), "a"), (({}, "/a"), None), (({"/x": "x", "/a": "a"}, "/a/z"), "a")]),
+]

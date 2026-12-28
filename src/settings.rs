@@ -66,7 +66,7 @@ impl Route {
             "codex" if base.is_none() => ("codex", String::new()),
             "openrouter" if base.is_none() => {
                 if key == "${OPENROUTER_API_KEY}" {
-                    key = env::var("OPENROUTER_API_KEY").unwrap_or_default();
+                    key = read("OPENROUTER_API_KEY").unwrap_or_default();
                 }
                 (
                     "openrouter",

@@ -1,0 +1,24 @@
+{
+  "timestamp_utc": "2026-12-25T22:57:35.038493+00:00",
+  "files": {
+    "grade_partial.py": "5181304d1f864afb350e67df5c8364b512f4713ff3d04310d0805b2b8ee29a52",
+    "official-reports.json": "4805c2136c00beb8b50327b31797614ff2f94b5bff50564dfe2a1f315588810f",
+    "README.md": "3b02ee37733347a1e5a4aa56c5660e3129115a46653b39767dd75dc7b02cc12a",
+    "summarize.py": "4ad7a8725884365d2c0b4f8eb2e2ba3cb6b415b3308a9fd7359b8dc72be4f829"
+  },
+  "checks": {
+    "validated_groups": 5,
+    "windows_msvc_offline_ci": 0,
+    "archive": 0,
+    "delegation_audit": 0,
+    "grading_v2": 0,
+    "grading_v3": 0
+  },
+  "private_log_hashes": {
+    "partial-grading-ci.log": "f7fcd96b10cff2e44c67594bc3ea628470f1c63f303f341a53b42c01b62384eb",
+    "partial-grading-archive.log": "fd7950ab3cfebc96c8326f874c11763c6b8fab092d9f0ed7950159556488ba3d",
+    "partial-grading-delegation-audit.json": "d5ddad49ff36d2287227e9806d71b6c4f67da663d996c6b79cb54bc36d2d5283",
+    "dory-real-pilot/partial-grade-v2.log": "b3139326613aac44ad8a8a7c0e681193f2df159f6bf3469a7151edebfcaab302",
+    "dory-real-pilot/partial-grade-v3.log": "675f6378c06cd952d80e0717acf59d3312c057e6f0d5fc42b8116b64234b225d"
+  }
+}

@@ -1,5 +1,7 @@
 # Experiment 008 · fresh guarded 4B run
 
+> **Archive note.** The analysis and latency breakdown are public. Raw model outputs and hardware traces remain local.
+
 This is a new 20-case balanced local run on the same first five cases per category and 8,192 requested context as Experiment 005. The guarded power runner admitted the 4B run after five pre-idle readings at 0% utilization. While it ran, the first ten cases were slow and the last ten were near one second; an unrelated Ollama-launched GPU workload became active around the post-idle window. The sample is retained as a separate workload observation, not blended into Experiment 005.
 
 ## Qwen3.5 4B results
@@ -34,17 +36,17 @@ These result rows predate the per-case timestamp fields just added to the Experi
 
 The 0.8B leg used the same cases, context, and guarded command, but the five-sample preflight reached 77% GPU utilization. The runner refused before inference and created no result or power-summary file. This confirms the guard catches intermittent GPU activity even when a single instantaneous reading was 0%.
 
-A follow-up 30-second idle trace found 5/30 samples above 5% utilization, peaking at 100%. `ollama ps` showed a separate `gemma4:e4b` workload at context 32,768. It was left running. The trace is saved in [gpu-idle-watch.json](gpu-idle-watch.json); it confirms the host is not currently a quiet benchmark system.
+A follow-up 30-second idle trace found 5/30 samples above 5% utilization, peaking at 100%. `ollama ps` showed a separate `gemma4:e4b` workload at context 32,768. It was left running. The trace is saved in `gpu-idle-watch.json`; it confirms the host is not currently a quiet benchmark system.
 
 No process was stopped. No desktop action or Astra review occurred. No valid fresh 4B/0.8B power comparison is available from this experiment.
 
 ## Evidence
 
-- [4B results](qwen4b-results.jsonl)
-- [4B power samples](qwen4b-power.json)
+- 4B results (`qwen4b-results.jsonl`)
+- 4B power samples (`qwen4b-power.json`)
 - [4B analysis](qwen4b-analysis.json), which nulls invalid energy-per-case and energy-per-success values
 - [latency breakdown](latency-breakdown.json), including category and chronological halves
-- [30-second idle trace](gpu-idle-watch.json)
+- 30-second idle trace (`gpu-idle-watch.json`)
 
 Reproduce the 4B leg with:
 

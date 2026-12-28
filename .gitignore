@@ -29,28 +29,17 @@ __pycache__/
 /experiments/rustfall/*
 !/experiments/rustfall/*/
 /vendor/*
+
+# Project-local Swarm SQLite dependencies
 !/vendor/fallible-iterator/
 !/vendor/fallible-streaming-iterator/
-!/vendor/find-msvc-tools-0.1.18/
 !/vendor/foldhash/
 !/vendor/hashbrown-0.15.5/
 !/vendor/hashlink/
 !/vendor/libsqlite3-sys/
 !/vendor/pkg-config/
 !/vendor/rusqlite/
-!/vendor/shlex-2.0.1/
 !/vendor/smallvec/
 !/vendor/vcpkg/
-!/experiments/rustfall/README.md
-
-# Private local Swarm journals, execution logs and working notes
 .amp/swarm/
 .amp/swarm-registry.sqlite3*
-.amp/swarm-detached/
-.amp/swarm-runtime.*
-/.codex/config.toml
-/GOAL.md
-# Local transcript inspection and duplicate quota samples
-/skills/amp/scripts/_a.py
-/skills/amp/scripts/quota_sample/delegation_audit.py
-/skills/amp/scripts/quota_sample/test_delegation_audit.py

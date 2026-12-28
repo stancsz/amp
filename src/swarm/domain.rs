@@ -25,6 +25,7 @@ pub(super) struct Agent {
 #[derive(Clone, Debug, Serialize)]
 pub(super) struct Team {
     pub(super) lead: String,
+    pub(super) parent: Option<String>,
 }
 #[derive(Clone, Debug, Serialize, PartialEq)]
 #[serde(rename_all = "snake_case")]
@@ -67,6 +68,21 @@ pub(super) struct Message {
     pub(super) revision: Option<u64>,
     pub(super) verification_epoch: Option<u64>,
     pub(super) updated_at: u64,
+    pub(super) delivery_observation: Option<Observation>,
+    pub(super) ack_observation: Option<Observation>,
+    pub(super) ack_recorded_by: Option<String>,
+    pub(super) acknowledgment: Option<String>,
+    pub(super) withdrawal_reason: Option<String>,
+}
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Observation {
+    message_id: String,
+    recipient: String,
+    body: String,
+    host: String,
+    thread: String,
+    turn: String,
 }
 #[derive(Clone, Debug, Serialize)]
 pub(super) struct Approval {
@@ -74,6 +90,7 @@ pub(super) struct Approval {
     pub(super) action: String,
     pub(super) scope: String,
     pub(super) grant_revision: u64,
+    pub(super) revision: u64,
     pub(super) at: u64,
 }
 #[derive(Clone, Debug, Serialize)]
@@ -111,10 +128,17 @@ enum Event {
         thread: Option<String>,
         model: Option<String>,
     },
+    Bind {
+        actor: String,
+        host: String,
+        thread: String,
+        model: String,
+    },
     Team {
         actor: String,
         id: String,
         lead: String,
+        parent: Option<String>,
     },
     Agent {
         actor: String,
@@ -156,6 +180,7 @@ enum Event {
         evidence: Vec<String>,
     },
     Approve {
+        revision: Option<u64>,
         actor: String,
         id: String,
         action: String,
@@ -173,10 +198,14 @@ enum Event {
         actor: String,
         id: String,
         status: String,
+        observation: Option<Observation>,
+        reason: Option<String>,
     },
     Ack {
         actor: String,
         id: String,
+        observation: Option<Observation>,
+        acknowledgment: Option<String>,
     },
     Outage {
         actor: String,
@@ -199,12 +228,20 @@ enum Event {
         actor: String,
         grant: Grant,
     },
+    Budget {
+        actor: String,
+        task: String,
+        revision: u64,
+        budget: u64,
+    },
     Spend {
+        revision: Option<u64>,
         actor: String,
         task: String,
         amount: u64,
     },
     Block {
+        revision: Option<u64>,
         actor: String,
         task: String,
         reason: String,
@@ -258,6 +295,24 @@ impl Grant {
     }
 }
 impl State {
+    // New writes require provenance. Replay retains compatibility with older
+    // journal entries that predate recipient observations.
+    pub(super) fn apply_new(&mut self, event: Value, now: u64) -> Result<(), String> {
+        let op = event["op"].as_str().unwrap_or("");
+        let sent = op == "delivery" && event["status"] == "sent";
+        if op == "ack" || sent {
+            require(
+                event["observation"].is_object(),
+                "recipient observation required",
+            )?;
+        } else if op == "delivery" {
+            require(
+                event["observation"].is_null(),
+                "observation requires confirmed delivery",
+            )?;
+        }
+        self.apply(event, now)
+    }
     pub(super) fn apply(&mut self, mut event: Value, now: u64) -> Result<(), String> {
         require(now >= self.updated_at, "time moved backwards")?;
         let is_lease = matches!(
@@ -309,6 +364,40 @@ impl State {
             .filter(|a| a.active)
             .ok_or_else(|| "unknown or inactive agent".into())
     }
+    fn validate_observation(&self, id: &str, o: &Observation) -> Result<(), String> {
+        let m = self.messages.get(id).ok_or("unknown message")?;
+        let recipient = self.agent(&m.to)?;
+        require(
+            o.message_id == id
+                && o.recipient == m.to
+                && o.body == m.body
+                && o.host == recipient.host
+                && o.thread == recipient.thread
+                && nonempty(&o.turn),
+            "receipt does not match message and recipient thread",
+        )?;
+        require(
+            m.delivery_observation
+                .as_ref()
+                .is_none_or(|prior| prior.turn == o.turn),
+            "receipt turn differs from recorded delivery",
+        )?;
+        require(
+            !self.messages.iter().any(|(other_id, other)| {
+                other_id != id
+                    && [
+                        other.delivery_observation.as_ref(),
+                        other.ack_observation.as_ref(),
+                    ]
+                    .into_iter()
+                    .flatten()
+                    .any(|prior| {
+                        prior.host == o.host && prior.thread == o.thread && prior.turn == o.turn
+                    })
+            }),
+            "host turn already attributed to another message",
+        )
+    }
     fn allowed(&self, actor: &str, op: &str, now: u64) -> Result<(), String> {
         self.agent(actor)?;
         require(
@@ -323,19 +412,41 @@ impl State {
     fn task(&self, id: &str) -> Result<&Task, String> {
         self.tasks.get(id).ok_or_else(|| "unknown task".into())
     }
+    pub(super) fn handoff_recipient<'a>(
+        &'a self,
+        task: &'a Task,
+        verifier: &'a str,
+    ) -> Option<&'a str> {
+        if verifier == self.orchestrator {
+            return task.owner.as_deref();
+        }
+        let team = self.teams.get(&task.team)?;
+        if let Some(parent) = &team.parent {
+            if verifier != team.lead {
+                return Some(&team.lead);
+            }
+            let mut ancestor = Some(parent.as_str());
+            while let Some(id) = ancestor {
+                let parent_team = self.teams.get(id)?;
+                if parent_team.lead != verifier {
+                    return Some(&parent_team.lead);
+                }
+                ancestor = parent_team.parent.as_deref();
+            }
+        }
+        Some(&self.orchestrator)
+    }
+
     pub(super) fn result_handoff(&self, id: &str, t: &Task) -> Option<(&String, &Message)> {
         let verifier = t.verifier.as_ref()?;
-        let recipient = if verifier == &self.orchestrator {
-            t.owner.as_ref()?
-        } else {
-            &self.orchestrator
-        };
+        let recipient = self.handoff_recipient(t, verifier)?;
         self.messages.iter().find(|(_, m)| {
-            m.task.as_deref() == Some(id)
+            m.status != "withdrawn"
+                && m.task.as_deref() == Some(id)
                 && m.revision == Some(t.revision)
                 && m.verification_epoch == Some(t.verification_epoch)
                 && &m.from == verifier
-                && &m.to == recipient
+                && m.to == recipient
         })
     }
     fn allocated(&self) -> u128 {
@@ -444,6 +555,11 @@ impl State {
                         verification_epoch: None,
                         status: "pending".into(),
                         updated_at: now,
+                        delivery_observation: None,
+                        ack_observation: None,
+                        ack_recorded_by: None,
+                        acknowledgment: None,
+                        withdrawal_reason: None,
                     },
                 );
             }
@@ -524,6 +640,41 @@ impl State {
                 self.revoked = true;
                 self.grant_revision += 1;
                 self.lease = None;
+            }
+            Event::Bind {
+                actor,
+                host,
+                thread,
+                model,
+            } => {
+                require(
+                    !self.revoked && self.grant.expires.is_none_or(|t| t > now),
+                    "grant unavailable",
+                )?;
+                require(actor == self.orchestrator, "orchestrator identity required")?;
+                let root = self.agent(&actor)?;
+                require(
+                    root.host == "local" && root.thread == actor,
+                    "identity already bound",
+                )?;
+                require(
+                    nonempty(&host)
+                        && host != "local"
+                        && nonempty(&thread)
+                        && self.grant.models.contains(&model),
+                    "invalid orchestrator identity",
+                )?;
+                require(
+                    !self
+                        .agents
+                        .iter()
+                        .any(|(id, a)| id != &actor && a.host == host && a.thread == thread),
+                    "thread already registered",
+                )?;
+                let root = self.agents.get_mut(&actor).unwrap();
+                root.host = host;
+                root.thread = thread;
+                root.model = model;
             }
             Event::Begin { actor, run } => {
                 self.allowed(&actor, "begin", now)?;
@@ -616,23 +767,51 @@ impl State {
                     );
                 }
             }
-            Event::Team { actor, id, lead } => {
+            Event::Team {
+                actor,
+                id,
+                lead,
+                parent,
+            } => {
                 self.allowed(&actor, "team", now)?;
+                require(self.online, "team changes require online manager")?;
                 require(
-                    self.online && actor == self.orchestrator,
-                    "team changes require online orchestrator",
-                )?;
-                require(
-                    nonempty(&id) && nonempty(&lead) && lead != "user" && lead != self.orchestrator,
+                    nonempty(&id) && nonempty(&lead) && lead != "user",
                     "invalid team",
                 )?;
-                require(
-                    !self.teams.contains_key(&id)
-                        && !self.agents.contains_key(&lead)
-                        && !self.teams.values().any(|t| t.lead == lead),
-                    "team or lead already exists",
-                )?;
-                self.teams.insert(id, Team { lead });
+                require(!self.teams.contains_key(&id), "team already exists")?;
+                if let Some(ref parent_id) = parent {
+                    let parent_team = self.teams.get(parent_id).ok_or("unknown parent team")?;
+                    let leader = self.agent(&lead)?;
+                    require(
+                        self.manager(&actor, parent_id)
+                            || (actor == lead && leader.team == *parent_id),
+                        "team changes require parent manager or member lead",
+                    )?;
+                    require(
+                        lead == self.orchestrator
+                            || leader.team == *parent_id
+                            || parent_team.lead == lead,
+                        "child lead outside parent team",
+                    )?;
+                } else {
+                    require(
+                        actor == self.orchestrator,
+                        "root team requires orchestrator",
+                    )?;
+                    require(
+                        lead == self.orchestrator || !self.agents.contains_key(&lead),
+                        "root lead already registered",
+                    )?;
+                    require(
+                        !self
+                            .teams
+                            .values()
+                            .any(|t| t.parent.is_none() && t.lead == lead),
+                        "root lead already assigned",
+                    )?;
+                }
+                self.teams.insert(id, Team { lead, parent });
             }
             Event::Agent {
                 actor,
@@ -769,7 +948,16 @@ impl State {
                     revision == t.revision + 1,
                     "assignment revision must advance",
                 )?;
-                require(self.agent(&owner)?.team == t.team, "owner outside team")?;
+                let owner_agent = self.agent(&owner)?;
+                require(
+                    owner == self.orchestrator
+                        || owner_agent.team == t.team
+                        || self
+                            .teams
+                            .get(&t.team)
+                            .is_some_and(|team| team.lead == owner),
+                    "owner outside team",
+                )?;
                 if let Some(ref r) = reviewer {
                     self.agent(r)?;
                     require(r != &owner, "reviewer must be independent")?;
@@ -855,12 +1043,16 @@ impl State {
                 t.updated_at = now;
             }
             Event::Approve {
+                revision,
                 actor,
                 id,
                 action,
                 scope,
             } => {
                 self.allowed(&actor, "approve", now)?;
+                if let Some(revision) = revision {
+                    self.revision(&scope, revision)?;
+                }
                 let t = self.task(&scope)?;
                 require(
                     self.online && self.manager(&actor, &t.team),
@@ -885,6 +1077,7 @@ impl State {
                         action,
                         scope,
                         grant_revision: self.grant_revision,
+                        revision: t.revision,
                         at: now,
                     },
                 );
@@ -911,11 +1104,7 @@ impl State {
                             t.status == Status::Verified
                                 && t.revision == revision
                                 && t.verifier.as_deref() == Some(&actor)
-                                && if actor == self.orchestrator {
-                                    t.owner.as_deref() == Some(&to)
-                                } else {
-                                    to == self.orchestrator
-                                },
+                                && self.handoff_recipient(t, &actor) == Some(to.as_str()),
                             "invalid result handoff",
                         )?;
                         require(
@@ -938,12 +1127,26 @@ impl State {
                         verification_epoch,
                         status: "pending".into(),
                         updated_at: now,
+                        delivery_observation: None,
+                        ack_observation: None,
+                        ack_recorded_by: None,
+                        acknowledgment: None,
+                        withdrawal_reason: None,
                     },
                 );
             }
-            Event::Delivery { actor, id, status } => {
+            Event::Delivery {
+                actor,
+                id,
+                status,
+                observation,
+                reason,
+            } => {
                 self.allowed(&actor, "delivery", now)?;
                 require(self.online, "delivery unavailable during outage")?;
+                if let Some(o) = &observation {
+                    self.validate_observation(&id, o)?;
+                }
                 let m = self.messages.get_mut(&id).ok_or("unknown message")?;
                 require(
                     m.from == actor || actor == self.orchestrator,
@@ -951,23 +1154,62 @@ impl State {
                 )?;
                 let valid = match m.status.as_str() {
                     "pending" | "failed" => {
-                        matches!(status.as_str(), "sent" | "failed" | "uncertain")
+                        matches!(
+                            status.as_str(),
+                            "sent" | "failed" | "uncertain" | "withdrawn"
+                        )
                     }
                     "uncertain" => matches!(status.as_str(), "sent" | "failed"),
                     _ => false,
                 };
                 require(valid, "invalid delivery transition")?;
+                if status == "withdrawn" {
+                    require(
+                        m.from != "user" && !id.starts_with("@user/"),
+                        "user notification cannot be withdrawn",
+                    )?;
+                    require(
+                        reason.as_ref().is_some_and(|s| nonempty(s)),
+                        "withdrawal reason required",
+                    )?;
+                } else {
+                    require(reason.is_none(), "reason requires withdrawal")?;
+                }
                 m.status = status;
+                m.delivery_observation = observation;
+                m.withdrawal_reason = reason;
                 m.updated_at = now;
             }
-            Event::Ack { actor, id } => {
+            Event::Ack {
+                actor,
+                id,
+                observation,
+                acknowledgment,
+            } => {
                 self.allowed(&actor, "ack", now)?;
+                if let Some(o) = &observation {
+                    self.validate_observation(&id, o)?;
+                    let to = &self.messages.get(&id).ok_or("unknown message")?.to;
+                    let recipient = self.agent(to)?;
+                    require(
+                        actor == *to || self.manager(&actor, &recipient.team),
+                        "unauthorized receipt proxy",
+                    )?;
+                    require(
+                        acknowledgment.as_ref().is_some_and(|s| nonempty(s)),
+                        "recipient acknowledgment evidence required",
+                    )?;
+                }
                 let m = self.messages.get_mut(&id).ok_or("unknown message")?;
                 require(
-                    m.to == actor && matches!(m.status.as_str(), "sent" | "uncertain"),
+                    (m.to == actor || observation.is_some())
+                        && matches!(m.status.as_str(), "sent" | "uncertain"),
                     "message cannot be acknowledged",
                 )?;
                 m.status = "acknowledged".into();
+                m.ack_observation = observation;
+                m.ack_recorded_by = Some(actor);
+                m.acknowledgment = acknowledgment;
                 m.updated_at = now;
             }
             Event::Outage { actor } => {
@@ -980,12 +1222,42 @@ impl State {
                 require(actor == self.orchestrator, "orchestrator required")?;
                 self.online = true;
             }
+            Event::Budget {
+                actor,
+                task,
+                revision,
+                budget,
+            } => {
+                self.allowed(&actor, "budget", now)?;
+                self.revision(&task, revision)?;
+                let t = self.task(&task)?;
+                require(
+                    self.online && self.manager(&actor, &t.team),
+                    "budget requires online manager",
+                )?;
+                require(
+                    t.status != Status::Verified && budget >= t.spent,
+                    "invalid task budget",
+                )?;
+                let allocated = self.allocated() - t.budget as u128;
+                require(
+                    allocated + budget as u128 <= self.grant.budget as u128,
+                    "project budget allocated",
+                )?;
+                let t = self.tasks.get_mut(&task).unwrap();
+                t.budget = budget;
+                t.updated_at = now;
+            }
             Event::Spend {
+                revision,
                 actor,
                 task,
                 amount,
             } => {
                 self.allowed(&actor, "spend", now)?;
+                if let Some(revision) = revision {
+                    self.revision(&task, revision)?;
+                }
                 let t = self.task(&task)?;
                 require(
                     t.owner.as_deref() == Some(&actor) && t.status == Status::Assigned,
@@ -1005,11 +1277,15 @@ impl State {
                 self.spent += amount;
             }
             Event::Block {
+                revision,
                 actor,
                 task,
                 reason,
             } => {
                 self.allowed(&actor, "block", now)?;
+                if let Some(revision) = revision {
+                    self.revision(&task, revision)?;
+                }
                 let t = self.task(&task)?;
                 require(
                     t.owner.as_deref() == Some(&actor)

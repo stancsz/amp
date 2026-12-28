@@ -22,16 +22,41 @@ def files(skill):
             if p.is_file() and p.suffix != ".pyc" and "__pycache__" not in p.parts}
 
 
-def enabled_providers(binary):
-    help_text = subprocess.check_output([binary, "run", "--help"], encoding="utf8")
-    statuses = re.findall(r"^([\w][\w -]*?) provider: (enabled|disabled)\b",
-                          help_text, re.IGNORECASE | re.MULTILINE)
-    if not statuses:
-        raise ValueError("Cannot determine provider capabilities from amp run --help")
-    return {name.lower() for name, status in statuses if status.lower() == "enabled"}
+# The previously distributed standalone alias referenced a retired Python runtime.
+# Match normalized text so Windows line endings do not prevent migration.
+LEGACY_ALIAS_SHA256 = "08f82d92e7294e6c869ded8f492e035025d4baec1a111f4ac2a42fce23048ce1"
+SWARM_ALIAS = """---
+name: amp-swarm
+description: "Use AMP Swarm for authorized extended project work."
+---
+
+# AMP Swarm
+
+Treat `$amp-swarm` as `$amp swarm`. Load [AMP](../amp/SKILL.md) and follow the
+[Swarm playbook](../amp/references/swarm.md). Resolve paths relative to this file.
+Use the Rust CLI to inspect the project journal, beginning with
+`amp swarm status PROJECT_DIR`. Follow the playbook for grants, stops,
+host permissions and delivery evidence. Keep small tasks local.
+"""
 
 
-def install(home, binary, bundle, upgrade):
+def alias_migration(home):
+    path = home / ".agents/skills/amp-swarm/SKILL.md"
+    if not path.exists():
+        return None
+    if path.resolve() != path or path.is_symlink():
+        raise ValueError("Linked Swarm alias requires manual review")
+    text = path.read_text(encoding="utf8")
+    if text == SWARM_ALIAS:
+        return None
+    if hashlib.sha256(text.encode()).hexdigest() != LEGACY_ALIAS_SHA256:
+        if "swarm_runtime.py" in text:
+            raise ValueError("Customized Swarm alias references retired runtime; review manually")
+        return None
+    return path, SWARM_ALIAS.encode()
+
+
+def install(home, binary, bundle, upgrade, restore_alias=None):
     home = home.resolve()
     dest = home / ".cargo/bin" / EXE
     skill = home / ".agents/skills/amp"
@@ -61,6 +86,14 @@ def install(home, binary, bundle, upgrade):
             help_text = subprocess.check_output([binary, topic, "--help"], encoding="utf8")
             if any(name not in help_text for name in required):
                 raise ValueError(f"CLI lacks required amp {topic} support for this skill")
+    if restore_alias is not None:
+        alias_path = home / ".agents/skills/amp-swarm/SKILL.md"
+        if (alias_path.resolve() != alias_path or not alias_path.is_file()
+                or alias_path.read_text(encoding="utf8") != SWARM_ALIAS):
+            raise ValueError("Swarm alias changed since migration; restore it manually")
+        alias = alias_path, restore_alias.read_bytes()
+    else:
+        alias = alias_migration(home)
     for folder in (dest.parent, skill.parent, home / ".amp-backups"):
         folder.mkdir(parents=True, exist_ok=True)
     backup = Path(tempfile.mkdtemp(dir=home / ".amp-backups", prefix="amp-"))
@@ -69,6 +102,10 @@ def install(home, binary, bundle, upgrade):
     shutil.copy2(binary, staged / EXE)
     shutil.copytree(bundle, staged / "amp-skill", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     targets = [(dest, EXE), (skill, "amp-skill")]
+    if alias:
+        alias_path, alias_bytes = alias
+        (staged / "amp-swarm-SKILL.md").write_bytes(alias_bytes)
+        targets.append((alias_path, "amp-swarm-SKILL.md"))
     old, new = [], []
     try:
         for path, name in targets:
@@ -77,6 +114,8 @@ def install(home, binary, bundle, upgrade):
                 old.append((path, name))
             (staged / name).rename(path)
             new.append((path, name))
+        if alias and alias_path.read_bytes() != alias_bytes:
+            raise ValueError("Installed Swarm alias differs")
         if digest(binary) != digest(dest) or files(bundle) != files(skill):
             raise ValueError("Installed bytes differ")
         subprocess.run([dest, "guard", "--help"], check=True, stdout=subprocess.DEVNULL)
@@ -103,17 +142,32 @@ if __name__ == "__main__":
     group.add_argument("--restore", type=Path)
     parser.add_argument("--hook-mode", choices=("detect", "all"),
                         help="Register one global Codex detector. Only all allows automatic asks.")
+    parser.add_argument("--setup", nargs=argparse.REMAINDER,
+                        help="Optional Codex setup only. Try --setup --help or --setup preview.")
     args = parser.parse_args()
+    if args.setup is not None:
+        if args.upgrade or args.restore or args.hook_mode or "--binary" in sys.argv:
+            parser.error("Run setup separately from binary and hook changes")
+        if sys.version_info < (3, 11):
+            parser.error("Optional setup requires Python 3.11+")
+        import codex_setup
+        try:
+            sys.exit(codex_setup.main(args.home, args.setup))
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            parser.error(str(error))
     if args.restore and args.hook_mode:
         parser.error("Restore never changes hook registration")
     if args.restore:
         backup = args.restore.resolve()
         if backup.parent != args.home.resolve() / ".amp-backups":
             parser.error("Select a trusted backup from this home")
-        install(args.home, backup / EXE, backup / "amp-skill", True)
+        saved_alias = backup / "amp-swarm-SKILL.md"
+        install(args.home, backup / EXE, backup / "amp-skill", True,
+                saved_alias if saved_alias.is_file() else None)
     else:
         install(args.home, args.binary.resolve(), ROOT / "skills/amp", args.upgrade)
 
+        print("Optional Codex profiles: python tools/install.py --setup preview (use the same --home before --setup)")
         if args.hook_mode:
             script = args.home.resolve()/".agents/skills/amp/scripts/install_hook.py"
             env = dict(os.environ, CODEX_HOME=str(args.home.resolve()/".codex"))

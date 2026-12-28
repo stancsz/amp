@@ -1,0 +1,93 @@
+{
+  "ids": [
+    "multi_turn_base_125",
+    "multi_turn_base_137",
+    "multi_turn_base_129",
+    "multi_turn_base_113",
+    "multi_turn_base_90"
+  ],
+  "arms": {
+    "dory": {
+      "baseline": {
+        "solved": 3,
+        "calls": 53,
+        "review_calls": 0,
+        "elapsed_ms": 421539,
+        "tool_diagnostics": {
+          "tool_calls": 35,
+          "repeated_in_task": 1,
+          "repeated_in_turn": 1,
+          "tool_errors": 1
+        },
+        "plan_calls": 0,
+        "unknown_latency_calls": 0
+      },
+      "plan": {
+        "solved": 2,
+        "calls": 99,
+        "review_calls": 0,
+        "elapsed_ms": 831197,
+        "tool_diagnostics": {
+          "tool_calls": 73,
+          "repeated_in_task": 25,
+          "repeated_in_turn": 22,
+          "tool_errors": 4
+        },
+        "plan_calls": 15,
+        "unknown_latency_calls": 0
+      },
+      "plan_only": 1,
+      "baseline_only": 2
+    },
+    "luna": {
+      "baseline": {
+        "solved": 4,
+        "calls": 56,
+        "review_calls": 0,
+        "elapsed_ms": 113570,
+        "tool_diagnostics": {
+          "tool_calls": 40,
+          "repeated_in_task": 2,
+          "repeated_in_turn": 2,
+          "invalid_actions": 2,
+          "tool_errors": 2
+        },
+        "plan_calls": 0,
+        "unknown_latency_calls": 0
+      },
+      "plan": {
+        "solved": 4,
+        "calls": 74,
+        "review_calls": 0,
+        "elapsed_ms": 189665,
+        "tool_diagnostics": {
+          "tool_calls": 39,
+          "repeated_in_task": 3,
+          "repeated_in_turn": 2,
+          "infrastructure_failures": 1,
+          "tool_errors": 2
+        },
+        "plan_calls": 19,
+        "unknown_latency_calls": 1
+      },
+      "plan_only": 1,
+      "baseline_only": 1
+    }
+  },
+  "model_quality_subset": {
+    "excluded_ids": [
+      "multi_turn_base_137"
+    ],
+    "pairs": 4,
+    "arms": {
+      "dory": {
+        "baseline": 2,
+        "plan": 2
+      },
+      "luna": {
+        "baseline": 3,
+        "plan": 4
+      }
+    }
+  }
+}

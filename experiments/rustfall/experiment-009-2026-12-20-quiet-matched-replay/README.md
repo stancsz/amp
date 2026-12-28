@@ -1,5 +1,7 @@
 # Experiment 009 · 30-second guarded matched local replay
 
+> **Archive note.** The preflight logs remain local. The report below preserves the measured utilization and the decision to stop.
+
 This experiment reruns the same frozen 20 synthetic screens used in Experiment 005: the first five cases per category, identical task text and rubric, Qwen 3.5 4B and 0.8B, requested context 8,192. It exists to replace the contaminated power comparison with a new sample under stronger idle admission checks; earlier experiments remain unchanged.
 
 The power runner requires 30 consecutive readings at no more than 5% GPU utilization before and after each model run. It records raw board-power samples and per-case wall timestamps. If preflight refuses, no inference starts. If post-run idle is noisy, all energy and GPU-only dollar estimates stay invalid. At present both cases are planned; run the second model only after reviewing the first run's raw samples and post-idle status.
@@ -13,7 +15,7 @@ The power runner requires 30 consecutive readings at no more than 5% GPU utiliza
 
 ## Runs
 
-The first 4B attempt was refused by a 30-sample pre-run window at 12% peak utilization; no model request or result/energy file was created. A follow-up diagnostic ran in preflight-only mode and also refused: 2/30 readings exceeded 5%, peaking at 99%. It saved the complete window to [qwen4b-preflight-002.json](qwen4b-preflight-002.json) with `inference_started: false`. A later 30-sample diagnostic found sustained load in all 30 readings (minimum 72%, maximum 86%); see [qwen4b-preflight-003.json](qwen4b-preflight-003.json). Both diagnostics explicitly report that inference did not start. Full model runs remain pending.
+The first 4B attempt was refused by a 30-sample pre-run window at 12% peak utilization; no model request or result/energy file was created. A follow-up diagnostic ran in preflight-only mode and also refused: 2/30 readings exceeded 5%, peaking at 99%. It saved the complete window to `qwen4b-preflight-002.json` with `inference_started: false`. A later 30-sample diagnostic found sustained load in all 30 readings (minimum 72%, maximum 86%); see `qwen4b-preflight-003.json`. Both diagnostics explicitly report that inference did not start. Full model runs remain pending.
 
 ## Completed matched model runs
 

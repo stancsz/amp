@@ -9,18 +9,17 @@ description: "amp — Use $amp to keep multi-step work tied to the user's goal a
 
 For authorized extended work, use the Rust project journal and
 [AMP Swarm](references/swarm.md). Keep simple requests local. Confirm scope,
-grant, models, budget and capacity before staffing. Obtain scoped approval
-before launch or resume. Create role threads only when work needs them.
-
-For `$amp-swarm scaffold a team for this plan`, follow
-[Scaffold a team](references/swarm.md). Prepare and acknowledge
-responsibilities within the authorized scope. Wait for a separate run request
-before implementation.
+grant, models, budget and capacity before staffing. An explicit Swarm request
+authorizes launch and resume within the current grant. Create role threads only
+when work needs them. Ask before expanding authority or when the host requires it.
 
 Read `amp swarm org PROJECT_DIR` and `amp swarm leases PROJECT_DIR` to check
 managers and ownership. Send directly to the named agent, record delivery,
 and require acknowledgment. Escalate to the home lead, then to the Orchestrator
-for cross-team conflicts. Verify current-revision evidence independently.
+for cross-team conflicts. Any agent can lead a child team while retaining
+its home manager. The Orchestrator may own work. Verify current-revision
+behavior and artifact evidence independently. The CLI records claims and
+does not execute host checks.
 
 ## Swarm intents
 
@@ -30,31 +29,23 @@ Leave healthy workers running. An expired lease alone does not prove a
 thread stopped. Record unresolved handoffs and verify acknowledgment before
 closing work.
 
-## Finish the work
+## Watch selected threads
 
-Keep working within scope until each requested outcome has evidence or a specific blocker. For code changes, run [fast deterministic checks](references/engineering.md) before visual review and end-to-end testing. Report the build, last passing check, observed result and any remaining gap so a supervisor can resume without guessing.
+For `$amp watch` or recurring thread supervision, use [AMP Watch](references/watch.md) at setup. Run setup separately from scheduled checks. A Watch heartbeat uses only its embedded instructions and thread messages. Skip skill loading, files, notes, tools outside the two thread operations and delegation during the check. If mandatory host rules conflict, hold the check and report the conflict.
+
+In an active Watch coordinator, follow the [AMP Watch recovery loop](references/watch.md) even without a skill mention. For status updates, use a project heading and exactly two bullets per project in this order. Start the first with “- **What was done**” and give the latest verified result or evidence gap. Start the second with “- **Recommended next step**” and name who acts, any approval or dependency, and applicable limits. For runnable recovery use `$plan` then `/goal`. A standalone `1` or `accept all` accepts the latest outstanding set once.
 
 ## AMP Delivery Gate
 
 Honor explicit stops immediately. Before ending substantive work, including a blocked handoff, reconstruct every requested outcome and later correction. Check each against current evidence. Reopen stale passes. Check claimed permission gaps against the actual grant and separate limits. Execute the highest-impact authorized next action now, before reporting. A ready plan, partial tests or spent consultation budget cannot justify stopping.
 
-Run [delivery_gate.py](scripts/delivery_gate.py) with Python and the [delivery checklist](delivery.md) on standard input when shell use is allowed. Otherwise apply the same rules in context. Park only when every gap has an observed constraint or exhausted routes and an exact unlock. Continue independent work. Never turn an audit into permission or override a pause.
+Run [delivery_gate.py](scripts/delivery_gate.py) with Python and the [delivery checklist](delivery.md) on standard input when shell use is allowed. Otherwise apply the same rules in context. Watch uses only its embedded audit. Park only when every gap has an observed constraint or exhausted routes and an exact unlock. Continue independent work. Never turn an audit into permission or override a pause.
 
-## Continuous delegation and audit
+## Optional Codex delegation
 
-When the host limits lead operations, Astra personally writes and revises short text, quick writing tasks and high-impact text of any length, including creative copy, prompts, rules, constraints, README files, commitments and key documents. Luna may handle long, routine, low-impact text. Text generation and revision do not consume intervention credits. Luna applies approved text verbatim and handles operational work. Apply this section when the host assigns Astra to lead and Luna to execute. Keep solo workflows unchanged. Follow the host’s intervention limits even when the user names the lead. Preserve the host's separate rules for authorship, original evidence review and firsthand creative acceptance.
+The main agent may be Astra or Luna. When Luna leads, follow AMP guidance and the same independent review, delegation and approval rules. Only the main agent may issue verdicts. Delegated workers and AMP advice cannot approve. When the host selects lead review, follow [lead review](review.md) alongside existing gates. The main agent owns judgment, creative direction, architecture and final acceptance. Delegated workers prepare evidence, implement and test. Initialize review before work, require sample approval before expansion and final approval for the delivered version. Solo and unconfigured workspaces retain their existing checks. Setup never authorizes a consultation.
 
-Before each tool call, identify the owner of the action. Luna owns operational research, implementation, testing, debugging, rendering, packaging and release. Keep one worker for dependent work. Add a second only for independent work within the host limit. On a correction, retry, phase change, resume or compaction, restore the owner, scope, last verified result and next check. Return incomplete work to the same worker or reassign it within scope. Speed, worker inactivity and missing evidence grant no additional authority. Surface any real permission or capability gap.
-
-For a delegated task, have Luna run the local audit at handoff and before final acceptance, and after a suspected takeover. Use only the authorized lead thread. For example, run `python -B "$HOME/.agents/skills/amp/scripts/delegation_audit.py" THREAD_ID --json` or supply the local JSONL path. Keep global hooks off. If the log is unavailable or incomplete, record the gap and continue other checks.
-
-Review flagged lines against the user's exact authorization and the assigned work. Separate allowed authorship and firsthand review from implementation, including commands that mix inspection and changes. Record the phase, line, action class, owner and disposition in private task notes. Return unfinished execution to Luna. Report unresolved cases without exposing commands or private content. Counts alone cannot establish a violation, a cause or a change in compliance.
-
-Before every tool call, the lead checks whether the action is read-only review, text creation, delegation or hands-on execution. Delegate all work a worker can do. Only agent recovery or a documented blocker beyond worker capability qualifies for intervention. Before every intervention, including the first three and every retry, the lead must post a separate, user-visible notice in the main chat stating the attempt number, prior count, reason, redacted evidence, scope, risks and exit condition. Never start without notice. If three attempts have already started or the count cannot be verified, request explicit user approval for this specific intervention and wait before acting. Silence, earlier approvals and the notice itself do not grant permission. Carry the count across resumes, compaction and worker changes. Count at start, including failed attempts. Report the outcome and remaining allowance, then return execution to the worker.
-
-For a quota audit, append `--ledger PATH` to the audit command. Use one private JSON file per task with `task_id` and an `interventions` array. Start a verified new task with an empty array. For each entry record `number`, `kind` (`agent_recovery` or `worker_blocker`), `evidence_ref`, `scope`, `exit_condition` and `started_at`. From the fourth entry also record a distinct `approval_ref` and `approved_at` before the start. Use timezone-aware ISO 8601 timestamps. Check the actual evidence and approval, including any unlogged actions. An absent ledger leaves the count unknown.
-
-For Astra-led setups, recommend including the pre-execution checks in the global `AGENTS.md` so they apply even when AMP is not loaded. Require public notice before every intervention and explicit prior user approval for each intervention from the fourth onward or whenever the count is unknown. This is a written instruction. Leave hook settings unchanged.
+When Creative Ownership is active, the main agent designs and writes every creative prompt. Record its version and acceptance criteria in private task notes. Delegated workers execute the approved text unchanged within scope, validate output and return the artifact, settings, version and evidence. If the provider requires a rewrite, stop that run and return the constraint to the main agent. After the main agent revises, repeat execution and verification. The main agent personally sees, hears or plays the relevant final result before accepting that version. Mark inaccessible experiences unverified. Never treat a worker check as creative approval.
 
 ## Set up the working files
 
@@ -110,13 +101,15 @@ Return to — Reopen the saved PDF and compare every row with the source. CSV al
 
 **Zoom out** as soon as a local check passes, a prediction fails, a new side issue appears, or work resumes. Do this even before the timed checkpoint. Reread the three lines against the latest request. What can the user do now? Run the parent check if possible. If the gap remains, compare another attempt with the best alternative. Keep the method only if evidence still favors it. Otherwise change the method or park the detour and name the next open outcome.
 
+After two equivalent successful attempts leave the target unchanged and add no evidence, stop repeating the method. A test that rules out a cause or validates a control counts as progress. Leave pending work open. Choose a different check, predict its result and name a healthy control. Consult only if a consequential choice survives local checks.
+
 For example, wrapping may fix the preview while the printed file still clips. Keep the PDF open on the list, inspect the print layout next and leave preview styling alone. If the fix changes shared export code, recheck the CSV too.
 
 ## Keep the mission visible
 
 For long or multi-part work, keep the user's mission and constraints at the top of scratch. Under one `## Outcomes` heading write only one line per requested result, such as `- [ ] PDF opens after restart`. Add missing sections to older notes without replacing prior work. Keep routine tasks short.
 
-1. Luna gathers evidence and executes. **Amp reassesses value and selects the next delivery.** For every substantive task, compare the request and corrections with unique Outcomes labels at kickoff, resume, each delivery and before handoff. Include every commitment. Split large outcomes into independently useful results. Respect user order, dependencies and pauses.
+1. The delegated worker gathers evidence and executes. **Amp reassesses value and selects the next delivery.** For every substantive task, compare the request and corrections with unique Outcomes labels at kickoff, resume, each delivery and before handoff. Include every commitment. Split large outcomes into independently useful results. Respect user order, dependencies and pauses.
    - Beside SCRATCH.md keep private JSON objects keyed by exact outcome text before the pipe. In candidates.json supply evidence for remaining work, e.g. `{"CSV":{"benefit":80,"effort":2,"basis":"80 of 100 affected rows, two minutes including verification","check":"Reopen and compare all 80 rows"}}`. Use comparable, nonoverlapping benefit units and positive effort including checks. Mark unavailable or lower mandatory phases with "blocked":true. Never invent numbers to fit 20/80.
    - In evidence.json record completed results, e.g. `{"CSV":{"inspected":"final export","observed":"80 rows match","why":"all requested rows present","files":{"/absolute/export.csv":"SHA256"}}}`. Use actual hashes from amp verify artifact at inspection. Include all file inputs. For external or changing state add "recheck" describing what to inspect again. Only pass --inspected-now "LABEL" after fresh success this checkpoint. Invalidate failed observations immediately.
    - Run the workspace command with --checkpoint at each point above and whenever evidence changes the choice. Exit 2 requires repair. Exit 1 lists reopen reasons. Uncheck affected rows and discard stale evidence. Supply missing estimates where supported. Execute only the one verifiable bet in priority.next and run its check. Never self-rank or queue follow-ups. After a failed check, supply the failure and a smaller diagnostic to amp before retrying. If none is ready, check for omitted authorized work and repair the checkpoint before declaring a blocker. Exit 0 still requires matching the original request.
@@ -127,6 +120,22 @@ For long or multi-part work, keep the user's mission and constraints at the top 
 4. Test the slice as the user will use it. Fix required gaps. When the next optional improvement adds less value than the next unmet outcome, stop polishing. Save the verified version and share the usable result or path, proof and remaining gap in the conversation within permissions. Respect release requirements. A progress message alone is not a delivery.
 5. At each milestone, after interruptions and before final delivery, reread the request and corrections. Compare them with the list, restore omissions and reopen affected results. Mark a proven result like `- [x] PDF opens after restart | reopened v2, 4 pages`. Move superseded items to history with the reason. Keep blocked items open.
 6. Read the open outcomes directly in Markdown. When available, cross-check with the same workspace command plus `--remaining`. Exit 2 means repair the list, 1 lists open work and 0 still requires independent verification. Send updated evidence to amp for the next selection and continue immediately unless paused. Verify the complete original journey before finishing. Milestones never renew the consultation allowance.
+
+### Work independently between check-ins
+
+For ongoing work, assume the user may be away for a day. Within the agreed scope, choose methods, tools and reversible defaults yourself. Make a short working plan, act on it and revise it as evidence changes. Do not invoke a planning-only workflow unless requested or required. Honor existing approval gates. Ask only when a necessary decision cannot be resolved from the user's instructions, evidence or a safe reversible choice. Group outstanding questions and continue independent work.
+
+After each verified result, save the next action and its pass condition, then continue without waiting for acknowledgment. On interruption, check what actually finished before retrying. A supervisor should resume an idle worker with the next authorized check, leave healthy work running and skip exhausted routes until their reopening condition changes. A status report, accepted prompt or elapsed time proves no progress by itself.
+
+Treat a day as a planning horizon, never a runtime quota or permission to schedule jobs, incur new charges or broaden scope. Finish early when the goal is verified. If only external dependencies remain, leave a concise handoff with verified results, the exact dependency and how to resume.
+
+### Explore before declaring a blocker
+
+When a route stalls, name the blocked action and the unmet user outcome. Before declaring it blocked, compare materially different ways to meet the same criterion. Respect stops, permissions, planning-only limits and recovery checks. Test the best authorized, reversible alternative with the smallest check that could change your decision. If it works, switch routes and verify the original criterion.
+
+Try at most two distinct alternatives per underlying blocker. Try a second only if the first result leaves a specific, testable reason it could work. Stop sooner if no viable option remains. Count detours and failed workarounds against the same limit across agents, handoffs, resumes and scheduled checks. Record the cause, attempts, results and reopening condition in scratch. Reopen only when new evidence or authorization changes feasibility.
+
+At the limit, park that action and pivot to the highest-priority remaining authorized outcome. Never invent extra work. Report the goal blocked only when nothing useful remains within scope. State what would unblock it.
 
 ## Understand the user's real objective
 
@@ -189,23 +198,25 @@ Use `--tier routine` for everyday decisions and diagnostic asks. Reserve `--tier
 
 Resolve the tier before sending. Process variables and the home `~/.env` can set PROVIDER, MODEL, EFFORT, BASE_URL and API_KEY independently with `AMP_ROUTINE_` or `AMP_STRONG_` prefixes. External tiers are text only. Confirm permission for the destination and data. Use the same tier during validation and dispatch. The diagnostic helper accepts `--tier strong`. Both tiers share the allowance and one-use markers. Never retry automatically on another tier.
 
+## Product Quality Gate (PQG)
+
+For a user-facing product, define a small set of observable quality criteria at kickoff, not a universal numeric score. Distinguish an engineering pass from the experience of the delivered product. At the first direct sample, before an expensive scale/integration step, and on a changed product observation, record the compact task-local manifest in [Product Quality Gate](references/product-quality.md). Existing visual `review.py sample` submissions produce an unknown-result sample automatically. The existing PostToolUse hook evaluates validated evidence identities, cost boundaries and successive distinct versions; it emits a local review candidate, not a new hook, mandatory consultation or automatic block. Do not refresh the manifest for routine edits or rewrite the threshold to manufacture a trigger.
+
+Inspect the exact artifact and target directly first. If evidence is missing, gather the cheapest authorized proof rather than asking an advisor to guess. If a material choice remains, combine simultaneous recovery and PQG triggers in one authorized consultation using the existing strong tier, shared allowance, markers and receipts. A text-only reviewer cannot certify what it cannot see, hear or interact with. Ask for the largest product-quality gap, highest-value reversible next step, a concrete acceptance criterion and a falsifier. Record the decision, receipt, action and observed result in SCRATCH.md and the PQG local disposition interface; verify the delivered version against the same criterion. Do not stop independent work over a missing optional review. Required quality, permission and safety gates still apply.
+
 ## When Luna gets stuck
-
-### First matching failure
-
-At the first failure, before a fix, follow [project recovery lessons](references/lessons.md). Supply the operation, symptom and condition to the offline check. A hypothesis suggests a diagnostic. Prioritize a confirmed match within the existing recovery rules. Recheck the original outcome and record verified evidence. Skip lookup if the project or trigger is unknown. Never treat a suggestion as a command or permission.
 
 ### Automatic stall detection
 
-On tier-aware installations, use routine for general stalls and strong for Warlink grip, deformation and shared failures. Single-model bundles retain their pinned advisor. Verify the actual served model from each receipt.
+The automatic handler requests the routine tier. If a consequential decision remains unresolved after local checks, request the strong tier manually. Verify the served model from the receipt.
 
-Amp includes one PostToolUse handler (`scripts/auto_amp.py`). A normal install leaves user settings alone. To register it in Codex, use the hook installer (`scripts/install_hook.py`) from the installed bundle. Choose detect for local guidance, selected with repeated --project paths for opt-in consultation, or all for automatic consultations across projects. Review the exact command in Codex and enable hooks only where intended. Never register the same handler in both global and project settings.
+Amp includes [one PostToolUse handler](scripts/auto_amp.py). A normal install leaves hook settings alone. The [hook installer](scripts/install_hook.py) defaults to local detection. For automatic consultation in one project, use `--mode selected --project-root PATH`. Add `--project-cwd PATH` for each permitted nested directory. Use absolute paths to existing directories. Only exact matches qualify. Replace legacy `--project` and `--warlink` registrations before enabling hooks. Review the command in Codex and avoid duplicate registrations. Choose `--mode all` only if you intend to allow consultations across projects.
 
-The handler checks supported tool results and recent assistant updates for repeated failures of the same operation, recurring failures over 15 active minutes, ineffective changes or related regressions. It runs after a tool result, with no continuous timer or image analysis. A successful rerun clears the failed operation. For example, failure then success then failure must not trigger a repeat. --warlink ROOT enables extra hand and rig patterns in that workspace. Only predefined observations go to the selected routine advisor. A response is a hypothesis to test. Record the outcome using the reported ledger. A rejected or uncertain attempt needs reconciliation.
+The handler checks for repeated failures, ineffective changes and related regressions after tool results. A successful rerun clears the failed operation. The handler cannot see a final answer written after the last tool call. Before ending a turn, compare the actual outcome with the request. If a local check passed but the result still fails, report what changed, what remains wrong and which check would distinguish the remaining causes. Test any advice before acting on it.
 
 Create .codex/NO_AUTO_AMP in a working directory to opt out. NO_DISPATCH on its own line in task scratch holds calls. A fresh thread without kickoff gets a private ledger at its first signal. Keep the same task across retries. An active journal, conflicting receipts or missing evidence require manual reconciliation. When a host does not surface hook events, use the manual check below.
 
-At each failed prediction, resume and ten-minute checkpoint, update the same symptom's consecutive ineffective attempts, related symptoms and minutes of active debugging since measurable progress. Reframing the same edit, compiling or changing agents does not reset them. Run the offline check (`scripts/consult.py`) before another edit. Example with two affected regions and a weak result:
+At each failed prediction, resume and ten-minute checkpoint, update the same symptom's consecutive ineffective attempts, related symptoms and minutes of active debugging since measurable progress. Reframing the same edit, compiling or changing agents does not reset them. Run the [offline check](scripts/consult.py) before another edit. Example with two affected regions and a weak result:
 
 ```sh
 python "<amp-skill-dir>/scripts/consult.py" SCRATCH.md --failures 1 --minutes 8 --symptoms 2 --negligible
@@ -215,13 +226,10 @@ Supply the full task scratch path. Exit 2 with consult-before-edit blocks specul
 
 Honor pauses, user choices, privacy, confirmed facts, budget and prior receipts first. For an unresolved trigger **consult before the next fix**. Ask whether to abandon the approach, what shared stage could explain the symptoms, and which reversible comparison distinguishes causes. Challenge the architecture for replacement failures. Combine simultaneous triggers. A known decisive check may run immediately. If inconclusive, consult before tuning. If unavailable, record why, preserve the open question and perform independent checks. Do not ask again without a different decision or materially changed evidence.
 
-For Sol and Astra, write three separate lines in the v1 ask goal labeled Objective:, Proposed approach: and Unresolved question:. Include at least one concrete observation in evidence and one binding limit in constraints. Use distinct content throughout. Gather missing facts locally. Never invent observations to pass validation.
-
 Use a v1 ask packet with target, last passing control, one change, prediction versus observation, competing causes and unknowns. Request predictions, a falsifier and an inconclusive result. For visual problems compare matched frames, camera, scale, solver inputs and measured landmarks. Attach only approved, relevant evidence in control/test order using repeated `--attach`. State missing evidence. For example, weak finger relaxation plus wrist distortion warrants a shared deformation test. Another cap tweak would not distinguish causes. A clean bind pose alone cannot verify a driven pose.
 
 After reconciling authorization and the applicable allowance below, pipe the approved JSON to the same check with `--authorized-slot 1` for ordinary slot 01 (substitute the actual available slot). Include `--journal PATH` for an active journal. Use this route for diagnostic asks. It resolves the model, validates locally and passes the identical bytes, profile, ordered attachments and complete fingerprint directly into one run. Never retype a digest. Other operations and reserved reviews retain their own flow below. This helper cannot infer permission or remaining allowance from files alone.
 
-- **insufficient** with zero dispatch means the packet needs context. A dispatched INSUFFICIENT consumes a slot. Preserve every receipt including failures and abstentions, count each receipt ID once and never treat insufficient evidence as verified advice. Do not retry automatically.
 - **inspect-and-revalidate** requires a matching rejection receipt, zero dispatch, no served model and absent marker. Inspect packet, profile, attachments and fingerprint. Reconcile journal and prior intent. Only after correcting the discrepancy and confirming no dispatch, explicitly rerun validation through the helper with the same slot. Never retry automatically.
 - **spent** includes interrupted dispatch. Record it and continue independent work. **unknown**, missing output, conflicting evidence or an unmatched marker blocks further calls pending reconciliation. Never replace an intent marker.
 - **advice-pending-verification** requires a matching private receipt and one completed live answer from the selected model. Inspect relevance. Record each proposed test, run the smallest authorized one, restore the control and mark verified, contradicted with evidence or pending. Do not equate a receipt with a fix.
@@ -233,7 +241,7 @@ In scratch record decision, trigger, receipt ID, dispatch count, usable response
 
 Read Recovery every time and load the other guides for relevant dimensions only, unless project rules require all. Reassess relevance on new evidence. Combine applicable findings in one response. Never ask the user to choose a specialty. Honor a user pause across the task. Missing permission blocks only the affected actions. Continue independent authorized checks and respect the blocking recovery gate. Treat each sample as an example, never as a separate dispatch.
 
-1. [Recovery](references/recovery.md) — Check completion, permission, prior failures and the next verifiable action first.
+1. [Recovery](references/RECOVERY.md) — Check completion, permission, prior failures and the next verifiable action first.
 2. [Product](references/product.md) — Identify affected users and commitments.
 3. [Engineering](references/engineering.md) — Test the invariant and a counterexample.
 4. [Visual](references/visual.md) and [video](references/video.md) — Check supplied regions, frames and time windows.
@@ -244,7 +252,7 @@ For example, for a late tutorial cue, compare frame and sound timestamps against
 
 ## Choose the decision
 
-Luna owns investigation, implementation, testing and delivery. Map each requested outcome to an observation that proves it on the intended version. Respect priority and tie breaks. Check permissions, pauses and inherited failures first. Save the last passing baseline. Before expensive work, try the cheapest local check that could invalidate the approach. Resolve facts locally and ask the user about missing intent only when necessary.
+The delegated worker owns investigation, implementation, testing and delivery. Map each requested outcome to an observation that proves it on the intended version. Respect priority and tie breaks. Check permissions, pauses and inherited failures first. Save the last passing baseline. Before expensive work, try the cheapest local check that could invalidate the approach. Resolve facts locally and ask the user about missing intent only when necessary.
 
 Identify decisions where a wrong choice could change acceptance. Compare consequence of error first, then number of dependent outcomes, uncertainty and cost of reversal. Break ties at the earliest decision that could invalidate downstream work. If the top decision lacks evidence, gather it before spending the consultation. Skip advice when local evidence settles every material decision.
 
@@ -311,7 +319,7 @@ If the user prohibits model calls, skip all dispatches including final review an
 Before any authorized consultation follow these steps.
 
 1. Use numbered markers `consultation.01.once` through `consultation.20.once` beside `SCRATCH.md` and `consultation.final.once` for a requested review. Count legacy `consultation.once` against its original purpose. Reconcile markers and receipts with scratch and any journal on resume. Count each receipt once. Missing handoff evidence or an unmatched intent blocks dispatch. Never delete or switch the marker to retry. Never infer availability from an empty usage list.
-2. Check `amp config resolve --operation OP --tier TIER` for the actual operation. Replace TIER with routine or strong. `provider_enabled` describes build support only. It does not establish credentials, permission or service availability. Resolve conflicts with the authorized provider and model before sending. Use a stable, private copy of reviewed inputs. Run `amp validate --request - --review --tier TIER --model MODEL` with all reviewed `--attach` arguments. Confirm the returned model and keep `review_sha256` locally.
+2. Check `amp config resolve --operation OP --tier TIER` for the actual operation. Replace TIER with routine or strong. Resolve conflicts with the authorized provider and model before sending. Use a stable, private copy of reviewed inputs. Run `amp validate --request - --review --tier TIER --model MODEL` with all reviewed `--attach` arguments. Confirm the returned model and keep `review_sha256` locally.
 3. Only with permission for all data and an enabled build use `amp run --provider advisor --tier TIER --request - --model MODEL --review-sha256 HASH --once FILE`. Replace MODEL, HASH and FILE with that same authorized model, fingerprint and marker path. Pass the parsed review_sha256 variable directly after checking 64 lowercase hex characters. Supply the same packet, profile and ordered attachments. With an active journal add `--journal JOURNAL` and add `--final-review` only when `next.final_review` is true. The CLI records intent before sending. A mismatch requires inspecting the changed inputs and validating again. Keep subscription credentials separate from custom endpoints.
 4. Mark spent on dispatch or uncertain dispatch for that slot only. Stop further calls on unknown state. With a journal check `consultation.remaining` for ordinary calls even when reserved. Preserve unknown when the outcome is uncertain. Abstention, partial output and insufficient evidence end the consultation. Never retry automatically or add a second review call.
 
@@ -363,7 +371,7 @@ Apply explicit scope first. For “only”, “just”, or “stop after” requ
 
 Before ending substantive work, reread the original goal and subsequent corrections alongside the actual result. Can the intended user use it now? Check for dropped commitments, missing evidence and an obvious weakness that would impair the result. A status update or plan suffices only when that is the requested deliverable.
 
-**Before ending a turn, execute the next authorized step.** Compare the latest result with the full user objective. If an unmet criterion has a known, permitted next action, take it in this turn, verify the result and repeat. This applies after a passing test, delivery, failed prediction, plan or worker report. Share milestones as progress updates. Never end with a recommendation, an offer to proceed or a request for permission already granted. Do not wait for a heartbeat or a user reply.
+**Before ending a turn, execute the next authorized step.** Compare the latest result with the full user objective. If an unmet criterion has a known, permitted next action, take it in this turn, verify the result and repeat. This applies after a passing test, delivery, failed prediction, plan or worker report. Share milestones as progress updates. Never end with a recommendation, an offer to proceed or a request for permission already granted. Do not wait for AMP Watch, another heartbeat or a user reply.
 
 If a worker owns the action, dispatch it now and follow the result. If a job is running, check its state and follow it through completion when possible. If the route is unclear, run the smallest authorized diagnostic or use bounded recovery. A blocked action leaves independent work open. Honor explicit stops, pauses, plan-only scope and required approvals. Stop when the requested outcome is verified or no useful authorized action remains. In the latter case, state the exact dependency and what would let work resume.
 

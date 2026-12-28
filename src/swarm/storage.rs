@@ -41,6 +41,25 @@ mod compatibility_tests {
     use super::*;
 
     #[test]
+    fn legacy_receipts_replay_without_observations() {
+        let mut state = State::default();
+        for event in [
+            json!({"op":"init","project":"p","orchestrator":"boss",
+                "grant":{"actions":["*"],"models":["luna"],"max_agents":3,"budget":10}}),
+            json!({"op":"team","actor":"boss","id":"eng","lead":"lead"}),
+            json!({"op":"agent","actor":"boss","id":"lead","role":"lead","team":"eng",
+                "host":"local","thread":"lead","model":"luna"}),
+            json!({"op":"message","actor":"boss","id":"m","to":"lead","body":"Review"}),
+            json!({"op":"delivery","actor":"boss","id":"m","status":"sent"}),
+            json!({"op":"ack","actor":"lead","id":"m"}),
+        ] {
+            state.apply(event, 10).unwrap();
+        }
+        assert_eq!(state.messages["m"].status, "acknowledged");
+        assert!(state.messages["m"].ack_observation.is_none());
+    }
+
+    #[test]
     fn version_two_checksum_uses_the_same_entry_tuple() {
         let mut entry = Entry {
             version: 2,
@@ -59,6 +78,57 @@ mod compatibility_tests {
         let original = entry.checksum.clone();
         entry.event["project"] = json!("changed");
         assert_ne!(checksum(&entry).unwrap(), original);
+    }
+
+    #[test]
+    fn replay_legacy_revisioned_budget_and_approval_events() {
+        let root = std::env::temp_dir().join(format!(
+            "amp-legacy-replay-{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let directory = root.join(".amp/swarm");
+        fs::create_dir_all(&directory).unwrap();
+        let events = [
+            json!({"op":"init","project":"p","orchestrator":"o","grant":{"actions":["*"],"models":["m"],"max_agents":3,"budget":10}}),
+            json!({"op":"team","actor":"o","id":"eng","lead":"lead"}),
+            json!({"op":"agent","actor":"o","id":"lead","role":"Lead","team":"eng","host":"local","thread":"lead","model":"m"}),
+            json!({"op":"agent","actor":"o","id":"worker","role":"Worker","team":"eng","host":"local","thread":"worker","model":"m"}),
+            json!({"op":"task","actor":"lead","id":"t","team":"eng","goal":"fix","scope":"fix","checks":["check"],"deps":[],"budget":3}),
+            json!({"op":"assign","actor":"lead","task":"t","owner":"worker","revision":1}),
+            json!({"op":"budget","actor":"lead","task":"t","revision":1,"budget":4}),
+            json!({"op":"approve","actor":"lead","scope":"t","revision":1,"id":"a","action":"edit"}),
+            json!({"op":"spend","actor":"worker","task":"t","revision":1,"amount":1}),
+            json!({"op":"block","actor":"worker","task":"t","revision":1,"reason":"input"}),
+        ];
+        let mut previous = String::new();
+        for (index, event) in events.into_iter().enumerate() {
+            let sequence = index as u64 + 1;
+            let mut entry = Entry {
+                version: 1,
+                sequence,
+                timestamp: 10,
+                previous,
+                request_id: format!("legacy-{sequence}"),
+                event,
+                checksum: String::new(),
+            };
+            entry.checksum = checksum(&entry).unwrap();
+            previous = entry.checksum.clone();
+            fs::write(
+                directory.join(format!("{sequence:020}.json")),
+                serde_json::to_vec(&entry).unwrap(),
+            )
+            .unwrap();
+        }
+        let journal = Journal::open(&root).unwrap();
+        assert_eq!(journal.sequence(), 10);
+        assert_eq!(journal.state().tasks["t"].spent, 1);
+        assert_eq!(journal.state().tasks["t"].budget, 4);
+        drop(journal);
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -146,11 +216,29 @@ impl Journal {
             state: State::default(),
             requests: BTreeMap::new(),
         };
-        journal.replay()?;
+        journal.replay(true)?;
         Ok(journal)
     }
 
-    fn replay(&mut self) -> Result<()> {
+    pub(super) fn open_readonly(project: &Path) -> Result<Self> {
+        let directory = project.join(".amp").join("swarm");
+        let lock = OpenOptions::new()
+            .read(true)
+            .open(directory.join("lock"))
+            .map_err(|_| "journal_unavailable")?;
+        lock.lock_shared().map_err(|_| "journal_lock_failed")?;
+        let mut journal = Self {
+            _lock: lock,
+            directory,
+            entries: Vec::new(),
+            state: State::default(),
+            requests: BTreeMap::new(),
+        };
+        journal.replay(false)?;
+        Ok(journal)
+    }
+
+    fn replay(&mut self, recover: bool) -> Result<()> {
         let mut files = Vec::new();
         for item in fs::read_dir(&self.directory).map_err(|_| "journal_unavailable")? {
             let item = item.map_err(|_| "journal_unavailable")?;
@@ -195,7 +283,7 @@ impl Journal {
             self.entries.push(entry);
         }
         let pending = self.directory.join("pending");
-        if pending.exists() {
+        if recover && pending.exists() {
             fs::remove_file(pending).map_err(|_| "journal_unavailable")?;
         }
         Ok(())
@@ -259,7 +347,7 @@ impl Journal {
         }
         let sequence = self.sequence() + 1;
         let mut next = self.state.clone();
-        next.apply(input.clone(), now)?;
+        next.apply_new(input.clone(), now)?;
         let mut entry = Entry {
             version: self.entries.last().map_or(1, |entry| entry.version),
             sequence,
@@ -404,13 +492,16 @@ mod tests {
             .unwrap();
             j.append(
                 "delivery",
-                json!({"request_id":"sent","actor":"worker","id":"m","status":"sent"}),
+                json!({"request_id":"sent","actor":"worker","id":"m","status":"sent",
+                    "observation":{"message_id":"m","recipient":"lead","body":"Review","host":"local","thread":"lead","turn":"turn-m"}}),
                 11,
             )
             .unwrap();
             j.append(
                 "ack",
-                json!({"request_id":"ack","actor":"lead","id":"m"}),
+                json!({"request_id":"ack","actor":"lead","id":"m",
+                    "observation":{"message_id":"m","recipient":"lead","body":"Review","host":"local","thread":"lead","turn":"turn-m"},
+                    "acknowledgment":"fixture ack"}),
                 11,
             )
             .unwrap();
@@ -529,6 +620,158 @@ mod tests {
             1
         );
         assert_eq!(Journal::open(&path).unwrap().sequence(), 7);
+        fs::remove_dir_all(path).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod expired_grant_tests {
+    use super::super::views;
+    use super::*;
+
+    #[test]
+    fn expired_grant_keeps_reads_but_fences_work_until_user_grants_again() {
+        let path = std::env::temp_dir().join(format!(
+            "amp-expiry-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir(&path).unwrap();
+        {
+            let mut j = Journal::open(&path).unwrap();
+            j.append("init", json!({"request_id":"init","project":"p","orchestrator":"o",
+                "grant":{"actions":["*"],"models":["luna"],"max_agents":3,"budget":10,"expires":100}}), 10).unwrap();
+            j.append(
+                "team",
+                json!({"request_id":"team","actor":"o","id":"eng","lead":"lead"}),
+                11,
+            )
+            .unwrap();
+            for id in ["lead", "worker"] {
+                j.append(
+                    "agent",
+                    json!({"request_id":id,"actor":"o","id":id,"role":id,
+                    "team":"eng","host":"local","thread":id,"model":"luna"}),
+                    11,
+                )
+                .unwrap();
+            }
+            j.append(
+                "task",
+                json!({"request_id":"task","actor":"lead","id":"t","team":"eng",
+                "goal":"fix","scope":"fix","checks":["test"],"deps":[],"budget":1}),
+                12,
+            )
+            .unwrap();
+            j.append(
+                "assign",
+                json!({"request_id":"assign","actor":"lead","task":"t",
+                "owner":"worker","revision":1}),
+                12,
+            )
+            .unwrap();
+            j.append(
+                "begin",
+                json!({"request_id":"begin","actor":"o","run":"old"}),
+                13,
+            )
+            .unwrap();
+            let seq = j.sequence();
+            for (now, authorized) in [(99, true), (100, false), (101, false)] {
+                let status = views::read("status", j.state(), &json!({}), now).unwrap();
+                let beat =
+                    views::read("heartbeat", j.state(), &json!({"last_check":13}), now).unwrap();
+                assert_eq!(status["authorized"], authorized);
+                assert_eq!(beat["authorized"], authorized);
+                if !authorized {
+                    assert_eq!(beat["due"], false);
+                }
+                assert_eq!(j.sequence(), seq);
+            }
+            assert_eq!(
+                j.append("tick", json!({"request_id":"tick","actor":"worker"}), 100)
+                    .unwrap_err(),
+                "grant unavailable"
+            );
+            assert_eq!(
+                j.append(
+                    "renew",
+                    json!({"request_id":"renew","actor":"lead","agent":"worker"}),
+                    100
+                )
+                .unwrap_err(),
+                "grant unavailable"
+            );
+            assert_eq!(j.sequence(), seq);
+            let grant = json!({"actions":["*"],"models":["luna"],"max_agents":3,"budget":10,"expires":3000});
+            assert_eq!(
+                j.append(
+                    "grant",
+                    json!({"request_id":"bad-grant","actor":"worker","grant":grant}),
+                    100
+                )
+                .unwrap_err(),
+                "user direction required"
+            );
+            j.append(
+                "grant",
+                json!({"request_id":"user-grant","actor":"user","grant":grant}),
+                101,
+            )
+            .unwrap();
+            let status = views::read("status", j.state(), &json!({}), 101).unwrap();
+            assert_eq!(status["authorized"], true);
+            assert!(status["lease"].is_null());
+            assert_eq!(
+                j.append(
+                    "tick",
+                    json!({"request_id":"old-run","actor":"o","run":"old"}),
+                    101
+                )
+                .unwrap_err(),
+                "stale management run"
+            );
+            j.append(
+                "begin",
+                json!({"request_id":"new-run","actor":"o","run":"new"}),
+                101,
+            )
+            .unwrap();
+            j.append(
+                "stop",
+                json!({"request_id":"stop","actor":"user","task":"t"}),
+                102,
+            )
+            .unwrap();
+            assert_eq!(
+                views::read("status", j.state(), &json!({}), 102).unwrap()["stopped"],
+                json!(["t"])
+            );
+            j.append("revoke", json!({"request_id":"revoke","actor":"user"}), 103)
+                .unwrap();
+            let seq = j.sequence();
+            assert_eq!(
+                views::read("status", j.state(), &json!({}), 103).unwrap()["authorized"],
+                false
+            );
+            assert_eq!(
+                views::read("heartbeat", j.state(), &json!({}), 103).unwrap()["due"],
+                false
+            );
+            assert_eq!(
+                j.append(
+                    "tick",
+                    json!({"request_id":"revoked","actor":"worker"}),
+                    103
+                )
+                .unwrap_err(),
+                "grant unavailable"
+            );
+            assert_eq!(j.sequence(), seq);
+        }
         fs::remove_dir_all(path).unwrap();
     }
 }
