@@ -160,6 +160,17 @@ blockers, dependencies, leases and pending deliveries on each check. Select the
 next ready task while unrelated blocked work waits.
 An explicit host permission requirement still applies to host operations.
 
+When child evidence is ready, the manager checks the current revision.
+Route it to QA only when independent QA is required and has not already
+completed or been sent. When current QA has passed, perform the assigned
+manager verification and route the result to the requester. Check the exact
+recipient receipt and record it with its provenance. If delivery is pending
+or ambiguous, inspect host readback before any send. Continue to the next
+authorized action when the check passes.
+Report a real blocker once and keep independent work moving within the grant.
+Honor stops and host permissions before acting.
+Repeated reports that work is ready do not complete verification or routing.
+
 ## Recover repeated blocked routing
 
 Apply the recovery rule in [SKILL.md](../SKILL.md), under “Zoom in and out
