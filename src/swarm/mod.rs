@@ -42,13 +42,24 @@ fn execute(args: &[String]) -> Result<(Value, u64), String> {
     if !path.is_dir() {
         return Err("project_not_found".into());
     }
-    let journal = storage::Journal::open(path)?;
+    let journal = if verb == "attention" {
+        storage::Journal::open_readonly(path)?
+    } else {
+        storage::Journal::open(path)?
+    };
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_err(|_| "clock_unavailable")?
         .as_secs();
     if verb == "history" {
         return Ok((journal.history(), journal.sequence()));
+    }
+    // The attention view needs only the authoritative journal.
+    if verb == "attention" {
+        return Ok((
+            views::read(verb, journal.state(), &input, now)?,
+            journal.sequence(),
+        ));
     }
     let registry = registry::Registry::open(path)?;
     registry.sync(journal.state(), journal.sequence())?;

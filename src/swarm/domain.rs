@@ -412,7 +412,11 @@ impl State {
     fn task(&self, id: &str) -> Result<&Task, String> {
         self.tasks.get(id).ok_or_else(|| "unknown task".into())
     }
-    fn handoff_recipient<'a>(&'a self, task: &'a Task, verifier: &'a str) -> Option<&'a str> {
+    pub(super) fn handoff_recipient<'a>(
+        &'a self,
+        task: &'a Task,
+        verifier: &'a str,
+    ) -> Option<&'a str> {
         if verifier == self.orchestrator {
             return task.owner.as_deref();
         }

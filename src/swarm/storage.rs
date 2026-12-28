@@ -216,11 +216,29 @@ impl Journal {
             state: State::default(),
             requests: BTreeMap::new(),
         };
-        journal.replay()?;
+        journal.replay(true)?;
         Ok(journal)
     }
 
-    fn replay(&mut self) -> Result<()> {
+    pub(super) fn open_readonly(project: &Path) -> Result<Self> {
+        let directory = project.join(".amp").join("swarm");
+        let lock = OpenOptions::new()
+            .read(true)
+            .open(directory.join("lock"))
+            .map_err(|_| "journal_unavailable")?;
+        lock.lock_shared().map_err(|_| "journal_lock_failed")?;
+        let mut journal = Self {
+            _lock: lock,
+            directory,
+            entries: Vec::new(),
+            state: State::default(),
+            requests: BTreeMap::new(),
+        };
+        journal.replay(false)?;
+        Ok(journal)
+    }
+
+    fn replay(&mut self, recover: bool) -> Result<()> {
         let mut files = Vec::new();
         for item in fs::read_dir(&self.directory).map_err(|_| "journal_unavailable")? {
             let item = item.map_err(|_| "journal_unavailable")?;
@@ -265,7 +283,7 @@ impl Journal {
             self.entries.push(entry);
         }
         let pending = self.directory.join("pending");
-        if pending.exists() {
+        if recover && pending.exists() {
             fs::remove_file(pending).map_err(|_| "journal_unavailable")?;
         }
         Ok(())

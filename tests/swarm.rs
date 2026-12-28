@@ -1126,3 +1126,22 @@ fn queued_messages_remain_in_inbox_until_attributable_acknowledgment() {
         "uncertain"
     );
 }
+
+#[test]
+fn attention_does_not_create_or_repair_project_state() {
+    let p = Project::new();
+    let (out, result) = p.raw("attention", json!({}));
+    assert!(!out.status.success());
+    assert_eq!(result["code"], "journal_unavailable");
+    assert!(!p.0.join(".amp").exists());
+    p.init();
+    let registry = p.0.join(".amp/swarm-registry.sqlite3");
+    fs::remove_file(&registry).unwrap();
+    let pending = p.0.join(".amp/swarm/pending");
+    fs::write(&pending, b"interrupted fixture").unwrap();
+    let view = p.ok("attention", json!({}));
+    assert_eq!(view["sequence"], 1);
+    assert_eq!(view["result"]["authorized"], true);
+    assert!(!registry.exists());
+    assert_eq!(fs::read(pending).unwrap(), b"interrupted fixture");
+}
