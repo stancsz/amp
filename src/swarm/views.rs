@@ -28,7 +28,9 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
                 let messages: BTreeMap<_, _> = s
                     .messages
                     .iter()
-                    .filter(|(_, m)| m.to == actor && m.status != "acknowledged")
+                    .filter(|(_, m)| {
+                        m.to == actor && !matches!(m.status.as_str(), "acknowledged" | "withdrawn")
+                    })
                     .collect();
                 return Ok(json!(messages));
             }
@@ -77,7 +79,7 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
     let pending: Vec<_> = s
         .messages
         .iter()
-        .filter(|(_, m)| m.status != "acknowledged")
+        .filter(|(_, m)| !matches!(m.status.as_str(), "acknowledged" | "withdrawn"))
         .map(|(id, _)| id)
         .collect();
     let missing_handoffs: Vec<_> = s
@@ -91,7 +93,8 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
         .map(|(id, _)| id)
         .collect();
     let messages: BTreeMap<_, _> = s.messages.iter().map(|(id, m)|
-        (id, json!({"from":m.from,"to":m.to,"status":m.status,"task":m.task,"revision":m.revision})))
+        (id, json!({"from":m.from,"to":m.to,"status":m.status,"task":m.task,"revision":m.revision,
+            "withdrawal_reason":m.withdrawal_reason})))
         .collect();
     match verb {
         "status" => Ok(json!({"project":s.project,"orchestrator":s.orchestrator,
