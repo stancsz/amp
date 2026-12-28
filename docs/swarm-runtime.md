@@ -36,7 +36,15 @@ The default heartbeat interval is 300 seconds. Intervals must be at least
 300 and below 3600 seconds. The default maximum duration is 3600 seconds,
 maximum rounds four, and per-check timeout 900 seconds. Set --interval,
 --duration, --max-rounds or --check-timeout before approval to change limits.
-A heartbeat is supervision, not evidence of progress.
+A heartbeat is supervision, not evidence of progress. Stale assigned tasks
+trigger workspace inspection. Only a new changed snapshot is recorded as
+progress. After two consecutive stale inspections of the same active
+Engineer turn and unchanged workspace, the runtime rechecks authority and
+sends one turn/steer request asking for the next authorized check or blocker.
+The request binds the expected turn ID. A changed snapshot or turn cancels
+the intervention. Unsupported, rejected or uncertain steering stops
+supervision without retrying or starting another turn. Inspect the existing
+conversation before any approved resume.
 
 ## Status, stopping and recovery
 
