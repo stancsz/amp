@@ -300,6 +300,39 @@ with tempfile.TemporaryDirectory() as temp:
         sentinel.unlink()
 print("Recovery gate blocked failure, timeout, launch error and malformed input; preserved broad status.")
 
+# A successful command can leave the task unchanged. A focused preflight
+# checks the actual evidence before allowing the next action in this fixture.
+# The guard itself only enforces exit status and order.
+with tempfile.TemporaryDirectory() as temp:
+    cwd = Path(temp)
+    state = cwd / "task.json"
+    sentinel = cwd / "action-ran"
+    preflight = [sys.executable, "-c",
+                 "import json,sys; s=json.load(open('task.json')); "
+                 "sys.exit(0 if s['revision']==2 and s['authorized'] and "
+                 "s['delivery']=='not-sent' else 1)"]
+    action = [sys.executable, "-c", "from pathlib import Path; Path('action-ran').touch()"]
+    plan = json.dumps(dict(preflight=preflight, broad=action)).encode()
+    stale = dict(revision=1, authorized=True, delivery="not-sent")
+    state.write_text(json.dumps(stale), encoding="utf8")
+    for _ in range(2):
+        noop = subprocess.run([sys.executable, "-c", "pass"], cwd=cwd, env=env, timeout=10)
+        assert noop.returncode == 0
+        assert json.loads(state.read_text(encoding="utf8")) == stale
+        result = subprocess.run([binary, "guard", "--request", "-"], input=plan,
+                                cwd=cwd, env=env, capture_output=True, timeout=10)
+        assert result.returncode != 0 and not sentinel.exists()
+        assert json.loads(state.read_text(encoding="utf8")) == stale
+    for delivery, authorized in [("uncertain", True), ("not-sent", False)]:
+        state.write_text(json.dumps(dict(revision=2, authorized=authorized, delivery=delivery)), encoding="utf8")
+        result = subprocess.run([binary, "guard", "--request", "-"], input=plan,
+                                cwd=cwd, env=env, capture_output=True, timeout=10)
+        assert result.returncode != 0 and not sentinel.exists()
+    state.write_text(json.dumps(dict(revision=2, authorized=True, delivery="not-sent")), encoding="utf8")
+    result = subprocess.run([binary, "guard", "--request", "-"], input=plan,
+                            cwd=cwd, env=env, capture_output=True, timeout=10)
+    assert result.returncode == 0 and sentinel.exists()
+
 
 def verify(kind, packet, expected, reason):
     result = subprocess.run([binary, "verify", kind, "--request", "-"],
