@@ -43,3 +43,7 @@ The next research step is to track obligations across handoffs in [M7B](M7-LUNA.
 | Teaching transfer | Hypothesis | Demonstrate retained improvement on unseen work |
 
 Move from hypothesis to experimental after a measured pilot, to validated after repeated held-out improvement, and to recommended after verified downstream benefit with acceptable regressions and total cost. Keep model, profile and skill versions explicit. A successful research strategy can remain a skill indefinitely. Change core only for universal capabilities or stronger guarantees.
+
+## Swarm proposals
+
+[Cross-project Swarm collaboration](SWARM-CROSS-PROJECT-COLLABORATION.md) proposes a bounded two-lead handoff using existing host messaging and separate grants.
