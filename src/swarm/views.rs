@@ -165,6 +165,38 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
     }
 }
 
+// Only explicit links establish a task relationship. Text and IDs do not
+// establish closure or host delivery.
+fn message_task_relation(s: &State, id: &str, m: &super::domain::Message) -> &'static str {
+    let Some((task, revision)) = m.task.as_deref().zip(m.revision) else {
+        return "unknown";
+    };
+    let Some(t) = s.tasks.get(task) else {
+        return "unknown";
+    };
+    if revision < t.revision {
+        return "superseded";
+    }
+    if revision > t.revision {
+        return "unknown";
+    }
+    if let Some(epoch) = m.verification_epoch {
+        if epoch < t.verification_epoch {
+            return "superseded";
+        }
+        if epoch > t.verification_epoch {
+            return "unknown";
+        }
+    }
+    if matches!(t.status, Status::Verified | Status::Stopped) {
+        if s.result_handoff(task, t).is_some_and(|(key, _)| key == id) {
+            return "current_handoff";
+        }
+        return "task_closed";
+    }
+    "current"
+}
+
 // Journal evidence only. Suggested checks do not establish host execution.
 fn attention(s: &State, now: u64, authorized: bool) -> Value {
     let mut items = Vec::new();
@@ -210,28 +242,40 @@ fn attention(s: &State, now: u64, authorized: bool) -> Value {
             "expected_recipient":if missing { t.verifier.as_deref().and_then(|v| s.handoff_recipient(t, v)) } else { None },
             "next_check":check}));
     }
+    let mut message_lifecycle = BTreeMap::new();
     for (id, m) in &s.messages {
+        let relation = message_task_relation(s, id, m);
+        message_lifecycle.insert(
+            id,
+            json!({"task_relation":relation,"status":m.status,
+            "task":m.task,"revision":m.revision}),
+        );
         if matches!(m.status.as_str(), "acknowledged" | "withdrawn") {
             continue;
         }
-        let check = match m.status.as_str() {
-            "uncertain" | "sent" => {
+        let check = match (relation, m.status.as_str()) {
+            ("superseded" | "task_closed", _) => {
+                "Review the obsolete task-linked intent and host evidence. Do not dispatch or infer delivery."
+            }
+            (_, "uncertain" | "sent") => {
                 "Inspect attributable recipient readback; do not resend an ambiguous message."
             }
-            "pending" => "Check whether a host send was attempted before any dispatch.",
-            "failed" => "Confirm non-delivery and current ownership before considering a retry.",
+            (_, "pending") => "Check whether a host send was attempted before any dispatch.",
+            (_, "failed") => {
+                "Confirm non-delivery and current ownership before considering a retry."
+            }
             _ => "Inspect the recorded delivery state with the sender.",
         };
         items.push(json!({"kind":"message","message":id,"responsible":m.from,
             "recipient":m.to,"status":m.status,"task":m.task,"revision":m.revision,
             "updated_at":m.updated_at,"has_delivery_observation":m.delivery_observation.is_some(),
-            "next_check":check}));
+            "task_relation":relation,"next_check":check}));
     }
     json!({"project":s.project,"authorized":authorized,"online":s.online,
         "action_limit":if !authorized { "Grant expired or revoked. Read only; obtain user authorization before further work." }
             else if !s.online { "Journal reports outage. Reconcile before dispatch." }
             else { "Checks require current host permissions and ownership verification." },
-        "items":items})
+        "items":items,"message_lifecycle":message_lifecycle})
 }
 
 #[cfg(test)]
@@ -388,6 +432,97 @@ mod attention_tests {
                 .as_str()
                 .unwrap()
                 .contains("Read only")
+        );
+    }
+}
+
+#[cfg(test)]
+mod reconciliation_tests {
+    use super::*;
+
+    #[test]
+    fn linked_revision_and_epoch_do_not_prove_delivery() {
+        let mut s = State::default();
+        for event in [
+            json!({"op":"init","project":"p","orchestrator":"o","grant":{"actions":["*"],"models":["m"],"max_agents":3,"budget":20,"expires":100}}),
+            json!({"op":"team","actor":"o","id":"a","lead":"l"}),
+            json!({"op":"agent","actor":"o","id":"l","team":"a","role":"Lead","model":"m","thread":"l","host":"codex"}),
+            json!({"op":"agent","actor":"o","id":"w","team":"a","role":"Worker","model":"m","thread":"w","host":"codex"}),
+            json!({"op":"task","actor":"l","id":"fix","team":"a","goal":"fix","scope":"fix","checks":["pass"],"deps":[],"budget":5}),
+            json!({"op":"assign","actor":"l","task":"fix","owner":"w","revision":1}),
+            json!({"op":"submit","actor":"w","task":"fix","revision":1,"evidence":["patch"]}),
+            json!({"op":"verify","actor":"o","task":"fix","revision":1,"passed":true,"evidence":["check"]}),
+            json!({"op":"message","actor":"o","id":"handoff","to":"w","body":"result","task":"fix","revision":1}),
+            json!({"op":"message","actor":"l","id":"fix-r1","to":"w","body":"fix r1"}),
+        ] {
+            s.apply(event, 2).unwrap();
+        }
+        let read_view = |s: &State| read("attention", s, &json!({}), 3).unwrap();
+        let current = read_view(&s);
+        assert_eq!(
+            current["message_lifecycle"]["handoff"]["task_relation"],
+            "current_handoff"
+        );
+        assert_eq!(
+            current["message_lifecycle"]["fix-r1"]["task_relation"],
+            "unknown"
+        );
+        let mut newer_epoch = s.clone();
+        newer_epoch.tasks.get_mut("fix").unwrap().verification_epoch += 1;
+        assert_eq!(
+            read_view(&newer_epoch)["message_lifecycle"]["handoff"]["task_relation"],
+            "superseded"
+        );
+        s.apply(
+            json!({"op":"direction","actor":"user","task":"fix","revision":1,
+            "goal":"new fix","checks":["new pass"]}),
+            3,
+        )
+        .unwrap();
+        for status in ["pending", "sent", "uncertain", "acknowledged", "withdrawn"] {
+            // Project a historical delivery state without asserting host evidence.
+            let mut snapshot = s.clone();
+            snapshot.messages.get_mut("handoff").unwrap().status = status.into();
+            let view = read_view(&snapshot);
+            assert_eq!(
+                view["message_lifecycle"]["handoff"]["task_relation"],
+                "superseded"
+            );
+            assert_eq!(view["message_lifecycle"]["handoff"]["status"], status);
+            let item = view["items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|i| i["message"] == "handoff");
+            if matches!(status, "acknowledged" | "withdrawn") {
+                assert!(item.is_none());
+            } else {
+                assert!(
+                    item.unwrap()["next_check"]
+                        .as_str()
+                        .unwrap()
+                        .contains("Do not dispatch")
+                );
+            }
+        }
+        let expired = read("attention", &s, &json!({}), 100).unwrap();
+        assert_eq!(expired["authorized"], false);
+        assert!(
+            expired["action_limit"]
+                .as_str()
+                .unwrap()
+                .contains("Read only")
+        );
+        assert_eq!(
+            expired["message_lifecycle"]["fix-r1"]["task_relation"],
+            "unknown"
+        );
+        assert!(
+            expired["message_lifecycle"]
+                .as_object()
+                .unwrap()
+                .values()
+                .any(|m| m["task_relation"] == "unknown" && m["status"] == "pending")
         );
     }
 }
