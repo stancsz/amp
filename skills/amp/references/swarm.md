@@ -162,6 +162,17 @@ An explicit host permission requirement still applies to host operations.
 
 ## Recover repeated blocked routing
 
+Apply the recovery rule in [SKILL.md](../SKILL.md), under “Zoom in and out
+without losing the mission”, to successful manager turns too. After two
+equivalent turns leave the same
+task, revision and receipt unchanged without new evidence, stop repeating
+the method. Check the original acceptance condition and shared cause. Name a
+distinct check, its predicted result and a healthy control, or reframe the
+next authorized action. Record the evidence and next owner. Escalate once
+only for genuinely missing authority or input. Continue healthy work within
+the grant and honor stops. An ambiguous send remains uncertain until readback
+settles it. Never resend it to create apparent progress.
+
 For a repeated manager blocker, read the current task and revision, owner,
 dependencies and host recipient thread. Only mark an eligible assigned task
 blocked when you own it and can name its blocker. Do not change another
