@@ -223,29 +223,6 @@ pub struct RequestMetrics {
     pub request_size_bytes: usize,
 }
 
-#[cfg(test)]
-mod metrics_tests {
-    use super::*;
-
-    #[test]
-    fn counts_without_recording_content() {
-        let request: Request = serde_json::from_str(
-            r#"{"schema_version":1,"operation":"ask","goal":"café","evidence":["one","two"],"constraints":["limit"],"payload":{}}"#,
-        )
-        .unwrap();
-        let metrics = request.metrics(3).unwrap();
-        assert_eq!(metrics.evidence_count, 2);
-        assert_eq!(metrics.constraints_count, 1);
-        assert_eq!(metrics.attachment_count, 3);
-        assert_eq!(
-            metrics.request_size_bytes,
-            serde_json::to_vec(&request).unwrap().len()
-        );
-        let value = serde_json::to_value(metrics).unwrap();
-        assert_eq!(value.as_object().unwrap().len(), 4);
-        assert!(!value.to_string().contains("café"));
-    }
-}
 impl Outcome {
     pub fn status(&self) -> (&'static str, u8) {
         match self {
@@ -303,4 +280,28 @@ pub struct Response<'a> {
     pub outcome: Outcome,
     pub receipt: Receipt<'a>,
     pub receipt_write_failed: bool,
+}
+
+#[cfg(test)]
+mod metrics_tests {
+    use super::*;
+
+    #[test]
+    fn counts_without_recording_content() {
+        let request: Request = serde_json::from_str(
+            r#"{"schema_version":1,"operation":"ask","goal":"café","evidence":["one","two"],"constraints":["limit"],"payload":{}}"#,
+        )
+        .unwrap();
+        let metrics = request.metrics(3).unwrap();
+        assert_eq!(metrics.evidence_count, 2);
+        assert_eq!(metrics.constraints_count, 1);
+        assert_eq!(metrics.attachment_count, 3);
+        assert_eq!(
+            metrics.request_size_bytes,
+            serde_json::to_vec(&request).unwrap().len()
+        );
+        let value = serde_json::to_value(metrics).unwrap();
+        assert_eq!(value.as_object().unwrap().len(), 4);
+        assert!(!value.to_string().contains("café"));
+    }
 }
