@@ -116,4 +116,32 @@ with tempfile.TemporaryDirectory() as temp:
     assert "--mode detect" in handler["hooks"][0]["command"]
     subprocess.run(setup + ["--upgrade"], check=True)
     assert hooks.read_bytes() == first and not (other/".codex/config.toml").exists()
+    # A prior standalone alias was installed separately. Migrate only the
+    # recognized legacy entrypoint, retaining a restorable copy.
+    legacy_home = home / "legacy home"
+    legacy_cmd = [sys.executable, str(root / "tools/install.py"), "--home", str(legacy_home),
+                  "--binary", str(binary)]
+    subprocess.run(legacy_cmd, check=True)
+    alias = legacy_home / ".agents/skills/amp-swarm/SKILL.md"
+    alias.parent.mkdir(parents=True)
+    legacy = (root / "tests/fixtures/amp-swarm-legacy.md").read_bytes()
+    alias.write_bytes(legacy)
+    before = set((legacy_home / ".amp-backups").iterdir())
+    subprocess.run(legacy_cmd + ["--upgrade"], check=True)
+    saved, = set((legacy_home / ".amp-backups").iterdir()) - before
+    alias_text = alias.read_text(encoding="utf8")
+    assert "swarm_runtime.py" not in alias_text and "amp swarm status" in alias_text
+    assert (saved / "amp-swarm-SKILL.md").read_bytes() == legacy
+    assert (alias.parent / "../amp/references/swarm.md").is_file()
+    legacy_binary = legacy_home / ".cargo/bin" / exe
+    assert "status" in subprocess.check_output([legacy_binary, "help", "swarm"], text=True)
+    subprocess.run(legacy_cmd + ["--upgrade"], check=True)
+    assert alias.read_text(encoding="utf8") == alias_text
+    subprocess.run([sys.executable, str(root / "tools/install.py"), "--home", str(legacy_home),
+                    "--restore", str(saved)], check=True)
+    assert alias.read_bytes() == legacy
+    alias.write_text("# Customized\nswarm_runtime.py\n", encoding="utf8")
+    failed = subprocess.run(legacy_cmd + ["--upgrade"], capture_output=True, text=True)
+    assert failed.returncode != 0 and "manual" in failed.stderr
+    assert alias.read_text(encoding="utf8").startswith("# Customized")
     print("Isolated installation, overwrite refusal, upgrade and restore passed.")
