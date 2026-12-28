@@ -335,3 +335,10 @@ This view reads journal claims. It cannot establish host ownership, execution,
 delivery or permissions. Inspect actual host readback before acting, and never
 resend an ambiguous message. Expired or revoked grants allow inspection only.
 The view does not renew grants, wake workers or change the journal.
+
+Linked messages also show their task relationship in `message_lifecycle`.
+Older revisions or verification epochs are superseded. A current required
+handoff remains current even when the task is verified. Unlinked messages
+remain unknown regardless of their names or text. Delivery status stays
+separate from task relationship. Superseded intents remain visible until
+resolved, and the view never withdraws, sends or acknowledges anything.
