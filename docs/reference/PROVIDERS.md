@@ -17,3 +17,58 @@ Model availability depends on the account. The pilot established WAV input on gp
 ## Future adapters
 
 Custom OpenAI-compatible and Claude endpoints require distinct credentials, isolated destinations and separate contract tests. Never forward subscription credentials to them.
+
+## Antigravity CLI with amp-light
+
+Install the official `agy` CLI and sign in interactively with `agy`. AMP launches the signed-in CLI and never reads or copies credentials. The Antigravity SDK has separate authentication requirements and is not used here. The adapter is opt-in and requires a trusted `agy` on PATH.
+
+Build with `cargo build --offline --locked --features antigravity-cli`. Set either or both advisor tiers in PowerShell before running AMP.
+
+~~~powershell
+$env:AMP_ROUTINE_PROVIDER = "antigravity-cli"
+$env:AMP_ROUTINE_MODEL = "gemini-4-neon-xhigh"
+$env:AMP_STRONG_PROVIDER = "antigravity-cli"
+$env:AMP_STRONG_MODEL = "gemini-4-neon-xhigh"
+amp config resolve --tier routine
+amp config resolve --tier strong
+~~~
+
+The same settings can be placed in `~/.env`.
+
+~~~dotenv
+AMP_ROUTINE_PROVIDER=antigravity-cli
+AMP_ROUTINE_MODEL=gemini-4-neon-xhigh
+AMP_STRONG_PROVIDER=antigravity-cli
+AMP_STRONG_MODEL=gemini-4-neon-xhigh
+~~~
+
+Leave tier BASE_URL and API_KEY unset. Model suffixes such as -xhigh take precedence over AMP effort. For a model without an encoded effort suffix, AMP passes the configured low, medium or high effort. Optional tier MAX_INPUT_TOKENS and MAX_OUTPUT_TOKENS settings bound supplied prompt and returned text by UTF-8 bytes, with reported output tokens also checked. These checks cannot cap hidden CLI context or total spend. This configuration changes AMP advisor routing only and leaves Codex model settings unchanged.
+
+The adapter creates a fresh temporary workspace with the amp-light agent, requests plan mode and sandboxing, and verifies the CLI-reported agent and model. It rejects missing agent identity, mismatched models, failed or malformed results and oversized output. Text attachments only are supported. The CLI may expose tool names in its init event even with the custom agent's empty tools list. The reported model is not independent backend verification. Cleanup removes only AMP-created files and empty directories. Additional CLI-created files can leave the workspace behind.
+
+The [local research sample](../research/2026-12-28-agy-light-agent/README.md) recorded 704 input and 51 output tokens for custom Neon XHigh, compared with 21,137 input and 870 output for a previous default-agent sample. Prompts differed and these single samples do not establish typical savings. At the cited $3/M input and $15/M output rates, the custom sample is about $0.002877 and the default sample about $0.076461 in API-equivalent cost. Subscription quota and credit charges cannot be inferred from those estimates. See the research for source links and caveats.
+
+Run offline checks with `cargo fmt --check`, `cargo clippy --offline --locked --all-targets --features antigravity-cli -- -D warnings`, `cargo test --offline --locked --features antigravity-cli` and `python tests/archive.py`. Tests use local fixtures and never invoke live inference.
+
+## Google AI Studio API
+
+The opt-in `gemini-api` provider calls Google's fixed generateContent endpoint using `GEMINI_API_KEY` from the process environment or `~/.env`. API billing and quotas are separate from Antigravity CLI login. No custom endpoint or tier API key is accepted. Google identifies `gemini-4-carbon` as its strongest reasoning model. The supported control is `gemini-3.5-flash-lite`.
+
+Build with `cargo build --offline --locked --features gemini-api`. Set the key in the process environment or `~/.env` and configure either advisor tier. For example, in PowerShell with the key already set.
+
+~~~powershell
+$env:AMP_ROUTINE_PROVIDER = "gemini-api"
+$env:AMP_ROUTINE_MODEL = "gemini-3.5-flash-lite"
+$env:AMP_ROUTINE_EFFORT = "low"
+$env:AMP_STRONG_PROVIDER = "gemini-api"
+$env:AMP_STRONG_MODEL = "gemini-4-carbon"
+$env:AMP_STRONG_EFFORT = "low"
+amp config resolve --tier routine
+amp config resolve --tier strong
+~~~
+
+Equivalent nonsecret settings in `~/.env` are `AMP_ROUTINE_PROVIDER=gemini-api`, `AMP_ROUTINE_MODEL=gemini-3.5-flash-lite`, `AMP_ROUTINE_EFFORT=low`, `AMP_STRONG_PROVIDER=gemini-api`, `AMP_STRONG_MODEL=gemini-4-carbon` and `AMP_STRONG_EFFORT=low`. Gemini models default to low effort when no effort is specified. Explicit effort settings take precedence. Antigravity model IDs with an encoded effort suffix retain that suffix. The process environment takes precedence over `~/.env`. Keep the key out of tier API_KEY settings. Leave tier BASE_URL and API_KEY unset.
+
+Each dispatch sends one request without redirects or automatic fallback. The returned modelVersion must match exactly. The request sets an output allowance with a reserve for thinking. The adapter checks reported thinking tokens against its effort-specific allowance. Thinking level guides allocation and does not independently impose a server-side thinking-token cap. A rejected response may still incur charges. HTTP 429 produces `provider_quota_exceeded` and 401/403 produces `provider_authentication_failed`. Model availability depends on project billing and quota. Text and image attachments are supported. Audio is rejected locally.
+
+Google's [model catalog](https://aistudio.google.com/docs/models/gemini-4-carbon), [thinking guide](https://aistudio.google.com/docs/thinking) and [generateContent reference](https://aistudio.google.com/api-reference/generate-content) describe the model and controls. Run `cargo clippy --offline --locked --all-targets --features gemini-api -- -D warnings` and `cargo test --offline --locked --features gemini-api` for offline checks. CI never invokes live inference.

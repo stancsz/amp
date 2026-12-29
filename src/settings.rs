@@ -35,11 +35,23 @@ fn value(file: &str, key: &str, process: Option<String>) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
+#[cfg(feature = "gemini-api")]
+pub fn gemini_key() -> Option<String> {
+    let process = env::var("GEMINI_API_KEY").ok();
+    if process.is_some() {
+        return value("", "GEMINI_API_KEY", process);
+    }
+    let file = fs::read_to_string(env::home_dir()?.join(".env")).ok()?;
+    value(&file, "GEMINI_API_KEY", None)
+}
+
 pub struct Route {
     pub provider: &'static str,
     pub endpoint: String,
     pub model: Option<String>,
     pub effort: Option<String>,
+    pub max_input_tokens: Option<u32>,
+    pub max_output_tokens: Option<u32>,
     #[cfg(feature = "openrouter")]
     pub key: String,
 }
@@ -69,6 +81,14 @@ impl Route {
             "openai-api" if base.is_none() && key.is_empty() => {
                 ("openai-api", OPENAI_ENDPOINT.to_owned())
             }
+            "gemini-api" if base.is_none() && key.is_empty() => (
+                "gemini-api",
+                "https://generativelanguage.googleapis.com/v1beta".to_owned(),
+            ),
+            "antigravity-cli" if base.is_none() && key.is_empty() => (
+                "antigravity-cli",
+                "agy-cli:amp-light:stream-json:v1".to_owned(),
+            ),
             "openrouter" if base.is_none() => {
                 if key == "${OPENROUTER_API_KEY}" {
                     key = read("OPENROUTER_API_KEY").unwrap_or_default();
@@ -107,6 +127,34 @@ impl Route {
             }) {
                 return Err("unsupported_model");
             }
+        } else if provider == "gemini-api" {
+            if !matches!(
+                model.as_deref(),
+                Some("gemini-4-carbon" | "gemini-3.5-flash-lite")
+            ) {
+                return Err("unsupported_model");
+            }
+            if !get("EFFORT")
+                .as_deref()
+                .is_none_or(|e| matches!(e, "low" | "medium" | "high"))
+            {
+                return Err("invalid_effort");
+            }
+        } else if provider == "antigravity-cli" {
+            if !model.as_deref().is_some_and(|m| {
+                !m.is_empty()
+                    && m.len() <= 192
+                    && m.bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+            }) {
+                return Err("external_model_required");
+            }
+            if !get("EFFORT")
+                .as_deref()
+                .is_none_or(|e| matches!(e, "low" | "medium" | "high"))
+            {
+                return Err("invalid_effort");
+            }
         } else if provider != "codex" {
             if model.is_none() {
                 return Err("external_model_required");
@@ -121,7 +169,22 @@ impl Route {
         {
             return Err("unsupported_codex_model");
         }
+        let limit = |name: &str| -> Result<Option<u32>> {
+            if provider != "antigravity-cli" {
+                return Ok(None);
+            }
+            get(name)
+                .map(|v| {
+                    v.parse::<u32>()
+                        .ok()
+                        .filter(|n| (1..=1_000_000).contains(n))
+                        .ok_or("invalid_limit")
+                })
+                .transpose()
+        };
         Ok(Self {
+            max_input_tokens: limit("MAX_INPUT_TOKENS")?,
+            max_output_tokens: limit("MAX_OUTPUT_TOKENS")?,
             provider,
             endpoint,
             model: model.or_else(|| (tier == "strong").then(|| "gpt-6.3-astra".into())),
@@ -183,4 +246,28 @@ fn openai_api_tiers_use_fixed_endpoint_without_tier_credentials() {
     assert!(parse("strong", &format!("{cfg}\nAMP_STRONG_API_KEY=other")).is_err());
     assert!(parse("routine", &format!("{cfg}\nAMP_ROUTINE_MODEL=other")).is_err());
     assert!(parse("routine", "AMP_ROUTINE_PROVIDER=openai-api").is_err());
+}
+
+#[test]
+fn gemini_route_rejects_custom_credentials_and_endpoints() {
+    let parse = |s: &str| Route::parse("strong", |k| value(s, k, None));
+    let cfg = "AMP_STRONG_PROVIDER=gemini-api\nAMP_STRONG_MODEL=gemini-4-carbon\n";
+    assert_eq!(parse(cfg).unwrap().provider, "gemini-api");
+    assert!(parse(&format!("{cfg}AMP_STRONG_BASE_URL=https://example.com")).is_err());
+    assert!(parse(&format!("{cfg}AMP_STRONG_API_KEY=example")).is_err());
+    assert!(parse(&format!("{cfg}AMP_STRONG_MODEL=unknown")).is_err());
+    assert!(parse(&format!("{cfg}AMP_STRONG_EFFORT=minimal")).is_err());
+    assert_eq!(
+        value("export GEMINI_API_KEY='example'", "GEMINI_API_KEY", None).as_deref(),
+        Some("example")
+    );
+    assert_eq!(
+        value(
+            "GEMINI_API_KEY=file",
+            "GEMINI_API_KEY",
+            Some("process".into())
+        )
+        .as_deref(),
+        Some("process")
+    );
 }
