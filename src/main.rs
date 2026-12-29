@@ -1,5 +1,7 @@
 #[cfg(any(feature = "openai-api", feature = "openrouter"))]
 mod advice;
+#[cfg(feature = "antigravity-cli")]
+mod antigravity;
 mod attachments;
 #[cfg(feature = "codex")]
 mod codex;
@@ -245,6 +247,17 @@ impl Run {
                 let fake = provider::Fake(f.get("fixture").map_or("ok", String::as_str));
                 provider::execute(fake, r, profile, &files, &mut self.stats, before_send)?
             }
+            #[cfg(feature = "antigravity-cli")]
+            Some("antigravity-cli") => {
+                if f.contains_key("fixture") {
+                    return Err("fixture_requires_fake");
+                }
+                self.provider = Some("antigravity-cli");
+                let prepared = antigravity::Antigravity::prepare(&r, profile, &files)?;
+                provider::execute(prepared, r, profile, &files, &mut self.stats, before_send)?
+            }
+            #[cfg(not(feature = "antigravity-cli"))]
+            Some("antigravity-cli") => return Err("antigravity_feature_disabled"),
             #[cfg(feature = "codex")]
             Some("codex") => {
                 if f.contains_key("fixture") {
@@ -298,7 +311,7 @@ impl Run {
         };
         self.called = true;
         if reviewed.is_some()
-            && matches!(provider, Some("codex" | "ollama"))
+            && matches!(provider, Some("codex" | "ollama" | "antigravity-cli"))
             && matches!(result, Outcome::Completed { .. })
             && self.stats.model.as_deref() != Some(profile.model.as_str())
         {
