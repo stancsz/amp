@@ -17,3 +17,35 @@ Model availability depends on the account. The pilot established WAV input on gp
 ## Future adapters
 
 Custom OpenAI-compatible and Claude endpoints require distinct credentials, isolated destinations and separate contract tests. Never forward subscription credentials to them.
+
+## Antigravity CLI with amp-light
+
+Install the official `agy` CLI and sign in interactively with `agy`. AMP launches the signed-in CLI and never reads or copies credentials. The Antigravity SDK has separate authentication requirements and is not used here. The adapter is opt-in and requires a trusted `agy` on PATH.
+
+Build with `cargo build --offline --locked --features antigravity-cli`. Set either or both advisor tiers in PowerShell before running AMP.
+
+~~~powershell
+$env:AMP_ROUTINE_PROVIDER = "antigravity-cli"
+$env:AMP_ROUTINE_MODEL = "gemini-4-neon-xhigh"
+$env:AMP_STRONG_PROVIDER = "antigravity-cli"
+$env:AMP_STRONG_MODEL = "gemini-4-neon-xhigh"
+amp config resolve --tier routine
+amp config resolve --tier strong
+~~~
+
+The same settings can be placed in `~/.env`.
+
+~~~dotenv
+AMP_ROUTINE_PROVIDER=antigravity-cli
+AMP_ROUTINE_MODEL=gemini-4-neon-xhigh
+AMP_STRONG_PROVIDER=antigravity-cli
+AMP_STRONG_MODEL=gemini-4-neon-xhigh
+~~~
+
+Leave tier BASE_URL and API_KEY unset. Model suffixes such as -xhigh take precedence over AMP effort. For a model without an encoded effort suffix, AMP passes the configured low, medium or high effort. Optional tier MAX_INPUT_TOKENS and MAX_OUTPUT_TOKENS settings bound supplied prompt and returned text by UTF-8 bytes, with reported output tokens also checked. These checks cannot cap hidden CLI context or total spend. This configuration changes AMP advisor routing only and leaves Codex model settings unchanged.
+
+The adapter creates a fresh temporary workspace with the amp-light agent, requests plan mode and sandboxing, and verifies the CLI-reported agent and model. It rejects missing agent identity, mismatched models, failed or malformed results and oversized output. Text attachments only are supported. The CLI may expose tool names in its init event even with the custom agent's empty tools list. The reported model is not independent backend verification. Cleanup removes only AMP-created files and empty directories. Additional CLI-created files can leave the workspace behind.
+
+The [local research sample](../research/2026-12-28-agy-light-agent/README.md) recorded 704 input and 51 output tokens for custom Neon XHigh, compared with 21,137 input and 870 output for a previous default-agent sample. Prompts differed and these single samples do not establish typical savings. At the cited $3/M input and $15/M output rates, the custom sample is about $0.002877 and the default sample about $0.076461 in API-equivalent cost. Subscription quota and credit charges cannot be inferred from those estimates. See the research for source links and caveats.
+
+Run offline checks with `cargo fmt --check`, `cargo clippy --offline --locked --all-targets --features antigravity-cli -- -D warnings`, `cargo test --offline --locked --features antigravity-cli` and `python tests/archive.py`. Tests use local fixtures and never invoke live inference.

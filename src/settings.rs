@@ -40,6 +40,8 @@ pub struct Route {
     pub endpoint: String,
     pub model: Option<String>,
     pub effort: Option<String>,
+    pub max_input_tokens: Option<u32>,
+    pub max_output_tokens: Option<u32>,
     #[cfg(feature = "openrouter")]
     pub key: String,
 }
@@ -69,6 +71,10 @@ impl Route {
             "openai-api" if base.is_none() && key.is_empty() => {
                 ("openai-api", OPENAI_ENDPOINT.to_owned())
             }
+            "antigravity-cli" if base.is_none() && key.is_empty() => (
+                "antigravity-cli",
+                "agy-cli:amp-light:stream-json:v1".to_owned(),
+            ),
             "openrouter" if base.is_none() => {
                 if key == "${OPENROUTER_API_KEY}" {
                     key = read("OPENROUTER_API_KEY").unwrap_or_default();
@@ -107,6 +113,21 @@ impl Route {
             }) {
                 return Err("unsupported_model");
             }
+        } else if provider == "antigravity-cli" {
+            if !model.as_deref().is_some_and(|m| {
+                !m.is_empty()
+                    && m.len() <= 192
+                    && m.bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+            }) {
+                return Err("external_model_required");
+            }
+            if !get("EFFORT")
+                .as_deref()
+                .is_none_or(|e| matches!(e, "low" | "medium" | "high"))
+            {
+                return Err("invalid_effort");
+            }
         } else if provider != "codex" {
             if model.is_none() {
                 return Err("external_model_required");
@@ -121,7 +142,22 @@ impl Route {
         {
             return Err("unsupported_codex_model");
         }
+        let limit = |name: &str| -> Result<Option<u32>> {
+            if provider != "antigravity-cli" {
+                return Ok(None);
+            }
+            get(name)
+                .map(|v| {
+                    v.parse::<u32>()
+                        .ok()
+                        .filter(|n| (1..=1_000_000).contains(n))
+                        .ok_or("invalid_limit")
+                })
+                .transpose()
+        };
         Ok(Self {
+            max_input_tokens: limit("MAX_INPUT_TOKENS")?,
+            max_output_tokens: limit("MAX_OUTPUT_TOKENS")?,
             provider,
             endpoint,
             model: model.or_else(|| (tier == "strong").then(|| "gpt-6.3-astra".into())),
