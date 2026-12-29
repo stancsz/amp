@@ -13,6 +13,10 @@ pub enum Effort {
     High,
 }
 
+fn model_default_effort(model: &str) -> Option<Effort> {
+    model.starts_with("gemini-").then_some(Effort::Low)
+}
+
 #[derive(Serialize, Deserialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
@@ -118,6 +122,9 @@ pub fn resolve(flags: &Flags, op: Operation) -> Result<Profile> {
     if let Some(v) = requested.or_else(|| defaults?.model.clone()) {
         p.model = v
     }
+    if let Some(effort) = model_default_effort(&p.model) {
+        p.effort = effort;
+    }
     if let Some(v) = setting(flags, op, "effort")?.or_else(|| defaults?.effort.clone()) {
         p.effort = match v.as_str() {
             "low" => Effort::Low,
@@ -152,7 +159,13 @@ pub fn resolve(flags: &Flags, op: Operation) -> Result<Profile> {
             | "nemotron-3.5-bolt:e4b"
             | "fake"
     );
+    let direct_gemini = flags.get("provider").is_some_and(|v| v == "gemini-api")
+        && matches!(
+            p.model.as_str(),
+            "gemini-4-carbon" | "gemini-3.5-flash-lite"
+        );
     if !(builtin
+        || direct_gemini
         || (external
             && !p.model.is_empty()
             && p.model.len() <= 192
@@ -166,4 +179,17 @@ pub fn resolve(flags: &Flags, op: Operation) -> Result<Profile> {
         return Err("unsupported_hard_limit");
     }
     Ok(p)
+}
+
+#[test]
+fn gemini_defaults_to_low_effort() {
+    assert!(matches!(
+        model_default_effort("gemini-4-carbon"),
+        Some(Effort::Low)
+    ));
+    assert!(matches!(
+        model_default_effort("gemini-4-neon"),
+        Some(Effort::Low)
+    ));
+    assert!(model_default_effort("gpt-6-luna").is_none());
 }
