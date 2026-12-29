@@ -21,11 +21,14 @@ pub enum Transport {
         feature = "codex",
         feature = "ollama",
         feature = "openai-api",
+        feature = "gemini-api",
         feature = "openrouter"
     ))]
     NetworkUnknown,
-    #[cfg(any(feature = "openai-api", feature = "openrouter"))]
+    #[cfg(any(feature = "openai-api", feature = "gemini-api", feature = "openrouter"))]
     AuthenticationFailed,
+    #[cfg(feature = "gemini-api")]
+    QuotaFailed,
     Failed,
 }
 pub trait Provider: Sized {
@@ -131,6 +134,7 @@ pub fn execute(
             feature = "codex",
             feature = "ollama",
             feature = "openai-api",
+            feature = "gemini-api",
             feature = "openrouter"
         ))]
         Transport::NetworkUnknown => Outcome::Uncertain {
@@ -139,10 +143,14 @@ pub fn execute(
         Transport::Timeout => Outcome::Uncertain {
             code: "timeout_after_dispatch",
         },
+        #[cfg(feature = "gemini-api")]
+        Transport::QuotaFailed => Outcome::Failed {
+            code: "provider_quota_exceeded",
+        },
         Transport::Failed => Outcome::Failed {
             code: "provider_failure",
         },
-        #[cfg(any(feature = "openai-api", feature = "openrouter"))]
+        #[cfg(any(feature = "openai-api", feature = "gemini-api", feature = "openrouter"))]
         Transport::AuthenticationFailed => Outcome::Failed {
             code: "provider_authentication_failed",
         },

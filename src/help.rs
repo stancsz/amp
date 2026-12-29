@@ -8,8 +8,8 @@ Usage:
   amp verify <artifact|tests|outcomes> --request <FILE|->
   amp guard --request <FILE|-> [--timeout SECONDS]
   amp validate --request <FILE|-> [--attach FILE] [PROFILE OPTIONS]
-  amp run --request <FILE|-> --provider <fake|codex|openai-api|ollama|openrouter|openai-compatible|advisor> [OPTIONS]
-  amp decide "GOAL" --options A,B --provider <fake|codex|openai-api|ollama|openrouter|openai-compatible|advisor> [OPTIONS]
+  amp run --request <FILE|-> --provider <fake|codex|openai-api|gemini-api|ollama|openrouter|openai-compatible|advisor> [OPTIONS]
+  amp decide "GOAL" --options A,B --provider <fake|codex|openai-api|gemini-api|ollama|openrouter|openai-compatible|advisor> [OPTIONS]
   amp config resolve [--operation <decide|improve|ask|prompt>] [PROFILE OPTIONS]
   amp --help | -h | --version
 
@@ -64,7 +64,7 @@ Attachments: repeat --attach FILE for local PNG, JPEG, WAV or UTF-8 text/source.
 "#;
 
 const RUN: &str = r#"Run and decide options:
-  --provider fake|codex|openai-api|ollama|openrouter|openai-compatible|advisor  Required for dispatch. Fake is synthetic.
+  --provider fake|codex|openai-api|gemini-api|ollama|openrouter|openai-compatible|advisor  Required for dispatch. Fake is synthetic.
   --receipt-file FILE   Write v1 receipts here instead of ~/.amp/telemetry.jsonl.
   --no-telemetry        Disable local logging for this run or decide.
                         AMP_TELEMETRY=0 disables automatic logging.
@@ -83,7 +83,7 @@ Decide shorthand:
 
 const PROFILE: &str = r#"Profile options:
   --profile NAME|FILE   default-v1, compact-v1, full-evidence-v1, or a .toml file
-  --model MODEL         gpt-6.2-sol (default), gpt-6.3-astra, gpt-6.2-astra, gpt-6-luna, fake, or a supported local model
+  --model MODEL         gpt-6.2-sol (default), gpt-6.3-astra, gpt-6.2-astra, gpt-6-luna, fake, gemini-4-carbon, gemini-3.5-flash-lite, or a supported local model
   --effort LEVEL        low, medium, high
   --context N           Context target (default 800)
   --answer N            Answer token target (default 100)
@@ -168,10 +168,10 @@ Exit 0 means replay succeeded. Inspect decision, next and outcomes for delivery.
     let mut sections = vec![match topic {
         "validate" => "Usage: amp validate --request <FILE|-> [--attach FILE] [PROFILE OPTIONS]\n",
         "run" => {
-            "Usage: amp run --request <FILE|-> --provider <fake|codex|openai-api|ollama|openrouter|openai-compatible|advisor> [OPTIONS]\n"
+            "Usage: amp run --request <FILE|-> --provider <fake|codex|openai-api|gemini-api|ollama|openrouter|openai-compatible|advisor> [OPTIONS]\n"
         }
         "decide" => {
-            "Usage: amp decide \"GOAL\" --options A,B --provider <fake|codex|openai-api|ollama|openrouter|openai-compatible|advisor> [OPTIONS]\n"
+            "Usage: amp decide \"GOAL\" --options A,B --provider <fake|codex|openai-api|gemini-api|ollama|openrouter|openai-compatible|advisor> [OPTIONS]\n"
         }
         "config" => {
             "Usage: amp config resolve [--operation <decide|improve|ask|prompt>] [PROFILE OPTIONS]\n"
@@ -197,6 +197,11 @@ Exit 0 means replay succeeded. Inspect decision, next and outcomes for delivery.
             "OpenRouter provider: enabled. Supports OpenRouter and OpenAI-compatible Chat Completions via --provider advisor. Separate API key and billing.\n"
         } else {
             "OpenRouter provider: disabled. Build with --features openrouter.\n"
+        });
+        sections.push(if cfg!(feature = "gemini-api") {
+            "Gemini API provider: enabled. Select --provider gemini-api and --model gemini-4-carbon or gemini-3.5-flash-lite. Reads GEMINI_API_KEY from the process or ~/.env. Fixed Google endpoint; billing and quota apply.\n"
+        } else {
+            "Gemini API provider: disabled. Build with --features gemini-api to enable.\n"
         });
         sections.push(if cfg!(feature = "openai-api") {
             "OpenAI API provider: enabled in this build. Explicitly select --provider openai-api and --model gpt-6-luna, gpt-6.2-astra, or gpt-6.3-astra. Reads OPENAI_API_KEY only and sends one request to the fixed https://api.openai.com/v1/responses endpoint; API usage is billed separately from ChatGPT/Codex. No custom endpoints are supported.\n"
