@@ -81,7 +81,7 @@ impl Route {
             "openai-api" if base.is_none() && key.is_empty() => {
                 ("openai-api", OPENAI_ENDPOINT.to_owned())
             }
-"gemini-api" if base.is_none() && key.is_empty() => (
+            "gemini-api" if base.is_none() && key.is_empty() => (
                 "gemini-api",
                 "https://generativelanguage.googleapis.com/v1beta".to_owned(),
             ),
@@ -126,7 +126,6 @@ impl Route {
                 )
             }) {
                 return Err("unsupported_model");
-            }
             }
         } else if provider == "gemini-api" {
             if !matches!(
