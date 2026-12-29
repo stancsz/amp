@@ -21,6 +21,12 @@ pub fn fingerprint(request: &Validated, profile: &Profile, files: &[Attachment])
     {
         part(route.provider.as_bytes());
         part(route.endpoint.as_bytes());
+        if route.provider == "antigravity-cli" {
+            part(
+                &serde_json::to_vec(&(route.max_input_tokens, route.max_output_tokens))
+                    .map_err(|_| "invalid_review")?,
+            );
+        }
     }
     for file in files {
         part(&file.source_sha256);
