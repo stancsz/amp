@@ -49,11 +49,9 @@ fn help_is_local_and_examples_validate() {
         help(&["config", "resolve", "--help"]),
         help(&["config", "--help"])
     );
-    assert!(
-        root.contains(
-            "--provider fake|codex|openai-api|ollama|openrouter|openai-compatible|advisor"
-        )
-    );
+    assert!(root.contains(
+        "--provider fake|codex|openai-api|gemini-api|ollama|openrouter|openai-compatible|advisor"
+    ));
     assert!(root.contains("receipt.dispatch_count"));
     assert!(root.contains(if cfg!(feature = "codex") {
         "Codex provider: enabled"

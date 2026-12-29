@@ -1,4 +1,4 @@
-#[cfg(any(feature = "openai-api", feature = "openrouter"))]
+#[cfg(any(feature = "openai-api", feature = "openrouter", feature = "gemini-api"))]
 mod advice;
 #[cfg(feature = "antigravity-cli")]
 mod antigravity;
@@ -8,6 +8,8 @@ mod codex;
 mod config;
 mod contract;
 mod execution;
+#[cfg(feature = "gemini-api")]
+mod gemini_api;
 mod help;
 #[cfg(feature = "ollama")]
 mod ollama;
@@ -230,7 +232,7 @@ impl Run {
         }
         if matches!(
             provider,
-            Some("openai-api" | "openrouter" | "openai-compatible")
+            Some("openai-api" | "openrouter" | "openai-compatible" | "gemini-api")
         ) && !f.contains_key("model")
             && f.get("provider").is_none_or(|v| v != "advisor")
         {
@@ -247,6 +249,17 @@ impl Run {
                 let fake = provider::Fake(f.get("fixture").map_or("ok", String::as_str));
                 provider::execute(fake, r, profile, &files, &mut self.stats, before_send)?
             }
+            #[cfg(feature = "gemini-api")]
+            Some("gemini-api") => {
+                if f.contains_key("fixture") {
+                    return Err("fixture_requires_fake");
+                }
+                self.provider = Some("gemini-api");
+                let prepared = gemini_api::GeminiApi::prepare(&r, profile, &files)?;
+                provider::execute(prepared, r, profile, &files, &mut self.stats, before_send)?
+            }
+            #[cfg(not(feature = "gemini-api"))]
+            Some("gemini-api") => return Err("gemini_api_feature_disabled"),
             #[cfg(feature = "antigravity-cli")]
             Some("antigravity-cli") => {
                 if f.contains_key("fixture") {
@@ -311,7 +324,10 @@ impl Run {
         };
         self.called = true;
         if reviewed.is_some()
-            && matches!(provider, Some("codex" | "ollama" | "antigravity-cli"))
+            && matches!(
+                provider,
+                Some("codex" | "ollama" | "antigravity-cli" | "gemini-api")
+            )
             && matches!(result, Outcome::Completed { .. })
             && self.stats.model.as_deref() != Some(profile.model.as_str())
         {
