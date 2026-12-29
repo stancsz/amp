@@ -22,7 +22,18 @@ The reviewed AMP adapter dispatched one generateContent request per case. On the
 
 An earlier instruction returned INSUFFICIENT for the first two decisions and correction. Explicitly identifying goal and payload as evidence corrected those examples. The initial evidence question (three boxes of seven) returned 21 with 92 input and 61 output tokens in 5,363 ms. A later attempt failed at the provider; its HTTP status was not captured. These small samples establish basic operation, not general quality or latency guarantees.
 
-Direct diagnostic requests also returned HTTP 429 RESOURCE_EXHAUSTED for gemini-4-carbon and gemini-4-neon. Google reported zero free-tier request and input-token quota for Carbon. The API key works for Flash-Lite. Carbon inference quality and latency remain unverified until the key's project has sufficient paid quota. No billing settings were changed.
+Initial diagnostic requests returned HTTP 429 RESOURCE_EXHAUSTED for gemini-4-carbon and gemini-4-neon. Google reported zero free-tier request and input-token quota for Carbon. The API key worked for Flash-Lite. The subsequent Carbon retry is recorded below. No billing settings were changed by AMP.
+
+## Carbon after billing setup
+
+The high-thinking AMP request timed out after 120 seconds with unknown usage. Two subsequent low-thinking AMP requests completed with the served model `gemini-4-carbon`.
+
+| Case | Result | Input / output / reasoning | Wall time |
+|---|---|---|---|
+| Choose even number | A (4) | 170 / 2 / 0 | 4,207 ms |
+| Four cartons of eight | 32 | 158 / 38 / 0 | 3,346 ms |
+
+Each completed receipt reported one dispatch. Low is now the default for Gemini models when no effort is configured. The high-effort timeout has unknown billing and completion status.
 
 The final three cases also verified loading the key directly from `~/.env` with no process key. Each receipt reported one dispatch.
 

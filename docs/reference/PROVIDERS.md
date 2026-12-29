@@ -62,12 +62,12 @@ $env:AMP_ROUTINE_MODEL = "gemini-3.5-flash-lite"
 $env:AMP_ROUTINE_EFFORT = "low"
 $env:AMP_STRONG_PROVIDER = "gemini-api"
 $env:AMP_STRONG_MODEL = "gemini-4-carbon"
-$env:AMP_STRONG_EFFORT = "high"
+$env:AMP_STRONG_EFFORT = "low"
 amp config resolve --tier routine
 amp config resolve --tier strong
 ~~~
 
-Equivalent nonsecret settings in `~/.env` are `AMP_ROUTINE_PROVIDER=gemini-api`, `AMP_ROUTINE_MODEL=gemini-3.5-flash-lite`, `AMP_ROUTINE_EFFORT=low`, `AMP_STRONG_PROVIDER=gemini-api`, `AMP_STRONG_MODEL=gemini-4-carbon` and `AMP_STRONG_EFFORT=high`. The process environment takes precedence over `~/.env`. Keep the key out of tier API_KEY settings. Leave tier BASE_URL and API_KEY unset. Codex and Antigravity model settings remain unchanged.
+Equivalent nonsecret settings in `~/.env` are `AMP_ROUTINE_PROVIDER=gemini-api`, `AMP_ROUTINE_MODEL=gemini-3.5-flash-lite`, `AMP_ROUTINE_EFFORT=low`, `AMP_STRONG_PROVIDER=gemini-api`, `AMP_STRONG_MODEL=gemini-4-carbon` and `AMP_STRONG_EFFORT=low`. Gemini models default to low effort when no effort is specified. Explicit effort settings take precedence. Antigravity model IDs with an encoded effort suffix retain that suffix. The process environment takes precedence over `~/.env`. Keep the key out of tier API_KEY settings. Leave tier BASE_URL and API_KEY unset.
 
 Each dispatch sends one request without redirects or automatic fallback. The returned modelVersion must match exactly. The request sets an output allowance with a reserve for thinking. The adapter checks reported thinking tokens against its effort-specific allowance. Thinking level guides allocation and does not independently impose a server-side thinking-token cap. A rejected response may still incur charges. HTTP 429 produces `provider_quota_exceeded` and 401/403 produces `provider_authentication_failed`. Model availability depends on project billing and quota. Text and image attachments are supported. Audio is rejected locally.
 
