@@ -135,7 +135,10 @@ class Replay(unittest.TestCase):
         def local(args, data=None):
             if args[0] == "validate":
                 result = subprocess.run([os.environ["AMP_BIN"], *args], input=data,
-                                        stdout=subprocess.PIPE, check=True)
+                                        stdout=subprocess.PIPE, check=True,
+                                        env={**os.environ, "AMP_ROUTINE_PROVIDER": "codex",
+                                             "AMP_ROUTINE_MODEL": "gpt-6.2-sol",
+                                             "AMP_ROUTINE_EFFORT": "medium"})
                 reviews.append(json.loads(result.stdout)["review_sha256"])
                 return result
             if args[0] == "run":
