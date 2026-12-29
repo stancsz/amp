@@ -72,3 +72,22 @@ Equivalent nonsecret settings in `~/.env` are `AMP_ROUTINE_PROVIDER=gemini-api`,
 Each dispatch sends one request without redirects or automatic fallback. The returned modelVersion must match exactly. The request sets an output allowance with a reserve for thinking. The adapter checks reported thinking tokens against its effort-specific allowance. Thinking level guides allocation and does not independently impose a server-side thinking-token cap. A rejected response may still incur charges. HTTP 429 produces `provider_quota_exceeded` and 401/403 produces `provider_authentication_failed`. Model availability depends on project billing and quota. Text and image attachments are supported. Audio is rejected locally.
 
 Google's [model catalog](https://aistudio.google.com/docs/models/gemini-4-carbon), [thinking guide](https://aistudio.google.com/docs/thinking) and [generateContent reference](https://aistudio.google.com/api-reference/generate-content) describe the model and controls. Run `cargo clippy --offline --locked --all-targets --features gemini-api -- -D warnings` and `cargo test --offline --locked --features gemini-api` for offline checks. CI never invokes live inference.
+
+## Provider switcher
+
+From the repository root, use the Python helper to inspect or update the advisor tiers in `~/.env`.
+
+```powershell
+python tools/provider_setup.py list
+python tools/provider_setup.py status
+python tools/provider_setup.py use gemini-api --dry-run
+python tools/provider_setup.py use antigravity-cli --tier strong
+python tools/provider_setup.py use codex --tier both
+python tools/provider_setup.py use openrouter --tier routine --model minimax/minimax-m4 --effort medium
+```
+
+Available presets are `codex`, `openai-api`, `antigravity-cli`, `gemini-api` and `openrouter`. The default tier selection is both. `--model` and `--effort` override the selected preset for each selected tier. The helper changes AMP advisor settings only. It does not change Codex's global model or login. Build with the relevant feature, for example `cargo build --locked --features codex,openai-api,antigravity-cli,gemini-api,openrouter`. Antigravity requires an installed, signed-in `agy` CLI with the amp-light integration. Gemini uses `GEMINI_API_KEY`, OpenRouter uses `OPENROUTER_API_KEY`, and direct OpenAI uses the process `OPENAI_API_KEY`. API billing and quotas are separate from subscription login.
+
+Antigravity model names with an effort suffix such as `-xhigh` already encode effort. To use `--effort`, select a model name without an effort suffix.
+
+Process environment variables override `~/.env`, including empty values. The helper warns when selected tier variables are overridden. Clear those variables in the shell that launches AMP to use the saved settings. On PowerShell, for example, `Remove-Item Env:AMP_ROUTINE_PROVIDER` removes that one override. Check the other tier fields too. The helper masks credentials and endpoints in status output, creates a uniquely named backup beside the file before actual changes, and leaves unrelated entries untouched. Backups may contain credentials, so protect them as you protect `~/.env`. Existing custom tier credentials or base URLs must be moved or cleared explicitly before switching. `--env-file PATH` selects a separate file for testing. Dry runs never write files. No command performs inference.

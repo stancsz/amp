@@ -32,6 +32,7 @@ python -B tests/watch.py
 cargo build --offline --locked --example swarm_sim_state
 python -B tests/swarm_simulator.py
 python -B tests/test_codex_setup.py
+python -B tests/test_provider_setup.py
 python -B tests/test_semantic_setup.py
 python -B tests/rule_matrix.py
 python -B skills/amp/scripts/test_review.py
