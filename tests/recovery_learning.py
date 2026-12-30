@@ -12,7 +12,7 @@ from recovery_benchmark import run
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "skills/amp/scripts"
 sys.path.insert(0, str(SCRIPTS))
-from workspace import scaffold
+from workspace import scaffold, notes_base
 
 EVO = Path(sys.argv.pop(1)).resolve(strict=True)
 TRIGGER = dict(operation="test", symptom="empty", condition="exact")
@@ -43,7 +43,7 @@ class Recovery(unittest.TestCase):
 
     def invoke(self, event=None, condition="exact", task="initial", code=0, extra=(),
                operation="test", symptom="empty", enabled=True):
-        _, scratch = scaffold(self.root, task, self.home / ".codex/project-notes")
+        _, scratch = scaffold(self.root, task, notes_base(self.root))
         mode = ["--record-recovery"] if event else ["--lesson", operation, symptom, condition]
         if not enabled:
             mode = []

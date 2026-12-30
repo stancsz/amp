@@ -448,7 +448,7 @@ with tempfile.TemporaryDirectory() as temp:
                               cwd=home, env=checkpoint_env, capture_output=True, timeout=20)
 
     assert checkpoint().returncode == 0
-    scratch = next((home / ".codex/project-notes").rglob("SCRATCH.md"))
+    scratch = next((home / ".amp/private-notes").rglob("SCRATCH.md"))
     # This fixture exercises legacy outcome selection independently of the
     # decision protocol, which has its own checkpoint integration tests.
     ledger = scratch.with_name("checkpoints.jsonl")

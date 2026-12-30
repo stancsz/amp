@@ -9,6 +9,14 @@ import subprocess
 import sys
 
 
+def notes_base(project):
+    override = os.environ.get("AMP_NOTES_DIR")
+    if override:
+        path = Path(override).expanduser()
+        return (path if path.is_absolute() else project / path).resolve()
+    return project / ".amp" / "private-notes"
+
+
 def paths(project, task, base):
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,79}", task):
         raise ValueError("Use a lowercase task slug of up to 80 characters")
@@ -103,6 +111,14 @@ def remaining(scratch, inspected_now=None):
 
 def scaffold(project, task, base):
     memory, scratch = paths(project, task, base)
+    memory.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    ignore = memory.parent / ".gitignore"
+    try:
+        with ignore.open("x", encoding="utf-8") as out:
+            out.write("*\n")
+    except FileExistsError:
+        if ignore.read_text(encoding="utf-8").splitlines()[-1:] != ["*"]:
+            raise ValueError("Private notes .gitignore must end with *")
     new_scratch = not scratch.exists()
     for path, headings in [
         (memory, ["Project memory", "Decisions and evidence", "Lessons and pitfalls"]),
@@ -136,7 +152,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if (args.inspected_now and not args.checkpoint) or (args.remaining and args.checkpoint):
         parser.error("Use --checkpoint separately from --remaining, with optional --inspected-now")
-    inputs = Path.cwd(), args.task, Path.home() / ".codex" / "project-notes"
+    inputs = Path.cwd(), args.task, notes_base(Path.cwd())
     if args.checkpoint:
         raise SystemExit(remaining(paths(*inputs)[1], args.inspected_now))
     if args.remaining:

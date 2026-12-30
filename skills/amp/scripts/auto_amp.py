@@ -445,7 +445,7 @@ def observe_only_handle(event, root, home, trial, *, project_cwds=()):
     cwd = Path(event.get("cwd") or "").resolve()
     if cwd != root and cwd not in set(project_cwds):
         return
-    if any((p/".codex"/"NO_AUTO_AMP").exists() for p in {root, cwd}) or (home/"project-notes"/"NO_AUTO_AMP").exists():
+    if any((p/".codex"/"NO_AUTO_AMP").exists() for p in {root, cwd}) or (workspace.notes_base(root)/"NO_AUTO_AMP").exists():
         return
     session = event.get("session_id", "")
     path = Path(event.get("transcript_path") or "").resolve()
@@ -686,9 +686,9 @@ def child_scope(event, root, home, now):
         return None
     if (Path(root) / ".codex" / "NO_AUTO_AMP").exists():
         return None
-    if (Path(cwd) / ".codex" / "NO_AUTO_AMP").exists() or (home / "project-notes" / "NO_AUTO_AMP").exists():
+    if (Path(cwd) / ".codex" / "NO_AUTO_AMP").exists() or (workspace.notes_base(Path(root)) / "NO_AUTO_AMP").exists():
         return None
-    scratch = workspace.paths(Path(root), task, home / "project-notes")[1]
+    scratch = workspace.paths(Path(root), task, workspace.notes_base(Path(root)))[1]
     if not scratch.is_file():
         return None
     tool_id = event.get("tool_use_id")
@@ -856,7 +856,7 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, project_
     task, message, blocked, inherited = observe(path, updates, resumed, correction, prefinish, completion)
     outcome = failure(event, completion["kind"])
     trace(trial, event, "observed", blocked=blocked, bound=bool(task))
-    if blocked or (home/"project-notes"/"NO_AUTO_AMP").exists():
+    if blocked or (workspace.notes_base(root)/"NO_AUTO_AMP").exists():
         return
     reason = classify(message, warlink=warlink)
     if resumed and resumed[0] in RESUMABLE_FAILURES and message:
@@ -867,14 +867,14 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, project_
     # Never switch ledgers mid-thread. A fresh session with no kickoff gets one
     # only on the first relevant signal. Later successes must also reach it.
     fallback = "auto-" + hashlib.sha256(session.encode()).hexdigest()[:24]
-    prior = workspace.paths(root, fallback, home/"project-notes")[1]
+    prior = workspace.paths(root, fallback, workspace.notes_base(root))[1]
     if prior.exists() and task and task != fallback and any(prior.parent.glob("consultation*")):
         return "Reconcile the earlier automatic Amp ledger " + fallback + " before another consultation." if reason else None
     if not task and not inherited:
         task = fallback
         if not prior.exists() and (reason or outcome is True):
-            workspace.scaffold(root, task, home/"project-notes")
-    candidates = [workspace.paths(project, task, home/"project-notes")[1]
+            workspace.scaffold(root, task, workspace.notes_base(root))
+    candidates = [workspace.paths(project, task, workspace.notes_base(root))[1]
                   for project in {cwd, root} if task]
     found = [p for p in candidates if p.is_file()]
     if len(found) != 1:

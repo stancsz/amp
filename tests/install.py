@@ -186,7 +186,7 @@ with tempfile.TemporaryDirectory() as temp:
     def notes(project, task):
         output = subprocess.check_output(workspace + [task], cwd=project, env=env, text=True)
         memory, scratch = map(Path, output.splitlines())
-        assert memory.is_relative_to(home / ".codex/project-notes")
+        assert memory.is_relative_to(project / ".amp/private-notes")
         assert scratch == memory.parent / "tasks" / task / "SCRATCH.md"
         return memory, scratch
 
@@ -227,9 +227,7 @@ with tempfile.TemporaryDirectory() as temp:
     assert notes(home, "second")[0] == memory
     assert notes(skill, "first")[0] != memory
     assert memory.read_text() == "verified lesson" and scratch.read_text() == "next check"
-    assert {p.name for p in (home / ".codex").rglob("*") if p.is_file()} == {
-        "MEMORY.md", "SCRATCH.md", "checkpoints.jsonl"
-    }
+    assert not (home / ".codex").exists()
     assert subprocess.run(workspace + ["../escape"], env=env, capture_output=True).returncode
     assert subprocess.run(fresh, capture_output=True).returncode != 0
     (skill / "local-marker").write_text("old", encoding="utf8")

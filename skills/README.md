@@ -88,7 +88,7 @@ From the target project root, use PowerShell or a POSIX shell. Choose a fresh lo
 python "$HOME/.agents/skills/amp/scripts/workspace.py" 2026-12-20-export-check
 ```
 
-The helper prints two private paths under `~/.codex/project-notes/<project-id>/`. The resolved project root determines the ID. Run the same command again to resume. Existing edits survive. A new task ID shares project memory and starts a fresh scratch file.
+The helper prints two private paths under `.amp/private-notes/<project-id>/` by default and ignores the store in Git. Set `AMP_NOTES_DIR` to override the base, relative to the project root or absolute. To resume legacy global notes, explicitly select their original base. Existing notes remain untouched. The resolved project root determines the ID. Run the same command again to resume. Existing edits survive. A new task ID shares project memory and starts a fresh scratch file.
 
 For a long export task, try one file before running the batch. If the CSV opens but the PDF loses a page, keep the CSV evidence and isolate the failing page. After an interruption, the scratch list might read
 

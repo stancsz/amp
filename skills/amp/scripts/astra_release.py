@@ -172,11 +172,11 @@ def release(plan, folder, phase):
 
 if __name__ == "__main__":
     import argparse
-    from workspace import scaffold
+    from workspace import scaffold, notes_base
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("phase", choices=("prepare", "finish", "verify"))
     parser.add_argument("plan", type=Path)
     parser.add_argument("task")
     args = parser.parse_args()
-    _, scratch = scaffold(Path.cwd(), args.task, Path.home() / ".codex/project-notes")
+    _, scratch = scaffold(Path.cwd(), args.task, notes_base(Path.cwd()))
     release(json.loads(args.plan.read_bytes()), scratch.parent / "astra-release", args.phase)

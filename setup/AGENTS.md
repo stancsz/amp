@@ -33,7 +33,7 @@
 - Before delivery or blocked handoff, run AMP’s delivery gate or apply its checklist in context if shell access is unavailable. Continue runnable work. Report results, evidence and gaps.
 
 # Project memory
-- Before substantive work, run AMP’s scripts/workspace.py from the project root with the task ID. Read MEMORY.md and SCRATCH.md under `~/.codex/project-notes/<project-id>/`.
+- Before substantive work, run AMP’s scripts/workspace.py from the project root with the task ID. Read MEMORY.md and SCRATCH.md at the printed paths under `.amp/private-notes/<project-id>/` by default.
 - Record the goal, acceptance checks and first action in SCRATCH.md. At kickoff, resume, recovery, delivery and handoff, run AMP checkpoints and record results, failures and next steps.
 - On resume, reuse the task ID, replay any journal, preserve consultation limits and recheck the last result.
 - Keep only dated, verified lessons with evidence in MEMORY.md. Recheck them before use.

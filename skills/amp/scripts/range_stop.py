@@ -7,6 +7,7 @@ import re
 import sys
 import time
 from uuid import UUID
+import workspace
 
 HOLD = re.compile(
     r"\b(?:stop|pause|blocked|blocker|approval|permission|waiting|awaiting|"
@@ -106,7 +107,7 @@ def decide(event, home, clock=time.time):
     cwd = Path(event["cwd"]).resolve(strict=True)
     if (cwd not in allowed_cwds
             or any((p/".codex"/"NO_AUTO_AMP").exists() for p in (root, cwd))
-            or (home/"project-notes"/"NO_AUTO_AMP").exists()):
+            or (workspace.notes_base(root)/"NO_AUTO_AMP").exists()):
         return {}
     def note(status):
         if scope.get("record_decision") is True:

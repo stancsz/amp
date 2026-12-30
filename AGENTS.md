@@ -28,7 +28,7 @@ The main agent may be Astra or Luna. When Luna leads, follow AMP guidance and th
 
 ## Project notes
 
-Keep private notes outside repositories under `~/.codex/project-notes/<project-id>/`. Use the amp skill's `scripts/workspace.py` from the project root to scaffold both files for substantive work. Reuse the task ID on resume. Keep the optional amp journal separate. Read existing project memory at kickoff and the matching scratch file before resuming. Check notes against current instructions and evidence.
+Keep private notes under Git-ignored `.amp/private-notes/<project-id>/` by default. Set `AMP_NOTES_DIR` to select another base. Use the amp skill's `scripts/workspace.py` from the project root to scaffold both files for substantive work. Reuse the task ID on resume. Keep the optional amp journal separate. Read existing project memory at kickoff and the matching scratch file before resuming. Check notes against current instructions and evidence.
 
 1. Before the first substantive action, read both files. Check relevant lessons against the current workspace. Write the goal, acceptance checks, first action and any lesson that changes the plan in `SCRATCH.md`. On resume, verify the last result and continue from the recorded next action.
 2. Work from that plan. After a failed attempt, record what failed and the next distinguishing check before retrying. After Astra responds, summarize the suggested steps, mark each pending, then record the result or reason for rejection. Update progress and the next action when evidence changes the plan.

@@ -106,7 +106,7 @@ class CheckpointIntegration(unittest.TestCase):
             json.dumps({"type": "response_item", "payload": {"type": "message", "role": "assistant",
                        "phase": "commentary", "content": [{"text":
                        "The adjustment made no visible difference."}]}}) + "\n", encoding="utf-8")
-        _, scratch = workspace.scaffold(self.project, "task", home / "project-notes")
+        _, scratch = workspace.scaffold(self.project, "task", workspace.notes_base(self.project))
         event = dict(hook_event_name="PostToolUse", cwd=str(self.project), transcript_path=str(transcript),
                      session_id="session", tool_name="Bash", tool_input={"command": "test"},
                      tool_response={"exit_code": 0}, tool_use_id="one")

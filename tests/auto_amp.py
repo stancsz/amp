@@ -200,7 +200,7 @@ class Automatic(unittest.TestCase):
                 self.assertEqual(json.loads(result.stdout), {})
                 self.assertFalse((trial/"events.jsonl").exists())
                 self.assertEqual(reservation.read_bytes(), b"keep")
-                self.assertFalse(list((self.home/"project-notes").rglob("auto-amp.json")))
+                self.assertFalse(list((hook.workspace.notes_base(self.root)).rglob("auto-amp.json")))
 
     def test_expired_implicit_observe_scope_preserves_default_quiet_path(self):
         scratch=self.bind()
@@ -214,7 +214,7 @@ class Automatic(unittest.TestCase):
                               cwd=self.root, env=env, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {})
-        state=hook.workspace.paths(self.root, "reload", self.home/"project-notes")[1].parent/"auto-amp.json"
+        state=hook.workspace.paths(self.root, "reload", hook.workspace.notes_base(self.root))[1].parent/"auto-amp.json"
         self.assertTrue(state.is_file())
         self.assertFalse((trial/"events.jsonl").exists())
         self.assertFalse(self.sent)
@@ -255,7 +255,7 @@ class Automatic(unittest.TestCase):
 
     def bind(self):
         self.append(type="custom_tool_call", input="python 'scripts/workspace.py' reload")
-        return hook.workspace.scaffold(self.root,"reload",self.home/"project-notes")[1]
+        return hook.workspace.scaffold(self.root,"reload",hook.workspace.notes_base(self.root))[1]
 
     def pqg_manifest(self, scratch, *, required=True, with_direct=True):
         artifact = self.root / "product.png"
@@ -626,7 +626,7 @@ class Automatic(unittest.TestCase):
 
     def child_scope(self, task="reload", agent_id="child-1", expires_at=1200,
                     ambiguity=False, recovery_status="authorized_available"):
-        hook.workspace.scaffold(self.root, task, self.home/"project-notes")
+        hook.workspace.scaffold(self.root, task, hook.workspace.notes_base(self.root))
         event = dict(self.event, agent_id=agent_id, tool_use_id="child-tool-1",
                      tool_response={"exit_code":1})
         scope = dict(enabled=True, parent_session_id=event["session_id"], agent_id=agent_id,
@@ -839,7 +839,7 @@ class Automatic(unittest.TestCase):
         self.assertIn("Before handoff", self.call(43, 100) or "")
         self.assertIsNone(self.call(43, 100))
         self.assertIsNone(self.call(44, 100))
-        state = json.loads(next((self.home/"project-notes").rglob("auto-amp.json")).read_text())
+        state = json.loads(next((hook.workspace.notes_base(self.root)).rglob("auto-amp.json")).read_text())
         self.assertTrue(state.get("prefinish_emitted"))
         self.assertNotIn("3.5x", json.dumps(state))
         self.assertFalse(self.sent)
@@ -882,7 +882,7 @@ class Automatic(unittest.TestCase):
                     if user_text:
                         case.say(user_text, "user")
                     if note:
-                        scratch = next((case.home/"project-notes").rglob("SCRATCH.md"))
+                        scratch = next((hook.workspace.notes_base(case.root)).rglob("SCRATCH.md"))
                         scratch.write_text(scratch.read_text() + "\n" + note, encoding="utf8")
                     case.append(type="message", role="assistant", phase="final_answer",
                                 content=[dict(text=final_text)])
@@ -949,9 +949,10 @@ class Automatic(unittest.TestCase):
         self.assertIsNone(self.child_call(event))
         self.assertFalse(list((self.home/"amp-child-escalation").glob("*.json")))
         (self.root/".codex"/"NO_AUTO_AMP").unlink()
-        (self.home/"project-notes"/"NO_AUTO_AMP").touch()
+        hook.workspace.notes_base(self.root).mkdir(parents=True, exist_ok=True)
+        (hook.workspace.notes_base(self.root)/"NO_AUTO_AMP").touch()
         self.assertIsNone(self.child_call(dict(event, tool_use_id="child-tool-2")))
-        (self.home/"project-notes"/"NO_AUTO_AMP").unlink()
+        (hook.workspace.notes_base(self.root)/"NO_AUTO_AMP").unlink()
         scope_path = self.home/"amp-child-scope.json"
         scope = json.loads(scope_path.read_text())
         scope["enabled"] = False
@@ -1279,7 +1280,7 @@ class Automatic(unittest.TestCase):
         self.write_parent_completion(self.event, 1, "failed")
         self.assertIsNone(self.exact_call())
         fallback = "auto-" + hashlib.sha256(self.event["session_id"].encode()).hexdigest()[:24]
-        state_path = hook.workspace.paths(self.root, fallback, self.home/"project-notes")[1].parent/"auto-amp.json"
+        state_path = hook.workspace.paths(self.root, fallback, hook.workspace.notes_base(self.root))[1].parent/"auto-amp.json"
         self.assertEqual(json.loads(state_path.read_text())["failed"], hashlib.sha256(
             ("Bash"+json.dumps(self.event["tool_input"], sort_keys=True)).encode()).hexdigest())
         self.assertIsNone(self.exact_call())
@@ -1302,7 +1303,7 @@ class Automatic(unittest.TestCase):
         self.event["tool_use_id"] = "failure-1"
         self.write_parent_completion(self.event, 1, "failed")
         self.assertIsNone(self.exact_call())
-        state_path = hook.workspace.paths(self.root, "reload", self.home/"project-notes")[1].parent/"auto-amp.json"
+        state_path = hook.workspace.paths(self.root, "reload", hook.workspace.notes_base(self.root))[1].parent/"auto-amp.json"
         self.assertEqual(json.loads(state_path.read_text())["failed"], hashlib.sha256(
             ("Bash"+json.dumps({"command":"same"}, sort_keys=True)).encode()).hexdigest())
 
@@ -1321,7 +1322,7 @@ class Automatic(unittest.TestCase):
         self.bind()
         self.event.update(tool_input={"command":"same"}, tool_response={"exit_code":1})
         self.assertIsNone(self.call("failure-1"))
-        state_path = hook.workspace.paths(self.root, "reload", self.home/"project-notes")[1].parent/"auto-amp.json"
+        state_path = hook.workspace.paths(self.root, "reload", hook.workspace.notes_base(self.root))[1].parent/"auto-amp.json"
         before = json.loads(state_path.read_text())
         self.event["tool_response"] = {"isError":True, "exit_code":0}
         self.assertIsNone(self.call("mismatch"))
@@ -1341,7 +1342,7 @@ class Automatic(unittest.TestCase):
 
     def test_parent_unrelated_success_does_not_reset_failed_command(self):
         self.bind()
-        state_path = hook.workspace.paths(self.root, "reload", self.home/"project-notes")[1].parent/"auto-amp.json"
+        state_path = hook.workspace.paths(self.root, "reload", hook.workspace.notes_base(self.root))[1].parent/"auto-amp.json"
         self.event.update(tool_input={"command":"failure-A"}, tool_response={"exit_code":1})
         self.call("failure-A")
         failed_state = json.loads(state_path.read_text())
@@ -1356,7 +1357,7 @@ class Automatic(unittest.TestCase):
 
     def test_parent_success_breaks_stall_window_across_different_failures(self):
         self.bind()
-        state_path = hook.workspace.paths(self.root, "reload", self.home/"project-notes")[1].parent/"auto-amp.json"
+        state_path = hook.workspace.paths(self.root, "reload", hook.workspace.notes_base(self.root))[1].parent/"auto-amp.json"
         self.event.update(tool_input={"command":"failure-A"}, tool_response={"exit_code":1})
         self.call("failure-A", 0)
         self.event.update(tool_input={"command":"progress"}, tool_response={"exit_code":0})

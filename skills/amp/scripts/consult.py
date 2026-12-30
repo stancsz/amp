@@ -350,12 +350,12 @@ def recovery_lesson(scratch, trigger=None):
     """Bind Evo to this workspace, never to its default shared store."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     try:
-        from workspace import paths
+        from workspace import paths, notes_base
     finally:
         sys.path.pop(0)
 
     task = scratch.parent.name
-    memory, expected = paths(Path.cwd(), task, Path.home() / ".codex/project-notes")
+    memory, expected = paths(Path.cwd(), task, notes_base(Path.cwd()))
     if scratch.resolve(strict=True) != expected or memory.parent.resolve() != memory.parent:
         raise ValueError("Unrecognized project scratch")
     home = memory.parent / "evo"
