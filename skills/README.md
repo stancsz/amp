@@ -1,17 +1,17 @@
 # amp
 
-Invoke `$amp` in Codex or `/amp` in Claude Code. Read Recovery and relevant guides unless local instructions require all. Use the [stuck check](amp/SKILL.md#when-luna-gets-stuck) after failed predictions. The check runs only when invoked and sends nothing without an authorized slot. Run `python -I -B tests/starters.py` with AMP_BIN set for the offline reload regression. No specialist selection or separate installation is needed. The standalone `amp` CLI handles a single validated consultation when needed. Installing the skill grants no permission to send data.
+Invoke `$amp` for individual work or `$amp-swarm` for coordination in Codex. Use `/amp` and `/amp-swarm` in Claude Code. Read Recovery and relevant guides unless local instructions require all. Use the [stuck check](amp/SKILL.md#when-luna-gets-stuck) after failed predictions. The check runs only when invoked and sends nothing without an authorized slot. Run `python -I -B tests/starters.py` with AMP_BIN set for the offline reload regression. Both skills ship in the same installation. The standalone `amp` CLI handles a single validated consultation when needed. Installing the skill grants no permission to send data.
 
 ## Install
 
-Build the CLI and install the [amp bundle](amp/SKILL.md) together from the repository root. Use Python 3.10+ and a matching Rust toolchain. Include the optional Codex adapter only when needed.
+Build the CLI and install the [amp](amp/SKILL.md) and [amp-swarm](amp-swarm/SKILL.md) bundles together from the repository root. Use Python 3.10+ and a matching Rust toolchain. Include the optional Codex adapter only when needed.
 
 ```sh
 cargo build --release --locked --offline --features codex
 python tools/install.py
 ```
 
-For an existing pair, inspect the installation and use `python tools/install.py --upgrade`. The installer backs up both components outside discovery. Restore with `python tools/install.py --restore BACKUP_DIRECTORY`. Verify `amp guard --help` and `amp task --help`, then start a fresh session and confirm one entry named amp. For other hosts copy the complete bundle to the host's skill directory and keep the matching CLI on PATH.
+For an existing pair, inspect the installation and use `python tools/install.py --upgrade`. The installer backs up the CLI and both skills outside discovery. Restore with `python tools/install.py --restore BACKUP_DIRECTORY`. Verify `amp guard --help` and `amp task --help`, then start a fresh session and confirm two entries named amp and amp-swarm. For other hosts copy the complete bundle to the host's skill directory and keep the matching CLI on PATH.
 
 ## Optional cost-efficient setup
 

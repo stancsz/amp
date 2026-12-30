@@ -109,6 +109,6 @@ cover journal behavior. The test does not prove live host dispatch.
 
 ## Evidence
 
-- [Swarm playbook](../skills/amp/references/swarm.md)
+- [Swarm playbook](../skills/amp-swarm/SKILL.md)
 - [Rust Swarm implementation](../src/swarm/)
 - [Swarm design audit](research/2026-12-28-swarm-design-audit/README.md)

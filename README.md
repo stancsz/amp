@@ -38,9 +38,9 @@ The useful part of that exchange was a better test. You can use the same approac
 
 ## AMP Swarm
 
-Invoke `$amp swarm` to coordinate agents around a project goal. Each project defaults to one active Swarm with one Orchestrator. A second concurrent Swarm requires explicit user approval for that run. The [Swarm playbook](skills/amp/references/swarm.md) covers ownership, grants, handoffs, independent review and scheduled management. The standalone CLI keeps a local project journal and makes no host calls. Existing [AMP Watch](skills/amp/references/watch.md) heartbeats remain thread-only. Host provisioning and unattended operation require capability checks and explicit authorization.
+Invoke `$amp-swarm` to coordinate agents around a project goal. Each project defaults to one active Swarm with one Orchestrator. A second concurrent Swarm requires explicit user approval for that run. The [Swarm playbook](skills/amp-swarm/SKILL.md) covers ownership, grants, handoffs, independent review and scheduled management. The standalone CLI keeps a local project journal and makes no host calls. Existing [AMP Watch](skills/amp/references/watch.md) heartbeats remain thread-only. Host provisioning and unattended operation require capability checks and explicit authorization.
 
-The [AMP Swarm guide](skills/amp/references/swarm.md) describes the project-local Rust journal, role coordination and launch and resume within the current grant.
+The [AMP Swarm guide](skills/amp-swarm/SKILL.md) describes the project-local Rust journal, role coordination and launch and resume within the current grant.
 
 ## Try it offline
 
