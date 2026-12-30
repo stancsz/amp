@@ -159,12 +159,13 @@ with tempfile.TemporaryDirectory() as temp:
                         "--restore", str(old)], check=True)
         assert (restore_home / ".agents/skills/amp/SKILL.md").read_text(encoding="utf8") == "name: amp\n"
     assert installed.read_bytes() == binary.read_bytes()
-    assert list((home / ".agents").rglob("SKILL.md")) == [skill / "SKILL.md"]
+    assert set((home / ".agents").rglob("SKILL.md")) == {skill / "SKILL.md", home / ".agents/skills/amp-swarm/SKILL.md"}
     assert all((skill/"scripts"/name).is_file() for name in ("auto_amp.py", "install_hook.py", "consult.py"))
     assert (skill / "references/watch.md").read_bytes() == (root / "skills/amp/references/watch.md").read_bytes()
     assert (skill / "SKILL.md").read_text(encoding="utf8").count("## Watch selected threads") == 1
     assert not (home/".codex/hooks.json").exists()
-    swarm_guide = skill / "references/swarm.md"
+    swarm_guide = home / ".agents/skills/amp-swarm/SKILL.md"
+    assert not (skill / "references/swarm.md").exists()
     assert swarm_guide.is_file()
     assert "swarm_runtime.py" not in (skill / "SKILL.md").read_text(encoding="utf8")
     assert "Dispatch through the host" in swarm_guide.read_text(encoding="utf8")
@@ -235,11 +236,11 @@ with tempfile.TemporaryDirectory() as temp:
     subprocess.run(fresh + ["--upgrade"], check=True)
     backup, = set((home / ".amp-backups").iterdir()) - previous
     assert not (skill / "local-marker").exists()
-    assert swarm_guide.read_bytes() == (root / "skills/amp/references/swarm.md").read_bytes()
+    assert swarm_guide.read_bytes() == (root / "skills/amp-swarm/SKILL.md").read_bytes()
     assert (skill / "references/watch.md").read_bytes() == (root / "skills/amp/references/watch.md").read_bytes()
-    assert list((home / ".agents").rglob("SKILL.md")) == [skill / "SKILL.md"]
+    assert set((home / ".agents").rglob("SKILL.md")) == {skill / "SKILL.md", home / ".agents/skills/amp-swarm/SKILL.md"}
     assert not list((skill / "scripts").glob("swarm_*.py"))
-    assert (skill / "SKILL.md").read_text(encoding="utf8").splitlines().count("## Swarm intents") == 1
+    assert "$amp-swarm" in (skill / "SKILL.md").read_text(encoding="utf8")
     subprocess.run(cmd + ["--restore", str(backup)], check=True)
     assert (skill / "local-marker").read_text() == "old"
     assert installed.read_bytes() == binary.read_bytes()
@@ -273,7 +274,7 @@ with tempfile.TemporaryDirectory() as temp:
                   "--binary", str(binary)]
     subprocess.run(legacy_cmd, check=True)
     alias = legacy_home / ".agents/skills/amp-swarm/SKILL.md"
-    alias.parent.mkdir(parents=True)
+    alias.parent.mkdir(parents=True, exist_ok=True)
     legacy = (root / "tests/fixtures/amp-swarm-legacy.md").read_bytes()
     alias.write_bytes(legacy)
     before = set((legacy_home / ".amp-backups").iterdir())
@@ -281,8 +282,8 @@ with tempfile.TemporaryDirectory() as temp:
     saved, = set((legacy_home / ".amp-backups").iterdir()) - before
     alias_text = alias.read_text(encoding="utf8")
     assert "swarm_runtime.py" not in alias_text and "amp swarm status" in alias_text
-    assert (saved / "amp-swarm-SKILL.md").read_bytes() == legacy
-    assert (alias.parent / "../amp/references/swarm.md").is_file()
+    assert (saved / "amp-swarm/SKILL.md").read_bytes() == legacy
+    assert (alias.parent / "../amp/SKILL.md").is_file()
     legacy_binary = legacy_home / ".cargo/bin" / exe
     assert "status" in subprocess.check_output([legacy_binary, "help", "swarm"], text=True)
     subprocess.run(legacy_cmd + ["--upgrade"], check=True)

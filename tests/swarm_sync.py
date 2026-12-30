@@ -18,13 +18,13 @@ class SyncTests(unittest.TestCase):
             changes = SYNC["plan"](home)
             SYNC["apply"](home, changes)
             entry = (skill / "SKILL.md").read_text(encoding="utf8")
-            guide = (skill / "references/swarm.md").read_text(encoding="utf8")
-            self.assertIn("references/swarm.md", entry)
+            guide = (home / ".agents/skills/amp-swarm/SKILL.md").read_text(encoding="utf8")
+            self.assertIn("$amp-swarm", entry)
+            self.assertFalse((skill / "references/swarm.md").exists())
             self.assertIn("## Scaffold a team", guide)
             self.assertIn("separate run request", guide)
             self.assertIn("one owner", guide)
-            self.assertIn("Do not send assignments or request acknowledgments", guide)
-            self.assertIn("AMP Swarm — QA", guide)
+            self.assertIn("acknowledgment", guide)
             self.assertIn("Reconcile uncertain", guide)
 
     def fixture(self, home):
@@ -46,13 +46,13 @@ class SyncTests(unittest.TestCase):
             self.assertEqual((skill / "SKILL.md").read_bytes(), original)
             archive = SYNC["apply"](home, changes)
             self.assertIn("keep me", (skill / "SKILL.md").read_text(encoding="utf8"))
-            self.assertIn("lease", (skill / "references/swarm.md").read_text(encoding="utf8"))
+            self.assertIn("lease", (home / ".agents/skills/amp-swarm/SKILL.md").read_text(encoding="utf8"))
             saved = archive / "files" / (skill / "references/swarm.md").relative_to(home)
             self.assertIn("custom guide", saved.read_text(encoding="utf8"))
             self.assertEqual((archive / "files" / (skill / "SKILL.md").relative_to(home)).read_bytes(), original)
             self.assertTrue(json.loads((archive / "manifest.json").read_text(encoding="utf8")))
             for path, content in changes.items():
-                self.assertEqual(path.read_bytes(), content)
+                self.assertEqual(path.read_bytes() if path.exists() else None, content)
 
     def test_failed_write_rolls_back(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -73,6 +73,28 @@ class SyncTests(unittest.TestCase):
                 with self.assertRaises(OSError):
                     SYNC["apply"](home, changes)
             self.assertEqual((skill / "SKILL.md").read_bytes(), original)
+
+    def test_custom_sibling_is_not_overwritten(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory).resolve()
+            skill = self.fixture(home)
+            sibling = home / ".agents/skills/amp-swarm/SKILL.md"
+            sibling.parent.mkdir()
+            body = SYNC["LEGACY_SIBLING_BODY"]
+            customized = f"---\nname: amp-swarm\ndescription: legacy\n---\n# AMP Swarm\n{body}\n\nKeep this custom rule.\n"
+            sibling.write_text(customized, encoding="utf8")
+            original = (skill / "SKILL.md").read_bytes()
+            with self.assertRaisesRegex(ValueError, "Customized sibling"):
+                SYNC["plan"](home)
+            self.assertEqual(sibling.read_text(encoding="utf8"), customized)
+            self.assertEqual((skill / "SKILL.md").read_bytes(), original)
+            sibling.write_text(f"---\nname: amp-swarm\ndescription: legacy\n---\n# AMP Swarm\n{body}\n", encoding="utf8")
+            changes = SYNC["plan"](home)
+            archive = SYNC["apply"](home, changes)
+            saved = archive / "files" / sibling.relative_to(home)
+            self.assertIn(body, saved.read_text(encoding="utf8"))
+            self.assertEqual(sibling.read_bytes(), (ROOT / "skills/amp-swarm/SKILL.md").read_bytes())
+            SYNC["plan"](home)  # Exact current content is accepted.
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ receive an independently verified fix or decision, and verify it in the
 downstream workflow while continuing unrelated work. Start with two named
 leads and one issue lifecycle.
 
-This is a proposed collaboration workflow. The [Swarm guide](../skills/amp/references/swarm.md)
+This is a proposed collaboration workflow. The [Swarm guide](../skills/amp-swarm/SKILL.md)
 already supports direct host messaging, local journals, grants, task revisions,
 receipts and leases. Its journal cannot send messages, inspect host chat or
 prove another project's work. The proposal adds a consistent cross-project

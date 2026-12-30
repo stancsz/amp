@@ -37,7 +37,10 @@ def invoke(cwd, req, *files, command="validate", provider=None, expect=0):
 with tempfile.TemporaryDirectory() as temp:
     cwd = Path(temp)
     folder = shutil.copytree(root / "skills/amp", cwd / "amp")
-    assert list((root / "skills").rglob("SKILL.md")) == [root / "skills/amp/SKILL.md"]
+    assert set((root / "skills").rglob("SKILL.md")) == {
+        root / "skills/amp/SKILL.md", root / "skills/amp-swarm/SKILL.md"}
+    assert "$amp-swarm" in (root / "skills/amp/SKILL.md").read_text(encoding="utf8")
+    assert "## Scaffold a team" in (root / "skills/amp-swarm/SKILL.md").read_text(encoding="utf8")
     entry = folder / "SKILL.md"
     main = entry.read_text(encoding="utf8")
     assert main.startswith('---\nname: amp\ndescription: "amp')
@@ -280,7 +283,7 @@ with tempfile.TemporaryDirectory() as temp:
                   (pilot / "audio/fixture15.wav", wav), files + (png,)]:
         invoke(cwd, ask, *batch, expect=4)
     invoke(cwd, dict(ask, attachments=[str(code)]), expect=4)
-print("One amp bundle, seven packets, offline attachments and fail-closed checks passed.")
+print("Two skill entrypoints, seven packets, offline attachments and fail-closed checks passed.")
 
 # The local execution gate must fail closed before launching broad commands.
 with tempfile.TemporaryDirectory() as temp:

@@ -1,4 +1,16 @@
+---
+name: amp-swarm
+description: "Use AMP Swarm to coordinate authorized multi-agent projects, staffing, handoffs, status and recovery."
+---
+
 # AMP Swarm
+
+Load the [shared AMP safeguards](../amp/SKILL.md). This skill owns the
+coordination workflow. For inspection, read the project journal and host
+ownership. For scaffolding, prepare the roster and stop before dispatch.
+For a run, confirm the current grant and coordinate assigned work. For
+recovery, reconcile live ownership and preserve stops, expiry and budget.
+A skill invocation alone does not authorize launch or resume.
 
 Use AMP locally for small tasks. For an authorized extended project, use the
 project journal and persistent host chat threads for role agents. Create a thread
@@ -217,7 +229,7 @@ Repeated reports that work is ready do not complete verification or routing.
 
 ## Reconcile repeated blocked routing
 
-Apply the recovery rule in [SKILL.md](../SKILL.md), under “Zoom in and out
+Apply the recovery rule in [AMP](../amp/SKILL.md), under “Zoom in and out
 without losing the mission”, to successful manager turns too. After two
 equivalent turns leave the same
 task, revision and receipt unchanged without new evidence, stop repeating

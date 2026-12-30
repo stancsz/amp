@@ -2,7 +2,7 @@
 
 Internal codename: Baby Astra.
 
-Use skills/amp/SKILL.md and all its guides together. Keep one discoverable skill named amp.
+Use skills/amp/SKILL.md for individual work and skills/amp-swarm/SKILL.md for team coordination. Keep one discoverable entry per skill.
 
 Before the first consequential edit, a changed recovery approach or a disputed completion claim, apply the amp decision rule. Name the deciding local check or consult once when a material choice survives local checks and dispatch is authorized. Preserve the decision and allowance across handoffs. Allow up to 20 focused consultations per task. Reserve a separate final review only on explicit user request.
 

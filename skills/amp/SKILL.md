@@ -7,30 +7,9 @@ description: "amp — Use $amp to keep multi-step work tied to the user's goal a
 
 ## AMP Swarm
 
-Use QA as the role name and AMP Swarm — QA as its thread title. Keep QA independent of implementation.
-Scaffolding prepares the roster and ownership. Leave workers idle until a separate run request.
-
-For authorized extended work, use the Rust project journal and
-[AMP Swarm](references/swarm.md). Keep simple requests local. Confirm scope,
-grant, models, budget and capacity before staffing. An explicit Swarm run request
-authorizes launch and resume within the current grant. Create role threads only
-when work needs them. Ask before expanding authority or when the host requires it.
-
-Read `amp swarm org PROJECT_DIR` and `amp swarm leases PROJECT_DIR` to check
-managers and ownership. During an authorized run, send directly to the named agent, record delivery,
-and require acknowledgment. Escalate to the home lead, then to the Orchestrator
-for cross-team conflicts. Any agent can lead a child team while retaining
-its home manager. The Orchestrator may own work. Verify current-revision
-behavior and artifact evidence independently. The CLI records claims and
-does not execute host checks.
-
-## Swarm intents
-
-Use `$amp swarm status` to inspect the project journal. Check host ownership
-before resuming interrupted work. Honor stops, expiry and budget limits.
-Leave healthy workers running. An expired lease alone does not prove a
-thread stopped. Record unresolved handoffs and verify acknowledgment before
-closing work.
+For multi-agent coordination, use $amp-swarm. Keep simple requests local.
+The Swarm skill owns staffing, grants, handoffs and recovery. A skill
+invocation alone does not authorize launch or resume.
 
 ## Watch selected threads
 
