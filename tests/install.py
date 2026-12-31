@@ -163,7 +163,9 @@ with tempfile.TemporaryDirectory() as temp:
     assert all((skill/"scripts"/name).is_file() for name in ("auto_amp.py", "install_hook.py", "consult.py"))
     assert (skill / "references/watch.md").read_bytes() == (root / "skills/amp/references/watch.md").read_bytes()
     assert (skill / "SKILL.md").read_text(encoding="utf8").count("## Watch selected threads") == 1
-    assert not (home/".codex/hooks.json").exists()
+    default_hooks = json.loads((home/".codex/hooks.json").read_text(encoding="utf8"))["hooks"]["PostToolUse"]
+    assert len(default_hooks) == 1
+    assert "--mode detect" in default_hooks[0]["hooks"][0]["command"]
     swarm_guide = home / ".agents/skills/amp-swarm/SKILL.md"
     assert not (skill / "references/swarm.md").exists()
     assert swarm_guide.is_file()
@@ -228,7 +230,8 @@ with tempfile.TemporaryDirectory() as temp:
     assert notes(home, "second")[0] == memory
     assert notes(skill, "first")[0] != memory
     assert memory.read_text() == "verified lesson" and scratch.read_text() == "next check"
-    assert not (home / ".codex").exists()
+    assert (home / ".codex/hooks.json").is_file()
+    assert "hooks = true" in (home / ".codex/config.toml").read_text(encoding="utf8")
     assert subprocess.run(workspace + ["../escape"], env=env, capture_output=True).returncode
     assert subprocess.run(fresh, capture_output=True).returncode != 0
     (skill / "local-marker").write_text("old", encoding="utf8")

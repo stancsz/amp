@@ -171,13 +171,15 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--binary", type=Path, default=ROOT / "target/release" / EXE)
     group.add_argument("--restore", type=Path)
-    parser.add_argument("--hook-mode", choices=("detect", "all"),
-                        help="Register one global Codex detector. Only all allows automatic asks.")
+    hooks = parser.add_mutually_exclusive_group()
+    hooks.add_argument("--hook-mode", choices=("detect", "all"),
+                       help="Register the detector (default: detect). Only all allows automatic asks.")
+    hooks.add_argument("--no-hook", action="store_true", help="Leave hook registration unchanged.")
     parser.add_argument("--setup", nargs=argparse.REMAINDER,
                         help="Optional Codex setup only. Try --setup --help or --setup preview.")
     args = parser.parse_args()
     if args.setup is not None:
-        if args.upgrade or args.restore or args.hook_mode or "--binary" in sys.argv:
+        if args.upgrade or args.restore or args.hook_mode or args.no_hook or "--binary" in sys.argv:
             parser.error("Run setup separately from binary and hook changes")
         if sys.version_info < (3, 11):
             parser.error("Optional setup requires Python 3.11+")
@@ -186,7 +188,7 @@ if __name__ == "__main__":
             sys.exit(codex_setup.main(args.home, args.setup))
         except (OSError, ValueError, KeyError, TypeError) as error:
             parser.error(str(error))
-    if args.restore and args.hook_mode:
+    if args.restore and (args.hook_mode or args.no_hook):
         parser.error("Restore never changes hook registration")
     if args.restore:
         backup = args.restore.resolve()
@@ -201,8 +203,11 @@ if __name__ == "__main__":
         install(args.home, args.binary.resolve(), ROOT / "skills/amp", args.upgrade)
 
         print("Optional Codex profiles: python tools/install.py --setup preview (use the same --home before --setup)")
-        if args.hook_mode:
+        if not args.no_hook:
             script = args.home.resolve()/".agents/skills/amp/scripts/install_hook.py"
             env = dict(os.environ, CODEX_HOME=str(args.home.resolve()/".codex"))
-            subprocess.run([sys.executable, "-I", "-B", str(script), "--mode", args.hook_mode],
+            command = [sys.executable, "-I", "-B", str(script), "--mode", args.hook_mode or "detect"]
+            if args.hook_mode is None:
+                command.extend(["--preserve-existing", "--enable-feature"])
+            subprocess.run(command,
                            check=True, env=env)

@@ -135,7 +135,7 @@ The [video guide](amp/references/video.md) lists optional local dependencies. Se
 
 ## Codex stall detection
 
-The bundle includes the [automatic detector](amp/SKILL.md#automatic-stall-detection). Default installs do not change hook settings. Pass `--hook-mode detect` or `--hook-mode all` to tools/install.py during install or upgrade to register one user-level PostToolUse command. Only all enables automatic Astra requests across projects. For an existing install use:
+The installer registers the [automatic detector](amp/SKILL.md#automatic-stall-detection) as a user-level PostToolUse hook by default in detect mode and enables the Codex hooks feature. Existing single Amp registrations retain their scope. Host trust review still applies to all hooks. Use `--no-hook` to leave hook settings unchanged. Only explicit `--hook-mode all` enables automatic Astra requests across projects. For an existing install use:
 
 ```sh
 python -I -B "$HOME/.agents/skills/amp/scripts/install_hook.py" --mode detect
