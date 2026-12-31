@@ -242,6 +242,20 @@ def handle(event):
             return {}
         tool, data = event.get("tool_name"), event.get("tool_input")
         record = records.get(agent or "root")
+        command = data.get(SHELL_FIELDS[tool]) if tool in SHELL_FIELDS and isinstance(data, dict) else None
+        plan = plan_declaration(command)
+        # A worker resumed after hook installation may have missed SubagentStart.
+        # Only an explicit plan matching the current parent can rejoin the task.
+        if (agent and agent != "root" and plan and state["mode"] == "work"
+                and ident(event.get("turn_id")) and not event.get("parent_tool_use_id")
+                and not state["pending"] and (not record or record["generation"] != state["generation"]
+                                             or record["tool_turn"] not in (None, event["turn_id"]))):
+            parent_key = record["parent"] if record else "root"
+            parent = records.get(parent_key)
+            if (parent and parent["generation"] == state["generation"] and parent.get("plan")
+                    and parent["plan"]["task"] == plan["task"]):
+                record = records[agent] = dict(parent=parent_key, generation=state["generation"],
+                                               plan=plan, tool_turn=event["turn_id"])
         if not record or record["generation"] != state["generation"] or not ident(event.get("turn_id")):
             return deny("No current trusted thread record. Request a linked assignment or resume the session.")
         if state["mode"] == "watch":
@@ -252,8 +266,6 @@ def handle(event):
             save(path, state)
         elif record["tool_turn"] != turn:
             return deny("Stale tool turn. Resume or submit the current user instruction.")
-        command = data.get(SHELL_FIELDS[tool]) if tool in SHELL_FIELDS and isinstance(data, dict) else None
-        plan = plan_declaration(command)
         if plan:
             record["plan"] = plan
             save(path, state)

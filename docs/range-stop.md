@@ -1,6 +1,6 @@
-# Optional scoped Stop follow-up
+# Scoped Stop follow-up
 
-The standard installer does not register this handler. Run the installed `scripts/install_stop.py` explicitly and review the exact command in Codex. It appends one global Stop entry and leaves trust unchanged.
+The standard installer registers the AMP Stop handler alongside the other five hooks. Review the exact command in Codex. Fresh registrations use the AMP Stop label. Existing matching legacy handlers retain their metadata to preserve Codex's trust identity. Registration leaves trust settings unchanged. The standalone `scripts/install_stop.py` can register the same handler without duplicating it.
 
 The handler returns an empty object unless a local operator creates a private `amp-luna-trial/range-stop.json` in CODEX_HOME. Scope version 2 is required. The file must contain the exact session_id and turn_id UUID strings, an absolute existing project `root`, an `allowed_cwds` list containing that exact root and only explicitly authorized existing directories inside it, an `until` timestamp in UTC epoch seconds no more than one hour ahead, `read_only` set to true, and `prompt_sha256` of the authorized delegated input stripped of surrounding whitespace and encoded as UTF-8. Old scopes without version 2 and explicit cwd authority fail closed. Set this only for a specific, active, approved read-only diagnostic. Do not authorize a future unknown prompt. Remove the scope to disarm it. Keep the per-turn `.once` marker until expiry.
 

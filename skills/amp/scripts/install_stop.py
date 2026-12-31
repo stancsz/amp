@@ -22,7 +22,7 @@ def install(home: Path) -> Path:
     script = Path(__file__).resolve().with_name("range_stop.py")
     if not script.is_file():
         raise ValueError("Missing sibling scoped Stop handler")
-    spec = {"type": "command", "command": _command(script), "timeout": 10}
+    spec = {"type": "command", "command": _command(script), "timeout": 10, "statusMessage": "AMP Stop"}
     path = Path(home) / "hooks.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.is_symlink():
@@ -50,14 +50,23 @@ def install(home: Path) -> Path:
                     raise ValueError(f"Existing {event} handler is malformed")
                 command = str(handler.get("command", ""))
                 if "range_stop.py" in command:
-                    if event == "Stop" and handler == spec:
+                    legacy = {key: value for key, value in spec.items() if key != "statusMessage"}
+                    if (event == "Stop" and not group.get("matcher") and not found_exact_stop
+                            and handler in (spec, legacy)):
                         found_exact_stop = True
                     else:
                         raise ValueError("Review the existing scoped Stop handler before changing it")
-    if found_exact_stop:
+    if found_exact_stop and json.loads(original) == data:
         return path
 
-    hooks.setdefault("Stop", []).append({"hooks": [spec]})
+    if not found_exact_stop:
+        hooks.setdefault("Stop", []).append({"hooks": [spec]})
+    if original is not None:
+        import tempfile
+        backups = path.parent.parent / ".amp-backups"
+        backups.mkdir(parents=True, exist_ok=True)
+        archive = Path(tempfile.mkdtemp(prefix="hooks-", dir=backups))
+        (archive / "hooks.json").write_bytes(original)
     temp = path.with_name(f".amp-stop-hooks-{os.getpid()}.tmp")
     with temp.open("x", encoding="utf8") as stream:
         json.dump(data, stream, indent=2, ensure_ascii=False)

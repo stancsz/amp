@@ -36,7 +36,10 @@ class HookFeatureTests(unittest.TestCase):
             HOOK["install"](home, "detect", enable_feature=True)
             saved = path.read_bytes()
             hooks = json.loads(saved)["hooks"]
-            self.assertEqual(hooks.pop("Stop"), other)
+            stop = hooks.pop("Stop")
+            self.assertEqual(stop[0:1], other)
+            self.assertEqual(stop[1]["hooks"][0]["statusMessage"], "AMP Stop")
+            self.assertIn("range_stop.py", stop[1]["hooks"][0]["command"])
             self.assertEqual(set(hooks), {"SessionStart", "SubagentStart", "UserPromptSubmit",
                                           "PreToolUse", "PostToolUse"})
             for event, groups in hooks.items():
@@ -49,6 +52,35 @@ class HookFeatureTests(unittest.TestCase):
             for _ in range(2):
                 HOOK["install"](home, "detect", preserve_existing=True, enable_feature=True)
                 self.assertEqual(path.read_bytes(), saved)
+
+    def test_legacy_stop_upgrade_and_conflicts_are_atomic(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory) / ".codex"
+            HOOK["install"](home, "detect")
+            path = home / "hooks.json"
+            data = json.loads(path.read_bytes())
+            stop = data["hooks"]["Stop"][0]["hooks"][0]
+            stop.pop("statusMessage")
+            path.write_text(json.dumps(data))
+            HOOK["install"](home, "detect")
+            upgraded = json.loads(path.read_bytes())
+            self.assertEqual(upgraded["hooks"]["Stop"][0]["hooks"][0], stop)
+            for conflict in ("duplicate", "matcher", "command"):
+                with self.subTest(conflict=conflict):
+                    data = json.loads(path.read_bytes())
+                    group = data["hooks"]["Stop"][0]
+                    if conflict == "duplicate":
+                        data["hooks"]["Stop"].append(group)
+                    elif conflict == "matcher":
+                        group["matcher"] = "Bash"
+                    else:
+                        group["hooks"][0]["command"] = "custom range_stop.py"
+                    path.write_text(json.dumps(data))
+                    before = path.read_bytes()
+                    with self.assertRaisesRegex(ValueError, "conflicting AMP Stop"):
+                        HOOK["install"](home, "detect")
+                    self.assertEqual(path.read_bytes(), before)
+                    path.write_text(json.dumps(upgraded))
 
     def test_missing_feature_and_missing_config(self):
         for original in (None, b'[features]\nother = true\n[other]\nvalue = 2\n',
