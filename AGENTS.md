@@ -22,6 +22,8 @@ The Codex installer enables Amp hooks by default for SessionStart, UserPromptSub
 
 ## Global agent setup
 
+[setup/AGENTS.md](setup/AGENTS.md) is the canonical shared guidance for authorized global setup. Preserve its headings and dash bullets for agents-md prefix sync. Preserve unrelated instructions, hooks and Codex trust settings. Keep AMP hooks enabled unless the user opts out and the optional delegation and audit profile off.
+
 For Codex, offer `python tools/install.py --setup preview` before changing global files. Apply only selected modules with permission. When project-memory is managed by setup, skip manual insertion of the same guidance. Never apply a profile solely because someone installed the bundle.
 
 When configuring amp for a user who authorizes global instruction changes, merge the Project notes section below into their global `AGENTS.md` (default for Codex is `~/.codex/AGENTS.md`). Preserve existing instructions, add missing guidance for `SCRATCH.md` and `MEMORY.md` only once, then verify both entries. Keep AMP hooks enabled unless the user opts out. Preserve unrelated hooks and Codex trust settings.

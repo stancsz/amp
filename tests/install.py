@@ -254,7 +254,8 @@ with tempfile.TemporaryDirectory() as temp:
     assert memory.name == "MEMORY.md" and "Objective" in scratch.read_text()
     for prompt in ("Mission", "Focus:", "Return to:", "80/20", "10-minute", "20-minute", "Current bet"):
         assert prompt in scratch.read_text(encoding="utf8"), prompt
-    assert "Every five distinct completed tasks" in (skill / "SKILL.md").read_text(encoding="utf8")
+    assert "](workspace.md)" in (skill / "SKILL.md").read_text(encoding="utf8")
+    assert "Every five distinct completed tasks" in (skill / "workspace.md").read_text(encoding="utf8")
 
     # Exercise legacy outcome handling independently of checkpoint auditing.
     assert (scratch.parent / "checkpoints.jsonl").is_file()

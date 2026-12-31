@@ -94,3 +94,8 @@ for line in [
     "Astra approves every prompt that Luna prepares.",
 ]:
     assert "creative-prompts" in creative(line)["review"]
+
+# Earlier setup allowed only Luna to load AMP. Never silently accept that restriction.
+for previous in ("Only Luna loads AMP by default.", "仅由 Luna 加载 AMP。"):
+    _, legacy = reconcile({"luna-execution"}, previous)
+    assert "load" in legacy["review"], legacy

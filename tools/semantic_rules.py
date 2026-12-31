@@ -29,7 +29,7 @@ MATCH = {
     "fresh": r"fork_turns\s*=\s*['"
     + '"'
     + r"]?none|fresh (worker )?contexts|不继承.{0,8}上下文",
-    "load": r"luna only.{0,28}read.{0,50}amp|only luna.{0,15}(load|read).{0,10}amp|仅.{0,4}luna.{0,10}加载",
+    "load": r"every execution thread loads amp and declares its own linked plan before work, except scheduled watch checks which follow their saved heartbeat only",
     "simple": r"短问直答|简单问题.{0,10}直接|simple questions.{0,20}directly",
     "scope": r"整块授权|整块.{0,12}派工|whole (modules|tasks|blocks).{0,40}scope",
     "reuse": r"复用.{0,10}(代理|worker)|reuse.{0,14}worker",
@@ -77,7 +77,7 @@ CONFLICT = {
     "budget": r"\d+\s*(consultations|次咨询|per task)|unlimited consultations",
     "fresh": r"fork_turns.{0,8}all|inherit (the )?(full )?(context|history)|继承全部",
     "hooks": r"hooks? (off|disabled)|disable (global )?hooks|关闭.{0,6}hooks",
-    "load": r"astra (must |always )?(load|read)s? amp|astra.{0,6}(必须|始终)加载",
+    "load": r"luna only.{0,28}read.{0,50}amp|only luna.{0,15}(load|read).{0,10}amp|仅.{0,4}luna.{0,10}加载",
     "accept": r"(?:do not|never|skip).{0,26}astra.{0,12}(?:review|approv)|luna.{0,18}(owns final|最终验收|终审|final approval)",
     "visual": r"(do not|never|skip|无需|跳过|不必).{0,42}(visual|screenshot|视觉|截图|渲染)",
     "solo": r"luna.{0,25}(执行|implement)|delegate to luna",
