@@ -1615,7 +1615,7 @@ class Automatic(unittest.TestCase):
             baseline = result.stdout if baseline is None else baseline
             self.assertEqual(result.stdout, baseline)
         self.assertFalse(self.sent)
-        for obsolete in ("--project", "--warlink"):
+        for obsolete in ("--project", "--unknown-option"):
             result = subprocess.run([sys.executable, script, obsolete, str(self.root)],
                                     input=json.dumps(self.event), text=True, capture_output=True,
                                     cwd=self.root, env=env, timeout=10)
@@ -1704,13 +1704,11 @@ class Automatic(unittest.TestCase):
         self.assertEqual(sum(bool(t) for t in tickets), 4)
         self.assertIsNone(hook.reserve(self.home, "retry"))
 
-    def test_warlink_escalation_requires_explicit_scope(self):
-        self.assertEqual(hook.classify("Driven mesh still stretches", warlink=True), "deformation")
-        for reason in ("grip", "deformation", "shared"):
-            self.assertEqual(hook.tier_for(reason, warlink=True), "strong")
+    def test_generic_detection_and_tier(self):
+        self.assertEqual(hook.classify("No meaningful improvement."), "weak")
+        self.assertEqual(hook.classify("Multiple regions still fail."), "shared")
+        for reason in ("repeat", "stall", "weak", "shared"):
             self.assertEqual(hook.tier_for(reason), "routine")
-        for reason in ("repeat", "stall", "weak"):
-            self.assertEqual(hook.tier_for(reason, warlink=True), "routine")
 
     def test_trace_without_payload(self):
         hook.trace(self.home, self.event, "test")

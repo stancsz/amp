@@ -19,6 +19,8 @@ python -B tests/continuity.py
 python -B tests/evidence.py
 python -B tests/review.py
 python -B tests/install.py
+python -B tests/install_hook_feature.py
+python -B tests/thread_guard.py
 python -B tests/swarm_sync.py
 python -B tests/cost_setup.py
 python -B tests/delivery_evidence.py

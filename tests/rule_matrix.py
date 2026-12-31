@@ -32,7 +32,7 @@ for line, key in [
     ("Never ask Astra to approve visual results.", "visual"),
     ("Astra does not own final acceptance.", "accept"),
     ("不要使用子代理。", "workers"),
-    ("Enable global hooks.", "hooks"),
+    ("Disable global hooks.", "hooks"),
     ("Luna has final approval.", "accept"),
     ("Use fork_turns='all'.", "fresh"),
 ]:
@@ -44,9 +44,9 @@ for line, key in [
 ]:
     assert key not in reconcile(balanced, line)[1]["missing"], key
 for line in [
-    "~~~\nKeep hooks off by default.\n~~~",
-    "> Keep hooks off by default.",
-    "<!-- Keep hooks off by default. -->",
+    "~~~\nEnable global AMP hooks by default.\n~~~",
+    "> Enable global AMP hooks by default.",
+    "<!-- Enable global AMP hooks by default. -->",
 ]:
     assert "hooks" in reconcile(balanced, line)[1]["missing"]
 

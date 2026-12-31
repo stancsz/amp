@@ -45,7 +45,7 @@ For lightweight delegation, review the [short global AGENTS.md reference](../set
 
 ## Set up a project
 
-Installation copies the CLI and skill. It leaves global instructions and hooks unchanged. No hook is required.
+The Codex installer copies the CLI and both skills and enables five AMP hooks by default. Global instructions require separate setup. Use `--no-hook` to preserve existing hook settings.
 
 ### Optional cost-efficient setup
 
@@ -135,13 +135,14 @@ The [video guide](amp/references/video.md) lists optional local dependencies. Se
 
 ## Codex stall detection
 
-The installer registers the [automatic detector](amp/SKILL.md#automatic-stall-detection) as a user-level PostToolUse hook by default in detect mode and enables the Codex hooks feature. Existing single Amp registrations retain their scope. Host trust review still applies to all hooks. Use `--no-hook` to leave hook settings unchanged. Only explicit `--hook-mode all` enables automatic Astra requests across projects. For an existing install use:
+The Codex installer registers the [Amp hooks](amp/SKILL.md#automatic-stall-detection) by default and enables the hooks feature. The five events are SessionStart, UserPromptSubmit, SubagentStart, PreToolUse and PostToolUse. Hooks supply guidance and signals when Codex invokes them. Review trust in Codex after installation. Use `--no-hook` to leave hook settings unchanged. For an existing install, run
 
 ```sh
 python -I -B "$HOME/.agents/skills/amp/scripts/install_hook.py" --mode detect
 ```
 
-Choose the scope before installation. For automatic calls in selected working directories use `--mode selected --project PATH` and repeat --project as needed. Optionally add `--warlink ROOT` to recognize first-person grip issues there. Remove duplicate project registrations first. Review the command and enable the feature in Codex. The installer preserves other hooks and never grants trust. To change scope or uninstall, remove only the auto_amp.py entry in the user hooks.json first. Check the effective hook list after restart. Run `python -I -B tests/auto_amp.py` for offline regression tests.
+For selected project scope use `--mode selected --project-root PATH` and add `--project-cwd PATH` for each permitted nested directory. Use absolute paths to existing directories. Only explicit `--mode all` permits consultations across projects. The installer preserves other hooks and never grants trust. To change scope or uninstall, remove only Amp entries from the user hooks.json first. Check the effective hook list after restart. Run `python -I -B tests/auto_amp.py` for offline regression tests.
+
 
 ## Codex profiles
 

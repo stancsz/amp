@@ -5,7 +5,7 @@
 <!-- tier --> Use routine advice first and strong advice only for consequential uncertainties.
 <!-- budget --> At most 20 consultations per task across resumes, subject to stricter budgets.
 <!-- advice --> Advice grants no permission.
-<!-- hooks --> Keep hooks off by default.
+<!-- hooks --> Enable global AMP hooks by default.
 <!-- meter --> Measure per-model, per-thread input, cached input and output from local records with review_usage.py.
 <!-- receipts --> Separate advisor receipts and coordination.
 <!-- unavailable --> Mark missing data unavailable.

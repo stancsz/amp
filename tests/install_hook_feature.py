@@ -26,6 +26,30 @@ class HookFeatureTests(unittest.TestCase):
             self.assertIsNone(HOOK["enable_hooks_feature"](home))
             self.assertEqual(len(list((home.parent / ".amp-backups").iterdir())), 1)
 
+    def test_default_events_and_upgrade(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory) / ".codex"
+            home.mkdir()
+            path = home / "hooks.json"
+            other = [{"hooks": [{"type": "command", "command": "custom"}]}]
+            path.write_text(json.dumps({"hooks": {"Stop": other}}))
+            HOOK["install"](home, "detect", enable_feature=True)
+            saved = path.read_bytes()
+            hooks = json.loads(saved)["hooks"]
+            self.assertEqual(hooks.pop("Stop"), other)
+            self.assertEqual(set(hooks), {"SessionStart", "SubagentStart", "UserPromptSubmit",
+                                          "PreToolUse", "PostToolUse"})
+            for event, groups in hooks.items():
+                self.assertEqual(len(groups), 1)
+                handler, = groups[0]["hooks"]
+                self.assertEqual(handler["statusMessage"], "AMP " + event)
+                self.assertIn("auto_amp.py" if event == "PostToolUse" else "thread_guard.py",
+                              handler["command"])
+            path.write_text(json.dumps({"hooks": {"Stop": other, "PostToolUse": hooks["PostToolUse"]}}))
+            for _ in range(2):
+                HOOK["install"](home, "detect", preserve_existing=True, enable_feature=True)
+                self.assertEqual(path.read_bytes(), saved)
+
     def test_missing_feature_and_missing_config(self):
         for original in (None, b'[features]\nother = true\n[other]\nvalue = 2\n',
                          b'model = "example"\n'):

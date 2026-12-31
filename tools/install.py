@@ -173,7 +173,7 @@ if __name__ == "__main__":
     group.add_argument("--restore", type=Path)
     hooks = parser.add_mutually_exclusive_group()
     hooks.add_argument("--hook-mode", choices=("detect", "all"),
-                       help="Register the detector (default: detect). Only all allows automatic asks.")
+                       help="Register AMP hooks and set the detector mode (default: detect). Only all allows automatic asks.")
     hooks.add_argument("--no-hook", action="store_true", help="Leave hook registration unchanged.")
     parser.add_argument("--setup", nargs=argparse.REMAINDER,
                         help="Optional Codex setup only. Try --setup --help or --setup preview.")
@@ -209,5 +209,8 @@ if __name__ == "__main__":
             command = [sys.executable, "-I", "-B", str(script), "--mode", args.hook_mode or "detect"]
             if args.hook_mode is None:
                 command.extend(["--preserve-existing", "--enable-feature"])
+            else:
+                # Explicit detector registration retains the host's existing feature setting.
+                command.append("--no-enable-feature")
             subprocess.run(command,
                            check=True, env=env)

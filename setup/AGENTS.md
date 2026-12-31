@@ -2,7 +2,7 @@
 - Answer simple questions directly. For supervision, follow AMP Watch below.
 - In every execution thread, load and follow $amp before starting or resuming investigation, planning, delegation, implementation or verification.
 - Run AMP locally. Consult Astra only when AMP’s decision rule requires it and dispatch is enabled.
-- Keep global hooks and the optional delegation and audit profile off.
+- Enable global AMP hooks by default. Keep the optional delegation and audit profile off.
 
 # Token efficiency
 - Use existing context. Read only what the next decision requires.

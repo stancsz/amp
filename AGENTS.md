@@ -16,11 +16,15 @@ Before delivery run cargo fmt --check, cargo clippy --offline --locked --all-tar
 
 Run CI/CD only locally with `python tests/local_ci.py` and on Linux also `python tests/local_ci.py --schemas`. Stop on first failure. Keep hosted workflows disabled.
 
+## Codex Amp hooks
+
+The Codex installer enables Amp hooks by default for SessionStart, UserPromptSubmit, SubagentStart, PreToolUse and PostToolUse. Use `--no-hook` to leave hook settings unchanged. Review trust in Codex. Hooks provide guidance when events are surfaced and do not guarantee compliance. For multi-step work, plan and execute using AMP, retain the task ID, and link each delegated child record to the parent task. Preserve the decision and consultation allowance across handoffs.
+
 ## Global agent setup
 
 For Codex, offer `python tools/install.py --setup preview` before changing global files. Apply only selected modules with permission. When project-memory is managed by setup, skip manual insertion of the same guidance. Never apply a profile solely because someone installed the bundle.
 
-When configuring amp for a user who authorizes global instruction changes, merge the Project notes section below into their global `AGENTS.md` (default for Codex is `~/.codex/AGENTS.md`). Preserve existing instructions, add missing guidance for `SCRATCH.md` and `MEMORY.md` only once, then verify both entries. Leave global hooks off.
+When configuring amp for a user who authorizes global instruction changes, merge the Project notes section below into their global `AGENTS.md` (default for Codex is `~/.codex/AGENTS.md`). Preserve existing instructions, add missing guidance for `SCRATCH.md` and `MEMORY.md` only once, then verify both entries. Keep AMP hooks enabled unless the user opts out. Preserve unrelated hooks and Codex trust settings.
 
 ## Lead review
 
