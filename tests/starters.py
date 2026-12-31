@@ -43,6 +43,12 @@ with tempfile.TemporaryDirectory() as temp:
     assert "## Scaffold a team" in (root / "skills/amp-swarm/SKILL.md").read_text(encoding="utf8")
     entry = folder / "SKILL.md"
     main = entry.read_text(encoding="utf8")
+    index = main.split("## Adaptive execution", 1)[1].split("## AMP Swarm", 1)[0]
+    modules = re.findall(r"\]\(([a-z]+\.md)\)", index)
+    assert modules == ["delegation.md", "workspace.md", "continuity.md", "stalls.md",
+                       "creative.md", "completion.md", "request.md"]
+    assert "## Blocking recovery gate" in main and "## Consultation budget" in main
+    main += "\n".join((folder / module).read_text(encoding="utf8") for module in modules)
     assert main.startswith('---\nname: amp\ndescription: "amp')
     # Check the bundled guidance separately from the solver study.
     intent = main.split("## Understand the user's real objective", 1)[1].split("## Before the first", 1)[0]
@@ -192,7 +198,7 @@ with tempfile.TemporaryDirectory() as temp:
     assert {p.stem for p in guides} >= {"engineering", "product", "RECOVERY", "teach", "visual", "audio", "video"}
     assert {folder / link for link in re.findall(r"\]\((references/[^)]+)\)", main)} == guides
     for path in [entry, *sorted(guides)]:
-        body = path.read_text(encoding="utf8")
+        body = main if path == entry else path.read_text(encoding="utf8")
         for link in re.findall(r"\]\(([^)]+)\)", body):
             if re.fullmatch(r'codex://threads/[A-Za-z0-9_-]+', link):
                 continue

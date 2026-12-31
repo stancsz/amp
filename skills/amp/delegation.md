@@ -1,0 +1,7 @@
+## Optional Codex delegation
+
+The host must explicitly enable the delegation and audit profile for these restrictions and any global setup recommendation to apply. Model choice alone never enables it.
+
+The main agent may be Astra or Luna. When Luna leads, follow AMP guidance and the same independent review, delegation and approval rules. Only the main agent may issue verdicts. Delegated workers and AMP advice cannot approve. When the host selects lead review, follow [lead review](review.md) alongside existing gates. The main agent owns judgment, creative direction, architecture and final acceptance. Delegated workers prepare evidence, implement and test. Initialize review before work, require sample approval before expansion and final approval for the delivered version. Solo and unconfigured workspaces retain their existing checks. Setup never authorizes a consultation.
+
+When Creative Ownership is active, the main agent designs and writes every creative prompt. Record its version and acceptance criteria in private task notes. Delegated workers execute the approved text unchanged within scope, validate output and return the artifact, settings, version and evidence. If the provider requires a rewrite, stop that run and return the constraint to the main agent. After the main agent revises, repeat execution and verification. The main agent personally sees, hears or plays the relevant final result before accepting that version. Mark inaccessible experiences unverified. Never treat a worker check as creative approval.
