@@ -43,6 +43,21 @@ LEGACY_SIBLING_BODY = (
     "stay local. Heartbeats within an approved run continue under its existing limits."
 )
 
+# Normalized UTF-8 hashes of the previously shipped entries.
+KNOWN_SIBLING = {"fe0e861744934fc9b9ca1ca54337664bc6ff6934f5414e9d900fde96ca147178"}
+KNOWN_WATCH = {"4b4c3c1dcae8245516036c943fb4fb6c4b8eb0c32eef38a8402f8cef08499766"}
+
+
+def normalized_hash(data):
+    return hashlib.sha256(data.decode("utf8").replace("\r\n", "\n").encode()).hexdigest()
+
+
+def require_known(path, content, known, label):
+    if path.exists():
+        previous = path.read_bytes()
+        if normalized_hash(previous) not in known | {normalized_hash(content)}:
+            raise ValueError(f"Customized {label} requires manual review")
+
 
 def recognized_legacy_sibling(data):
     text = data.decode("utf8").replace("\r\n", "\n")
@@ -75,18 +90,31 @@ def plan(home):
     content = (ROOT / "skills/amp-swarm/SKILL.md").read_bytes()
     if sibling.exists():
         previous = sibling.read_bytes()
-        if previous != content and not recognized_legacy_sibling(previous):
+        if (normalized_hash(previous) not in KNOWN_SIBLING | {normalized_hash(content)}
+                and not recognized_legacy_sibling(previous)):
             raise ValueError("Customized sibling entrypoint requires manual review")
     changes[sibling] = content
+    for relative, known, label in (
+        ("amp/references/watch.md", KNOWN_WATCH, "Watch reference"),
+        ("amp-swarm/references/heartbeat.md", set(), "heartbeat reference"),
+    ):
+        destination = home / ".agents/skills" / relative
+        content = (ROOT / "skills" / relative).read_bytes()
+        require_known(destination, content, known, label)
+        changes[destination] = content
     for path in changes:
         if path.resolve() != path or not path.is_relative_to(home):
             raise ValueError(f"Linked or external destination: {path}")
+    changes = Planned({path: data for path, data in changes.items()
+                       if (path.read_bytes() if path.exists() else None) != data})
     changes.before = {path: fingerprint(path) for path in changes}
     return changes
 
 
 def apply(home, changes):
     home = home.resolve()
+    if not changes:
+        return None
     before = changes.before
     if any(fingerprint(path) != digest for path, digest in before.items()):
         raise ValueError("Destination changed after planning; preview again")

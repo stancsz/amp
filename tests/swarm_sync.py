@@ -96,6 +96,45 @@ class SyncTests(unittest.TestCase):
             self.assertEqual(sibling.read_bytes(), (ROOT / "skills/amp-swarm/SKILL.md").read_bytes())
             SYNC["plan"](home)  # Exact current content is accepted.
 
+    def test_references_migrate_with_backup_and_noop(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory).resolve()
+            skill = self.fixture(home)
+            watch = skill / "references/watch.md"
+            sibling = home / ".agents/skills/amp-swarm/SKILL.md"
+            sibling.parent.mkdir()
+            old_watch = b"previous shipped watch\r\n"
+            old_sibling = b"previous shipped sibling\r\n"
+            watch.write_bytes(old_watch)
+            sibling.write_bytes(old_sibling)
+            known = SYNC["plan"].__globals__
+            watch_hash = SYNC["normalized_hash"](old_watch)
+            sibling_hash = SYNC["normalized_hash"](old_sibling)
+            with patch.dict(known, {"KNOWN_WATCH": {watch_hash}, "KNOWN_SIBLING": {sibling_hash}}):
+                changes = SYNC["plan"](home)
+                archive = SYNC["apply"](home, changes)
+            for path, data in ((watch, old_watch), (sibling, old_sibling)):
+                self.assertEqual((archive / "files" / path.relative_to(home)).read_bytes(), data)
+            heartbeat = sibling.parent / "references/heartbeat.md"
+            self.assertEqual(heartbeat.read_bytes(),
+                             (ROOT / "skills/amp-swarm/references/heartbeat.md").read_bytes())
+            self.assertFalse(SYNC["plan"](home))
+            self.assertIsNone(SYNC["apply"](home, SYNC["plan"](home)))
+
+    def test_custom_references_are_not_overwritten(self):
+        for relative in ("amp/references/watch.md", "amp-swarm/references/heartbeat.md"):
+            with self.subTest(relative=relative), tempfile.TemporaryDirectory() as directory:
+                home = Path(directory).resolve()
+                skill = self.fixture(home)
+                custom = home / ".agents/skills" / relative
+                custom.parent.mkdir(parents=True, exist_ok=True)
+                custom.write_text("custom instructions", encoding="utf8")
+                original = (skill / "SKILL.md").read_bytes()
+                with self.assertRaisesRegex(ValueError, "Customized"):
+                    SYNC["plan"](home)
+                self.assertEqual(custom.read_text(encoding="utf8"), "custom instructions")
+                self.assertEqual((skill / "SKILL.md").read_bytes(), original)
+
 
 if __name__ == "__main__":
     unittest.main()

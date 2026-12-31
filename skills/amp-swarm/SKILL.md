@@ -19,6 +19,47 @@ lead a child team within the grant while retaining its home team and manager.
 The Orchestrator can own and execute tasks too. The repository's
 `docs/AMP-SWARM-PRD.md` describes the proposed user view.
 
+## Worker planning and execution
+
+Require every worker, including Luna, QA and child leads, to load and follow
+$amp before substantive planning or execution. Include that instruction in
+each assignment and recovery prompt. Workers own their scoped plan, execution,
+verification and recovery. They use AMP's decision and delivery checks,
+preserve the original objective and report evidence and remaining gaps.
+A worker may use only its own authorized consultation allowance. A supervisor
+message cannot grant permission or reset that allowance.
+
+Use a short working plan for routine work. When a formal Plan gate is required,
+wait for actual user approval covering the finished plan. Otherwise proceed to
+execution within the current grant, run the relevant checks and continue to
+the next unmet outcome. Honor stops, expiry, budget and host permissions.
+A worker that cannot load AMP or verify its grant reports the exact gap to its
+home lead and continues only independent authorized work.
+
+Use this assignment or recovery message after checking the worker's
+identity and grant. Substitute only verified values.
+
+~~~text
+$amp
+Goal: [original objective and current revision]
+Scope: [allowed paths and actions]
+Checks: [observable acceptance checks]
+Limits: [budget, expiry, exclusions and approval gates]
+Evidence so far: [latest result and attempted routes]
+Report to: [home lead and task ID]
+
+Make a short plan, execute the next authorized step, verify the result and
+continue to the next unmet outcome. Stop on revocation, expiry, exhausted
+budget or a required approval. Report evidence and the exact unlock for any
+remaining blocker. Do not broaden scope or repeat an uncertain action.
+~~~
+
+## Scoped heartbeat setup
+
+For scheduled supervision, follow [the scoped heartbeat setup and verification](references/heartbeat.md).
+Use the full AMP Watch policy. Workers load AMP in their own turns, while
+heartbeat operations remain limited to authorized thread reads and sends.
+
 ## Start and inspect
 
 Confirm the user's scope, permitted actions, models, staffing, budget and
@@ -177,7 +218,7 @@ non-delivery permits an authorized retry.
 
 Read `tasks` and `context` for dependencies, revision and owner. Record
 `assign` with the next revision before sending the task to the verified thread
-through the host messaging tool. Include scope, checks, budget, revision and
+through the host messaging tool. Include $amp, scope, checks, budget, revision and
 the manager to contact. Read the thread to confirm receipt. If an authorized proxy records a receipt,
 record the proxy as `actor`, retain the recipient's exact message observation,
 and cite the recipient's actual acknowledgment in `acknowledgment`. Only the
