@@ -16,7 +16,9 @@ Use the exact command supplied by the hook in a standalone shell call. Replace t
 python -I -B "skills/amp/scripts/thread_guard.py" plan --task retry-fix --goal 'Fix retry handling' --checks 'Retry regression passes'
 ~~~
 
-PreToolUse binds the declaration to the host session and agent before allowing changes. Until then it permits limited reads and initialization. If blocked, retry with the supplied absolute path. For a missing parent link, resume from the initialized parent and verify SubagentStart is active. The declaration records intent only. Continue with AMP workspace notes, decision checks, execution and delivery. It grants no permissions or extra consultations. Scheduled [Watch](references/watch.md) checks stay thread-only. Enforcement depends on trusted hooks and host event coverage.
+PreToolUse binds the declaration to the host session and agent. In a current, identified work turn, an undeclared action beyond limited reads triggers one reminder. It may already have run. Check its effects, use the absolute command supplied by the hook, and continue within the existing grant. The reminder creates no plan, child assignment or extra consultations.
+
+A matching active Codex handoff can start a new turn automatically. The old plan and pending assignments expire. For a stale turn, verify the current session, workspace and active handoff before retrying. For a missing parent link, check the parent's declaration and SubagentStart. Keep scheduled [Watch](references/watch.md) checks thread-only. Continue independent authorized work while resolving a missing link.
 
 ### Stop follow-up
 

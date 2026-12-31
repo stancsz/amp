@@ -34,6 +34,12 @@ class GuardTests(unittest.TestCase):
     def denied(self, result):
         self.assertEqual(result["hookSpecificOutput"]["permissionDecision"], "deny")
 
+    def warned(self, result):
+        output = result["hookSpecificOutput"]
+        self.assertNotIn("permissionDecision", output)
+        self.assertIn("plan --task", output["additionalContext"])
+        self.assertIn("once", output["additionalContext"])
+
     def command(self):
         return f'python -I -B "{SCRIPT.as_posix()}" plan --task retry --goal \'Fix retry\' --checks \'Retry passes\''
 
@@ -41,14 +47,86 @@ class GuardTests(unittest.TestCase):
         result = self.tool("Bash", {"command": self.command()}, **fields)
         self.assertNotIn("permissionDecision", result.get("hookSpecificOutput", {}))
 
+    def test_delegated_turn_requires_current_host_evidence(self):
+        self.plan()
+        self.tool("spawn_agent", {}, tool_use_id="pending")
+        state = guard.state_path(self.base["session_id"])
+        before = state.read_bytes()
+        path = self.cwd / "session.jsonl"
+        envelope = ("<codex_delegation>\n  <source_thread_id>01a2caf4-8377-70d2-8872-283a7e6f9d42"
+                    "</source_thread_id>\n  <input>Use AMP\nCheck sync</input>\n</codex_delegation>")
+        rows = [
+            dict(type="session_meta", payload=dict(id="session-1")),
+            dict(type="event_msg", payload=dict(type="task_started", turn_id="next")),
+            dict(type="turn_context", payload=dict(turn_id="next", cwd=str(self.cwd))),
+            dict(type="response_item", payload=dict(type="function_call_output", namespace="codex_app",
+                                                    name="send_message_to_thread", output=envelope)),
+        ]
+
+        def write(items):
+            path.write_text("".join(json.dumps(row) + "\n" for row in items), encoding="utf8")
+
+        def declare(**fields):
+            return self.tool("exec_command", {"cmd": self.command()}, turn="next",
+                             transcript_path=str(path), **fields)
+
+        self.denied(declare())
+        for index, fields in [(0, dict(id="other")), (1, dict(turn_id="old")),
+                              (2, dict(cwd=str(self.cwd.parent))), (2, dict(turn_id="old")),
+                              (3, dict(namespace="other")), (3, dict(output="<input>sync</input>")),
+                              (3, dict(output=envelope.replace("Use AMP", "AMP Watch v1")))]:
+            changed = rows.copy()
+            changed[index] = dict(rows[index], payload=dict(rows[index]["payload"], **fields))
+            write(changed)
+            self.denied(declare())
+        for kind in ("task_complete", "turn_aborted", "task_started", "user_message"):
+            write(rows + [dict(type="event_msg", payload=dict(type=kind, turn_id="another"))])
+            self.denied(declare())
+        write(rows)
+        self.denied(declare(parent_tool_use_id="pending"))
+        self.denied(declare(agent_id="root"))
+        self.denied(self.tool("apply_patch", {}, turn="next"))
+        self.assertEqual(state.read_bytes(), before)
+        self.plan(turn="next", transcript_path=str(path))
+        after = json.loads(state.read_bytes())
+        self.assertEqual(after["pending"], {})
+        self.assertEqual(after["generation"], json.loads(before)["generation"] + 1)
+        self.assertEqual(self.tool("apply_patch", {}, turn="next"), {})
+        self.denied(self.tool("Bash", {"command": self.command()}, transcript_path=str(path)))
+        self.plan(turn="next", transcript_path=str(path))
+        self.assertEqual(json.loads(state.read_bytes()), after)
+        for row in rows[1:3]:
+            row["payload"]["turn_id"] = "third"
+        write(rows)
+        self.warned(self.tool("exec_command", {"cmd": "inventory"}, turn="third", transcript_path=str(path)))
+        self.assertIsNone(json.loads(state.read_bytes())["records"]["root"]["plan"])
+        self.assertEqual(self.tool("exec_command", {"cmd": "inventory"}, turn="third"), {})
+        self.plan(turn="third", transcript_path=str(path))
+        self.denied(declare())
+        self.event("UserPromptSubmit", prompt="AMP Watch v1 scheduled")
+        self.denied(declare())
+
     def test_setup_and_host_permissions(self):
-        self.denied(self.tool("apply_patch", {"command": "change"}))
+        self.warned(self.tool("apply_patch", {"command": "change"}))
+        self.assertEqual(self.tool("apply_patch", {"command": "change"}), {})
         self.assertEqual(self.tool("Bash", {"command": "git status --short"}), {})
-        self.denied(self.tool("Bash", {"command": self.command() + "; echo bypass"}))
+        self.assertEqual(self.tool("Bash", {"command": self.command() + "; echo bypass"}), {})
+        self.assertIsNone(json.loads(guard.state_path("session-1").read_bytes())["records"]["root"]["plan"])
         self.plan()
         self.assertEqual(self.tool("Bash", {"command": "anything the host permits"}), {})
         self.assertEqual(self.tool("apply_patch", {"command": "host handles this"}), {})
         self.denied(self.tool("Bash", {"command": "git status"}, turn="stale"))
+
+    def test_warning_resets_on_new_assignment_without_creating_a_grant(self):
+        self.assertEqual(self.tool("Bash", {"command": "git status"}), {})
+        self.warned(self.tool("spawn_agent", {}, tool_use_id="unplanned"))
+        self.assertEqual(json.loads(guard.state_path("session-1").read_bytes())["pending"], {})
+        self.event("SubagentStart", agent_id="unlinked", parent_tool_use_id="unplanned")
+        self.denied(self.tool("apply_patch", {}, agent_id="unlinked"))
+        self.event("UserPromptSubmit", prompt="Next task")
+        self.warned(self.tool("apply_patch", {}, turn="new"))
+        self.plan(turn="new")
+        self.assertEqual(self.tool("apply_patch", {}, turn="new"), {})
 
     def test_shell_aliases_and_real_command(self):
         for name, field in (("exec_command", "cmd"), ("shell_command", "command")):
@@ -72,7 +150,7 @@ class GuardTests(unittest.TestCase):
 
         invoke("SessionStart", source="startup")
         invoke("UserPromptSubmit", turn_id="u1", prompt="Fix retry")
-        self.denied(invoke("PreToolUse", turn_id="t1", tool_name="apply_patch",
+        self.warned(invoke("PreToolUse", turn_id="t1", tool_name="apply_patch",
                            tool_input={"command": "change"}))
         invoke("PreToolUse", turn_id="t1", tool_name="exec_command", tool_input={"cmd": self.command()})
         self.assertEqual(invoke("PreToolUse", turn_id="t1", tool_name="apply_patch",
@@ -83,7 +161,7 @@ class GuardTests(unittest.TestCase):
         self.tool("spawn_agent", {"message": "work"}, tool_use_id="spawn-1")
         self.event("SubagentStart", agent_id="child", turn_id="child-start",
                    parent_tool_use_id="spawn-1")
-        self.denied(self.tool("Bash", {"command": "cargo test"}, agent_id="child", turn="child-turn"))
+        self.warned(self.tool("Bash", {"command": "cargo test"}, agent_id="child", turn="child-turn"))
         self.plan(agent_id="child", turn="child-turn")
         self.tool("spawn_agent", {"message": "review"}, agent_id="child", turn="child-turn",
                   tool_use_id="spawn-2")
@@ -126,7 +204,7 @@ class GuardTests(unittest.TestCase):
         self.event("UserPromptSubmit", turn_id="different-user-turn", prompt="continue")
         self.assertEqual(self.tool("Bash", {"command": "cargo test"}, turn="new-tool-turn"), {})
         self.event("UserPromptSubmit", turn_id="new-user-turn", prompt="Review another issue")
-        self.denied(self.tool("Bash", {"command": "cargo test"}, turn="next-tool-turn"))
+        self.warned(self.tool("Bash", {"command": "cargo test"}, turn="next-tool-turn"))
         self.plan(turn="next-tool-turn")
 
     def test_watch_is_thread_only(self):

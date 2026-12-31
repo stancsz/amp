@@ -80,11 +80,9 @@ def deny(message):
 
 def guidance():
     return (
-        "Load $amp and follow its planning, execution and delivery checks. Before consequential tools "
-        "declare the current task using this shell command, replacing the example values. "
-        "The guard binds it to the host thread. Keep the task's existing scope, approvals and "
-        "consultation allowance. Resume its existing journal and evidence when applicable. "
-        "This declaration grants no permission.\n"
+        "Load $amp. For tool work, declare once in a standalone shell call using the assigned task ID, "
+        "goal and checks. Keep existing approvals, evidence and consultation limits. "
+        "Continue automatically within scope. This grants no permission.\n"
         f'python -I -B "{SCRIPT.as_posix()}" plan --task example-task '
         "--goal 'Fix the retry behavior' --checks 'Retry regression passes'"
     )
@@ -147,6 +145,56 @@ def safe_read(tool, data):
 def heartbeat_tool(tool):
     return isinstance(tool, str) and (tool in ("read_thread", "send_message_to_thread")
         or tool.startswith("mcp__") and tool.endswith(("__read_thread", "__send_message_to_thread")))
+
+
+def current_delegation(event, cwd):
+    """Check host lifecycle evidence only on a mismatched root turn."""
+    raw = event.get("transcript_path")
+    if not isinstance(raw, str) or not Path(raw).is_absolute():
+        return False
+    try:
+        with Path(raw).open("rb") as stream:
+            meta = json.loads(stream.readline(512 * 1024))
+            if meta["type"] != "session_meta" or meta["payload"]["id"] != event["session_id"]:
+                return False
+            # Long-running sessions can be huge. Drop a partial leading line.
+            offset = max(stream.tell(), stream.seek(0, os.SEEK_END) - 2 * 1024 * 1024)
+            stream.seek(offset - 1)
+            stream.readline(2 * 1024 * 1024)
+            tail = stream.read(2 * 1024 * 1024 + 1)
+        if len(tail) > 2 * 1024 * 1024 or not tail.endswith(b"\n"):
+            return False
+        phase = 0
+        for line in tail.splitlines():
+            row = json.loads(line)
+            kind, payload = row["type"], row["payload"]
+            if not isinstance(payload, dict):
+                return False
+            tag = payload.get("type")
+            if kind == "event_msg" and tag == "task_started":
+                phase = int(payload.get("turn_id") == event["turn_id"])
+            elif kind == "event_msg" and tag in ("task_complete", "turn_aborted", "user_message"):
+                phase = 0
+            elif kind == "turn_context":
+                phase = 2 if (phase == 1 and payload.get("turn_id") == event["turn_id"]
+                              and Path(payload["cwd"]) == Path(cwd)) else 0
+            elif kind == "response_item" and phase == 2:
+                if (tag != "function_call_output" or payload.get("namespace") != "codex_app"
+                        or payload.get("name") != "send_message_to_thread"):
+                    return False
+                match = re.fullmatch(
+                    r"<codex_delegation>\s*<source_thread_id>([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})"
+                    r"</source_thread_id>\s*<input>(.*?)</input>\s*</codex_delegation>",
+                    payload["output"], re.S)
+                if not match or match[1] == event["session_id"] or not match[2].strip() or (
+                        match[2].lstrip().startswith("AMP Watch v1")):
+                    return False
+                phase = 3
+            elif kind == "response_item" and payload.get("role") == "user":
+                phase = 0
+        return phase == 3
+    except (OSError, ValueError, KeyError, TypeError, RecursionError):
+        return False
 
 
 def handle(event):
@@ -265,7 +313,15 @@ def handle(event):
             record["tool_turn"] = turn
             save(path, state)
         elif record["tool_turn"] != turn:
-            return deny("Stale tool turn. Resume or submit the current user instruction.")
+            if not (not agent and not event.get("parent_tool_use_id")
+                    and state["mode"] == "work" and current_delegation(event, cwd)):
+                return deny("Stale tool turn. Resume or submit the current user instruction.")
+            # Codex can deliver a cross-thread instruction without UserPromptSubmit.
+            state["generation"] += 1
+            state["pending"] = {}
+            state["prompt_hash"] = None
+            record.update(generation=state["generation"], tool_turn=turn, plan=None)
+            save(path, state)
         if plan:
             record["plan"] = plan
             save(path, state)
@@ -277,7 +333,14 @@ def handle(event):
                     state["pending"][key] = agent or "root"
                     save(path, state)
             return {}
-        return deny("Load $amp and run its scoped plan declaration before consequential tools. " + guidance())
+        # Setup is advisory inside an identified work turn. Leave the host's
+        # decision untouched and never synthesize a plan or a child assignment.
+        key = [state["generation"], turn]
+        if record.get("warned") == key:
+            return {}
+        record["warned"] = key
+        save(path, state)
+        return context(kind, "AMP plan missing. Check what already ran before retrying. " + guidance())
 
 
 def main():

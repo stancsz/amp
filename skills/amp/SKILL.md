@@ -7,7 +7,10 @@ description: "amp — Use $amp to keep multi-step work tied to the user's goal a
 
 ## Adaptive execution
 
-Answer from context directly. For a bounded read-only lookup, declare once. No second plan is needed. Start private notes if it becomes substantive. Routine agents-md sync follows its local exception where configured. Scheduled Watch performs only saved heartbeat reads and messages. Otherwise declare the task plan before execution. Check permissions, pauses, budget and inherited failures on entry and when scope changes. A route never grants authority.
+- Answer from context directly. Scheduled Watch performs only saved heartbeat reads and messages. Routine agents-md sync follows its local exception where configured.
+- For tool work, check scope, pauses, budget and inherited failures. Run the hook's plan command once by itself with the assigned task ID, goal and checks. A bounded read-only lookup needs no second plan. Start private notes when work becomes substantive.
+- On a missing-plan warning, declare immediately and continue automatically. Check which actions already ran before retrying. Preserve the existing task, evidence and limits across handoffs. Never ask the user to repeat an available instruction just to initialize AMP.
+- Recheck authority when scope changes. A warning grants no permission. Honor explicit stops and host approvals. If identity or a parent link cannot be verified, resolve that link before acting on its behalf.
 
 Keep small reversible fixes in loaded context and focused checks local. Delegate substantial work only within scope when the expected benefit justifies handoff and verification costs. Use $amp-swarm before coordination. Count all threads including lead and nested workers toward four per project. Workers never delegate. Stop dispatch on pause, expired grant or exhausted budget. Require explicit scoped approval to launch or resume and approval for model changes.
 
