@@ -62,7 +62,7 @@ cargo build --release --locked --offline --features codex
 python tools/install.py
 ~~~
 
-On each PC, run the installer from the checkout. It registers [six user hooks](skills/README.md#install) in `~/.codex/hooks.json` and enables hooks in `~/.codex/config.toml`. Restart Codex and review the six AMP commands for trust on that PC. Copying the skill folders alone skips hook setup.
+On each PC, run the installer from the checkout. It registers [six user hooks](skills/README.md) in `~/.codex/hooks.json` and enables hooks in `~/.codex/config.toml`. Restart Codex and review the six AMP commands for trust on that PC. Copying the skill folders alone skips hook setup.
 
 Start a fresh session and invoke `$amp` in Codex or `/amp` in Claude Code after [setting up your host](skills/README.md). The skill helps the agent choose evidence. The Rust CLI checks the request locally. A live consultation needs permission, an enabled provider and credentials. [Inspect a receipt](docs/reference/TELEMETRY.md).
 
