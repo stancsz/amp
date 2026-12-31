@@ -64,8 +64,11 @@ class HookFeatureTests(unittest.TestCase):
             path.write_text(json.dumps(data))
             HOOK["install"](home, "detect")
             upgraded = json.loads(path.read_bytes())
-            self.assertEqual(upgraded["hooks"]["Stop"][0]["hooks"][0], stop)
-            for conflict in ("duplicate", "matcher", "command"):
+            self.assertEqual(upgraded["hooks"]["Stop"][0]["hooks"][0], dict(stop, statusMessage="AMP Stop"))
+            before_repeat = path.read_bytes()
+            HOOK["install"](home, "detect")
+            self.assertEqual(path.read_bytes(), before_repeat)
+            for conflict in ("duplicate", "matcher", "command", "metadata"):
                 with self.subTest(conflict=conflict):
                     data = json.loads(path.read_bytes())
                     group = data["hooks"]["Stop"][0]
@@ -73,8 +76,10 @@ class HookFeatureTests(unittest.TestCase):
                         data["hooks"]["Stop"].append(group)
                     elif conflict == "matcher":
                         group["matcher"] = "Bash"
-                    else:
+                    elif conflict == "command":
                         group["hooks"][0]["command"] = "custom range_stop.py"
+                    else:
+                        group["hooks"][0]["statusMessage"] = "Custom label"
                     path.write_text(json.dumps(data))
                     before = path.read_bytes()
                     with self.assertRaisesRegex(ValueError, "conflicting AMP Stop"):

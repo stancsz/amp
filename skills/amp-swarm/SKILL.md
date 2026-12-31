@@ -54,6 +54,39 @@ budget or a required approval. Report evidence and the exact unlock for any
 remaining blocker. Do not broaden scope or repeat an uncertain action.
 ~~~
 
+## Last resort for stalled work
+
+Keep routine coordination, implementation and independent QA on Luna Medium.
+Use ordinary AMP consultation for a focused question. When the team needs
+a short investigation to get moving again, the Orchestrator may assign
+**one Astra 6.3 subagent at medium reasoning** for that stall.
+
+At a planned checkpoint, compare the latest evidence with the acceptance
+checks. Consider escalation if a long-running task has stopped advancing,
+repeated attempts leave the same blocker, or the work produced no usable
+result. Elapsed time alone is insufficient. Leave healthy workers running.
+First review the owner's evidence and apply AMP's bounded recovery rule.
+Escalate only if a specific unanswered question could change the next action.
+
+Confirm the grant covers the model, work and cost. Use a free slot within
+the four-thread project limit, including the lead and nested workers.
+Reuse a qualified idle agent where possible. If the model, slot or budget
+is unavailable, report the gap and continue independent authorized work.
+Keep existing retry and consultation limits. A heartbeat cannot launch this
+assignment.
+
+Give the advisor the task ID, original goal, failed check, last good result,
+attempted approaches and evidence paths. Require `$amp` and a linked plan.
+Set a time or spend limit before dispatch. Assign one concrete job, such as
+comparing a failing trace with a passing control. No delegation or takeover.
+
+At the limit or once the question is answered, the advisor returns the
+finding, evidence, what to stop repeating, and the next action with a
+proposed owner and observable success check. If inconclusive, identify the
+missing evidence. End the assignment. The Orchestrator decides what to
+change, updates the plan and routes work back to the team for execution
+and independent QA. Do not automatically launch another advisor.
+
 ## Scoped heartbeat setup
 
 For scheduled supervision, follow [the scoped heartbeat setup and verification](references/heartbeat.md).

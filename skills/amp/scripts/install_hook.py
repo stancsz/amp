@@ -175,13 +175,12 @@ def install_handler(home, mode, project_root=None, project_cwds=(), preserve_exi
             for handler in group["hooks"]:
                 if "range_stop.py" not in str(handler.get("command", "")):
                     continue
+                legacy_stop = {"type": "command", "command": stop_command, "timeout": 10}
+                labeled_stop = dict(legacy_stop, statusMessage="AMP Stop")
                 if (event != "Stop" or stop_seen or group.get("matcher")
-                        or handler.get("type") != "command" or handler.get("command") != stop_command
-                        or handler.get("timeout") != 10):
+                        or handler not in (legacy_stop, labeled_stop)):
                     raise ValueError("Review conflicting AMP Stop handlers before installing")
-                # Preserve the exact legacy handler for Codex's trust identity.
-                if handler.get("statusMessage") not in (None, "AMP Stop"):
-                    raise ValueError("Review conflicting AMP Stop handlers before installing")
+                handler["statusMessage"] = "AMP Stop"
                 stop_seen = True
     if not stop_seen:
         hooks.setdefault("Stop", []).append({"hooks": [{

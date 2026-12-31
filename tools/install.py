@@ -188,6 +188,8 @@ if __name__ == "__main__":
             sys.exit(codex_setup.main(args.home, args.setup))
         except (OSError, ValueError, KeyError, TypeError) as error:
             parser.error(str(error))
+    if not args.restore and not args.no_hook and args.hook_mode is None and sys.version_info < (3, 11):
+        parser.error("Default Codex hooks require Python 3.11+. Use --no-hook to leave hooks unchanged.")
     if args.restore and (args.hook_mode or args.no_hook):
         parser.error("Restore never changes hook registration")
     if args.restore:

@@ -4,12 +4,20 @@ Invoke `$amp` for individual work or `$amp-swarm` for coordination in Codex. Use
 
 ## Install
 
-Build the CLI and install the [amp](amp/SKILL.md) and [amp-swarm](amp-swarm/SKILL.md) bundles together from the repository root. Use Python 3.10+ and a matching Rust toolchain. Include the optional Codex adapter only when needed.
+Build the CLI and install the [amp](amp/SKILL.md) and [amp-swarm](amp-swarm/SKILL.md) bundles together from the repository root. Use Python 3.11+ for the default Codex hook setup and a matching Rust toolchain. Include the optional Codex adapter only when needed.
 
 ```sh
 cargo build --release --locked --offline --features codex
 python tools/install.py
 ```
+
+After restarting Codex, check the hook list on each machine. Expect one of each label below, with commands pointing to that machine’s `~/.agents/skills/amp/scripts/` directory. Review trust locally. Never copy another PC’s hook paths or trust settings.
+
+| Hook labels | Script |
+| --- | --- |
+| `AMP SessionStart`, `AMP UserPromptSubmit`, `AMP SubagentStart`, `AMP PreToolUse` | `thread_guard.py` |
+| `AMP PostToolUse` | `auto_amp.py --mode detect` by default |
+| `AMP Stop` | `range_stop.py` (requires an [approved scope](../docs/range-stop.md) to continue) |
 
 For an existing pair, inspect the installation and use `python tools/install.py --upgrade`. The installer backs up the CLI and both skills outside discovery. Restore with `python tools/install.py --restore BACKUP_DIRECTORY`. Verify `amp guard --help` and `amp task --help`, then start a fresh session and confirm two entries named amp and amp-swarm. For other hosts copy the complete bundle to the host's skill directory and keep the matching CLI on PATH.
 
