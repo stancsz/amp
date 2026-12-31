@@ -42,7 +42,8 @@ with tempfile.TemporaryDirectory(prefix="amp-stop-install-") as temp:
     assert stop_groups[0] == existing["hooks"]["Stop"][0]
     stop_entry, = [group for group in stop_groups if "range_stop.py" in json.dumps(group)]
     handler, = stop_entry["hooks"]
-    assert set(handler) == {"type", "command", "timeout"}
+    assert set(handler) == {"type", "command", "timeout", "statusMessage"}
+    assert handler["statusMessage"] == "AMP Stop"
     assert handler["type"] == "command" and handler["timeout"] == 10
     assert "range_stop.py" in handler["command"]
     assert "-I" in handler["command"] and "-B" in handler["command"]
@@ -52,6 +53,14 @@ with tempfile.TemporaryDirectory(prefix="amp-stop-install-") as temp:
     installer.install(home)
     assert hooks_path.read_bytes() == before_repeat
     assert config.read_bytes() == config_bytes
+
+    # Preserve a previously trusted, unlabeled legacy handler byte-for-byte.
+    legacy = json.loads(before_repeat)
+    legacy["hooks"]["Stop"][-1]["hooks"][0].pop("statusMessage")
+    hooks_path.write_text(json.dumps(legacy), encoding="utf8")
+    legacy_bytes = hooks_path.read_bytes()
+    installer.install(home)
+    assert hooks_path.read_bytes() == legacy_bytes
 
     # Refuse a differently scoped or configured registration of the same script.
     hooks_path.write_text(json.dumps({"hooks": {"PostToolUse": [{"hooks": [

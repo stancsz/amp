@@ -206,11 +206,11 @@ Inspect the exact artifact and target directly first. If evidence is missing, ga
 
 The automatic handler requests the routine tier for diagnosis. Escalate consequential recovery to the strong tier when Sol fails to resolve it or the recovery threshold is reached. Verify the served model from the receipt.
 
-Codex installation enables the Amp hooks by default. The installer registers SessionStart, UserPromptSubmit, SubagentStart, PreToolUse and PostToolUse. Use `--no-hook` to leave hook registration unchanged. The hooks provide context and detect relevant signals when Codex surfaces events. They cannot guarantee that an agent follows instructions. Review hook trust in Codex. For selected project scope, run `python skills/amp/scripts/install_hook.py --mode selected --project-root PATH` from the checkout. Add `--project-cwd PATH` for each permitted nested directory. Use absolute paths to existing directories. Choose `--mode all` only to permit consultations across projects. Avoid duplicate registrations.
+Codex installation enables the Amp hooks by default. The installer registers SessionStart, UserPromptSubmit, SubagentStart, PreToolUse, PostToolUse and Stop. Use `--no-hook` to leave hook registration unchanged. The hooks provide context and detect relevant signals when Codex surfaces events. They cannot guarantee that an agent follows instructions. Review hook trust in Codex. For selected project scope, run `python skills/amp/scripts/install_hook.py --mode selected --project-root PATH` from the checkout. Add `--project-cwd PATH` for each permitted nested directory. Use absolute paths to existing directories. Choose `--mode all` only to permit consultations across projects. Avoid duplicate registrations.
 
 ### Initialize a Codex thread
 
-Review the five AMP entries in `/hooks` after installation or upgrade and restart Codex to reload cached commands. SessionStart and UserPromptSubmit supply guidance. SubagentStart links a worker to its parent. Each worker, including Luna, must load $amp, declare its own task and execute with AMP under the parent grant. Never borrow the parent's plan as initialization.
+Review the six AMP entries in `/hooks` after installation or upgrade and restart Codex to reload cached commands. SessionStart and UserPromptSubmit supply guidance. SubagentStart links a worker to its parent. Each worker, including Luna, must load $amp, declare its own task and execute with AMP under the parent grant. Never borrow the parent's plan as initialization.
 
 Use the exact command supplied by the hook in a standalone shell call. Replace the task slug, goal and acceptance checks with the current assignment. For example, from the repository root
 
@@ -219,6 +219,10 @@ python -I -B "skills/amp/scripts/thread_guard.py" plan --task retry-fix --goal '
 ~~~
 
 PreToolUse binds the declaration to the host session and agent before allowing changes. Until then it permits limited reads and initialization. If blocked, retry with the supplied absolute path. For a missing parent link, resume from the initialized parent and verify SubagentStart is active. The declaration records intent only. Continue with AMP workspace notes, decision checks, execution and delivery. It grants no permissions or extra consultations. Scheduled [Watch](references/watch.md) checks stay thread-only. Enforcement depends on trusted hooks and host event coverage.
+
+### Stop follow-up
+
+Stop is registered by default and stays inactive without an explicitly approved private scope. The versioned scope binds a read-only diagnostic to the exact session, turn, delegated input and allowed working directories for at most one hour. A matching unfinished check may request one local read-only comparison. Respect pauses and approvals. Do not create a scope for an unknown future prompt. Registration grants no permission.
 
 ### PostToolUse detection
 

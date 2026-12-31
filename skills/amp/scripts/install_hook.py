@@ -1,4 +1,4 @@
-"""Install AMP's five user-scoped Codex hooks."""
+"""Install AMP's six user-scoped Codex hooks."""
 import argparse
 import json
 import hashlib
@@ -113,7 +113,7 @@ def install_handler(home, mode, project_root=None, project_cwds=(), preserve_exi
     if any(not path.is_dir() or path == root or not path.is_relative_to(root) for path in nested):
         raise ValueError("Each project cwd must be an exact nested directory under the project root")
     script = Path(__file__).resolve().with_name("auto_amp.py")
-    for name in ("auto_amp.py", "workspace.py", "consult.py", "thread_guard.py"):
+    for name in ("auto_amp.py", "workspace.py", "consult.py", "thread_guard.py", "range_stop.py"):
         if not script.with_name(name).is_file():
             raise ValueError("Incomplete Amp installation")
     launcher = Path("C:/Windows/py.exe")
@@ -129,6 +129,8 @@ def install_handler(home, mode, project_root=None, project_cwds=(), preserve_exi
     spec = {"type": "command", "command": command, "timeout": 150}
     guard = [*prefix, "-I", "-B", str(script.with_name("thread_guard.py"))]
     guard_command = subprocess.list2cmdline(guard) if os.name == "nt" else shlex.join(guard)
+    stop = [*prefix, "-I", "-B", str(script.with_name("range_stop.py"))]
+    stop_command = subprocess.list2cmdline(stop) if os.name == "nt" else shlex.join(stop)
     path = home/"hooks.json"
     home.mkdir(parents=True, exist_ok=True)
     if path.is_symlink():
@@ -167,6 +169,24 @@ def install_handler(home, mode, project_root=None, project_cwds=(), preserve_exi
             handler = {"type": "command", "command": guard_command,
                        "timeout": 10, "statusMessage": "AMP " + event}
             hooks.setdefault(event, []).append({"hooks": [handler]})
+    stop_seen = False
+    for event, groups in hooks.items():
+        for group in groups:
+            for handler in group["hooks"]:
+                if "range_stop.py" not in str(handler.get("command", "")):
+                    continue
+                if (event != "Stop" or stop_seen or group.get("matcher")
+                        or handler.get("type") != "command" or handler.get("command") != stop_command
+                        or handler.get("timeout") != 10):
+                    raise ValueError("Review conflicting AMP Stop handlers before installing")
+                # Preserve the exact legacy handler for Codex's trust identity.
+                if handler.get("statusMessage") not in (None, "AMP Stop"):
+                    raise ValueError("Review conflicting AMP Stop handlers before installing")
+                stop_seen = True
+    if not stop_seen:
+        hooks.setdefault("Stop", []).append({"hooks": [{
+            "type": "command", "command": stop_command, "timeout": 10, "statusMessage": "AMP Stop"
+        }]})
     if original is not None:
         if json.loads(original) == data:
             return path
@@ -200,4 +220,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
     print(install(Path(os.environ.get("CODEX_HOME", Path.home()/".codex")),
                   args.mode, args.project_root, args.project_cwd, args.preserve_existing, args.enable_feature))
-    print("Review all five AMP hooks in Codex. Host trust settings are unchanged.")
+    print("Review all six AMP hooks in Codex. Host trust settings are unchanged.")

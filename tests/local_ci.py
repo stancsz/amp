@@ -21,6 +21,8 @@ python -B tests/review.py
 python -B tests/install.py
 python -B tests/install_hook_feature.py
 python -B tests/thread_guard.py
+python -I -B tests/install_stop.py
+python -I -B tests/range_stop.py
 python -B tests/swarm_sync.py
 python -B tests/cost_setup.py
 python -B tests/delivery_evidence.py

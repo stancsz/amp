@@ -7,6 +7,9 @@ import re
 import sys
 import time
 from uuid import UUID
+
+# Codex invokes hooks with -I, which excludes the script directory.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import workspace
 
 HOLD = re.compile(

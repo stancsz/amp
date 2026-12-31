@@ -1,8 +1,11 @@
 import hashlib
 import json
+import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from uuid import uuid4
 
@@ -51,6 +54,17 @@ class ScopedStop(unittest.TestCase):
         self.assertEqual(answer["decision"], "block")
         self.assertNotIn("private-canary", str(answer))
         self.assertEqual(self.call(), {})
+
+    def test_isolated_registered_command_loads_handler(self):
+        scope = json.loads(self.scope.read_text())
+        scope["until"] = time.time() + 600
+        self.scope.write_text(json.dumps(scope))
+        script = Path(hook.__file__).resolve()
+        result = subprocess.run([sys.executable, "-I", "-B", str(script)],
+            input=json.dumps(self.event), text=True, capture_output=True,
+            env=dict(os.environ, CODEX_HOME=str(self.home)), check=True)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(json.loads(result.stdout).get("decision"), "block")
 
     def test_remaining_uncertainty_requires_explicit_followup(self):
         msg = "The next safe check is a distance test. The remaining uncertainty is surface placement."

@@ -45,7 +45,7 @@ For lightweight delegation, review the [short global AGENTS.md reference](../set
 
 ## Set up a project
 
-The Codex installer copies the CLI and both skills and enables five AMP hooks by default. Global instructions require separate setup. Use `--no-hook` to preserve existing hook settings.
+The Codex installer copies the CLI and both skills and enables six AMP hooks by default. Global instructions require separate setup. Use `--no-hook` to preserve existing hook settings.
 
 ### Optional cost-efficient setup
 
@@ -135,7 +135,7 @@ The [video guide](amp/references/video.md) lists optional local dependencies. Se
 
 ## Codex stall detection
 
-The Codex installer registers the [Amp hooks](amp/SKILL.md#automatic-stall-detection) by default and enables the hooks feature. The five events are SessionStart, UserPromptSubmit, SubagentStart, PreToolUse and PostToolUse. Hooks supply guidance and signals when Codex invokes them. Review trust in Codex after installation. Use `--no-hook` to leave hook settings unchanged. For an existing install, run
+The Codex installer registers the [Amp hooks](amp/SKILL.md#automatic-stall-detection) by default and enables the hooks feature. The six events are SessionStart, UserPromptSubmit, SubagentStart, PreToolUse, PostToolUse and Stop. Hooks supply guidance and signals when Codex invokes them. Stop follows the [scoped follow-up rules](../docs/range-stop.md) and remains inactive without an approved private scope. Review trust in Codex after installation. Use `--no-hook` to leave hook settings unchanged. For an existing install, run
 
 ```sh
 python -I -B "$HOME/.agents/skills/amp/scripts/install_hook.py" --mode detect

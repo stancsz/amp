@@ -101,6 +101,25 @@ class GuardTests(unittest.TestCase):
         self.plan(agent_id="child", turn="child-turn")
         self.denied(self.tool("Bash", {"command": "cargo test"}, agent_id="unknown"))
 
+    def test_legacy_worker_rejoins_only_on_matching_parent_plan(self):
+        child = dict(agent_id="legacy", turn="child-turn")
+        cmd = {"command": self.command()}
+        self.denied(self.tool("Bash", cmd, **child))
+        self.plan()
+        self.denied(self.tool("Bash", {"command": self.command().replace("retry", "other")}, **child))
+        self.denied(self.tool("Bash", cmd, parent_tool_use_id="unknown", **child))
+        self.plan(**child)
+        self.assertEqual(self.tool("Bash", {"command": "cargo test"}, **child), {})
+        child["turn"] = "followup"
+        self.denied(self.tool("apply_patch", {}, **child))
+        self.plan(**child)
+        self.event("UserPromptSubmit", turn_id="new", prompt="New instructions")
+        self.denied(self.tool("Bash", cmd, **child))
+        self.plan(turn="new")
+        self.plan(**child)
+        state = json.loads(guard.state_path("session-1").read_text())
+        self.assertEqual(state["records"]["legacy"]["parent"], "root")
+
     def test_resume_preserves_and_new_prompt_invalidates(self):
         self.plan()
         self.event("SessionStart", source="resume")

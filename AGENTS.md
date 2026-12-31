@@ -18,7 +18,7 @@ Run CI/CD only locally with `python tests/local_ci.py` and on Linux also `python
 
 ## Codex Amp hooks
 
-The Codex installer enables Amp hooks by default for SessionStart, UserPromptSubmit, SubagentStart, PreToolUse and PostToolUse. Use `--no-hook` to leave hook settings unchanged. Review trust in Codex. Hooks provide guidance when events are surfaced and do not guarantee compliance. For multi-step work, plan and execute using AMP, retain the task ID, and link each delegated child record to the parent task. Preserve the decision and consultation allowance across handoffs.
+The Codex installer enables Amp hooks by default for SessionStart, UserPromptSubmit, SubagentStart, PreToolUse, PostToolUse and Stop. Use `--no-hook` to leave hook settings unchanged. Review trust in Codex. Hooks provide guidance when events are surfaced and do not guarantee compliance. Stop follow-up requires an explicitly approved, private scoped diagnostic. For multi-step work, plan and execute using AMP, retain the task ID, and link each delegated child record to the parent task. Preserve the decision and consultation allowance across handoffs.
 
 ## Global agent setup
 

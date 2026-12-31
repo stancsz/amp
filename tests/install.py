@@ -164,7 +164,7 @@ with tempfile.TemporaryDirectory() as temp:
     assert (skill / "references/watch.md").read_bytes() == (root / "skills/amp/references/watch.md").read_bytes()
     assert (skill / "SKILL.md").read_text(encoding="utf8").count("## Watch selected threads") == 1
     events = json.loads((home/".codex/hooks.json").read_text(encoding="utf8"))["hooks"]
-    assert set(events) == {"SessionStart", "UserPromptSubmit", "SubagentStart", "PreToolUse", "PostToolUse"}
+    assert set(events) == {"SessionStart", "UserPromptSubmit", "SubagentStart", "PreToolUse", "PostToolUse", "Stop"}
     assert (skill/"scripts/thread_guard.py").is_file()
     default_hooks = events["PostToolUse"]
     assert len(default_hooks) == 1
