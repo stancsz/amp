@@ -1,4 +1,4 @@
-"""Register one user-scoped Codex handler and optionally enable hooks."""
+"""Install AMP's five user-scoped Codex hooks."""
 import argparse
 import json
 import hashlib
@@ -113,7 +113,7 @@ def install_handler(home, mode, project_root=None, project_cwds=(), preserve_exi
     if any(not path.is_dir() or path == root or not path.is_relative_to(root) for path in nested):
         raise ValueError("Each project cwd must be an exact nested directory under the project root")
     script = Path(__file__).resolve().with_name("auto_amp.py")
-    for name in ("auto_amp.py", "workspace.py", "consult.py"):
+    for name in ("auto_amp.py", "workspace.py", "consult.py", "thread_guard.py"):
         if not script.with_name(name).is_file():
             raise ValueError("Incomplete Amp installation")
     launcher = Path("C:/Windows/py.exe")
@@ -127,6 +127,8 @@ def install_handler(home, mode, project_root=None, project_cwds=(), preserve_exi
         raise ValueError("Unsafe shell metacharacter in installation path")
     command = subprocess.list2cmdline(argv) if os.name == "nt" else shlex.join(argv)
     spec = {"type": "command", "command": command, "timeout": 150}
+    guard = [*prefix, "-I", "-B", str(script.with_name("thread_guard.py"))]
+    guard_command = subprocess.list2cmdline(guard) if os.name == "nt" else shlex.join(guard)
     path = home/"hooks.json"
     home.mkdir(parents=True, exist_ok=True)
     if path.is_symlink():
@@ -137,18 +139,42 @@ def install_handler(home, mode, project_root=None, project_cwds=(), preserve_exi
     existing = [(event, handler) for event, groups in hooks.items()
                 for group in groups for handler in group["hooks"]
                 if "auto_amp.py" in str(handler)]
-    if preserve_existing and existing:
+    if existing:
         if len(existing) != 1 or existing[0][0] != "PostToolUse":
             raise ValueError("Review duplicate or misplaced Amp hooks before installing")
-        return path
-    for groups in hooks.values():
+        current = existing[0][1]
+        if current.get("command") != command and not preserve_existing:
+            raise ValueError("Review the existing Amp hook before changing its scope")
+        current["statusMessage"] = "AMP PostToolUse"
+    else:
+        spec["statusMessage"] = "AMP PostToolUse"
+        hooks.setdefault("PostToolUse", []).append({"hooks": [spec]})
+
+    events = ("SessionStart", "UserPromptSubmit", "SubagentStart", "PreToolUse")
+    seen = set()
+    for event, groups in hooks.items():
         for group in groups:
             for handler in group["hooks"]:
-                if handler == spec and group in hooks.get("PostToolUse", []):
-                    return path
-                if "auto_amp.py" in str(handler):
-                    raise ValueError("Review the existing Amp hook before changing its scope")
-    hooks.setdefault("PostToolUse", []).append({"hooks": [spec]})
+                if "thread_guard.py" not in handler.get("command", ""):
+                    continue
+                if (event not in events or event in seen or group.get("matcher")
+                        or handler.get("command") != guard_command):
+                    raise ValueError("Review conflicting AMP thread guards before installing")
+                handler["statusMessage"] = "AMP " + event
+                seen.add(event)
+    for event in events:
+        if event not in seen:
+            handler = {"type": "command", "command": guard_command,
+                       "timeout": 10, "statusMessage": "AMP " + event}
+            hooks.setdefault(event, []).append({"hooks": [handler]})
+    if original is not None:
+        if json.loads(original) == data:
+            return path
+        backups = home.parent / ".amp-backups"
+        backups.mkdir(parents=True, exist_ok=True)
+        archive = Path(tempfile.mkdtemp(prefix="hooks-", dir=backups))
+        (archive / "hooks.json").write_bytes(original)
+        print("Previous hooks saved in", archive)
     temp = path.with_name(f".amp-hooks-{os.getpid()}.tmp")
     with temp.open("x", encoding="utf8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
@@ -168,10 +194,10 @@ if __name__ == "__main__":
     parser.add_argument("--project-root", type=Path)
     parser.add_argument("--project-cwd", action="append", type=Path, default=[])
     parser.add_argument("--preserve-existing", action="store_true",
-                        help="Keep an existing single Amp hook and its scope unchanged")
-    parser.add_argument("--enable-feature", action="store_true",
+                        help="Preserve the existing AMP detector and its scope while installing lifecycle hooks")
+    parser.add_argument("--enable-feature", action=argparse.BooleanOptionalAction, default=True,
                         help="Back up and enable Codex's hooks feature without changing trust")
     args = parser.parse_args()
     print(install(Path(os.environ.get("CODEX_HOME", Path.home()/".codex")),
                   args.mode, args.project_root, args.project_cwd, args.preserve_existing, args.enable_feature))
-    print("Review the hook in Codex. Host trust settings are unchanged.")
+    print("Review all five AMP hooks in Codex. Host trust settings are unchanged.")

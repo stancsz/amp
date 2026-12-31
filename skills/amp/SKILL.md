@@ -206,11 +206,25 @@ Inspect the exact artifact and target directly first. If evidence is missing, ga
 
 The automatic handler requests the routine tier for diagnosis. Escalate consequential recovery to the strong tier when Sol fails to resolve it or the recovery threshold is reached. Verify the served model from the receipt.
 
-Amp includes one PostToolUse handler (`scripts/auto_amp.py`). A normal install leaves hook settings alone. The hook installer (`scripts/install_hook.py`) defaults to local detection. For automatic consultation in one project, use `--mode selected --project-root PATH`. Add `--project-cwd PATH` for each permitted nested directory. Use absolute paths to existing directories. Only exact matches qualify. Replace legacy `--project` and `--warlink` registrations before enabling hooks. Review the command in Codex and avoid duplicate registrations. Choose `--mode all` only if you intend to allow consultations across projects.
+Codex installation enables the Amp hooks by default. The installer registers SessionStart, UserPromptSubmit, SubagentStart, PreToolUse and PostToolUse. Use `--no-hook` to leave hook registration unchanged. The hooks provide context and detect relevant signals when Codex surfaces events. They cannot guarantee that an agent follows instructions. Review hook trust in Codex. For selected project scope, run `python skills/amp/scripts/install_hook.py --mode selected --project-root PATH` from the checkout. Add `--project-cwd PATH` for each permitted nested directory. Use absolute paths to existing directories. Choose `--mode all` only to permit consultations across projects. Avoid duplicate registrations.
+
+### Initialize a Codex thread
+
+Review the five AMP entries in `/hooks` after installation or upgrade and restart Codex to reload cached commands. SessionStart and UserPromptSubmit supply guidance. SubagentStart links a worker to its parent. Each worker, including Luna, must load $amp, declare its own task and execute with AMP under the parent grant. Never borrow the parent's plan as initialization.
+
+Use the exact command supplied by the hook in a standalone shell call. Replace the task slug, goal and acceptance checks with the current assignment. For example, from the repository root
+
+~~~text
+python -I -B "skills/amp/scripts/thread_guard.py" plan --task retry-fix --goal 'Fix retry handling' --checks 'Retry regression passes'
+~~~
+
+PreToolUse binds the declaration to the host session and agent before allowing changes. Until then it permits limited reads and initialization. If blocked, retry with the supplied absolute path. For a missing parent link, resume from the initialized parent and verify SubagentStart is active. The declaration records intent only. Continue with AMP workspace notes, decision checks, execution and delivery. It grants no permissions or extra consultations. Scheduled [Watch](references/watch.md) checks stay thread-only. Enforcement depends on trusted hooks and host event coverage.
+
+### PostToolUse detection
 
 The handler checks for repeated failures, ineffective changes and related regressions after tool results. A successful rerun clears the failed operation. The handler cannot see a final answer written after the last tool call. Before ending a turn, compare the actual outcome with the request. If a local check passed but the result still fails, report what changed, what remains wrong and which check would distinguish the remaining causes. Test any advice before acting on it.
 
-Create .codex/NO_AUTO_AMP in a working directory to opt out. NO_DISPATCH on its own line in task scratch holds calls. A fresh thread without kickoff gets a private ledger at its first signal. Keep the same task across retries. An active journal, conflicting receipts or missing evidence require manual reconciliation. When a host does not surface hook events, use the manual check below.
+Create .codex/NO_AUTO_AMP in a working directory to opt out of automatic consultation. This does not disable the initialization guard. NO_DISPATCH on its own line in task scratch holds calls. A fresh thread without kickoff gets a private ledger at its first signal. Keep the same task across retries. An active journal, conflicting receipts or missing evidence require manual reconciliation. When a host does not surface hook events, use the manual check below.
 
 At each failed prediction, resume and ten-minute checkpoint, update the same symptom's consecutive ineffective attempts, related symptoms and minutes of active debugging since measurable progress. Reframing the same edit, compiling or changing agents does not reset them. Run the offline check (`scripts/consult.py`) before another edit. Example with two affected regions and a weak result:
 

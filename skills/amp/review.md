@@ -16,7 +16,7 @@ Routine skips tickets. For other work, use immutable snapshots and include all a
 
 Use the exact link printed by review.py, with forward slashes and URL-escaped special characters. Historical tickets retain their original format.
 
-Wait for scale success before expansion. Final requires integrated output, corrections, independent QA and all applicable permissions. Freeze outcomes and evidence before final submission. On rejection record reason, correct and resubmit. Changed files invalidate approvals. For scope changes start a linked new task. If rollout unavailable, keep pending. Gate checks local records at workspace completion. It cannot prove perception, prevent edits to local files, or gate direct native commands. Do not enable global hooks.
+Wait for scale success before expansion. Final requires integrated output, corrections, independent QA and all applicable permissions. Freeze outcomes and evidence before final submission. On rejection record reason, correct and resubmit. Changed files invalidate approvals. For scope changes start a linked new task. If rollout unavailable, keep pending. Gate checks local records at workspace completion. It cannot prove perception, prevent edits to local files, or gate direct native commands. The review command leaves global hook settings unchanged.
 
 ## Watcher regression cases
 

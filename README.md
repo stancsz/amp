@@ -28,7 +28,7 @@ Preview the rules with `python tools/install.py --setup preview --mode balanced`
   <img src="assets/range07/entry.gif" width="49%" alt="Walking into lane 07 toward the white target">
   <img src="assets/range07/reload.gif" width="49%" alt="The first movement of a reload">
 </p>
-<p align="center"><sub>Warlink Range 07 · Silent gameplay excerpts · <a href="NOTICE.md">Credits</a></sub></p>
+<p align="center"><sub>Gameplay study · Silent gameplay excerpts · <a href="NOTICE.md">Credits</a></sub></p>
 
 Watch the left hand begin to reload. If a few frames went missing, would a handful of sharp screenshots give it away?
 

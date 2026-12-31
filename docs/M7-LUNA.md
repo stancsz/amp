@@ -2,7 +2,7 @@
 
 **Next deliverable — M7B.** Track open outcomes and advice across a handoff using the [frozen M7A policy and scorer](research/2026-12-20-m7a/README.md). [Why this comes first](research/2026-12-20-luna-guidance/README.md) · [Roadmap](ROADMAP.md)
 
-The goal is for Luna to choose the right verification step on unfamiliar work before receiving the same correction again. M7A verifies synthetic records. M7B through M7E remain proposals. Keep the standalone CLI at one request per consultation, global hooks off and live inference outside CI.
+The goal is for Luna to choose the right verification step on unfamiliar work before receiving the same correction again. M7A verifies synthetic records. M7B through M7E remain proposals. Keep the standalone CLI at one request per consultation, hook tests isolated and live inference outside CI.
 
 ## Applying the research policy
 

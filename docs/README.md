@@ -8,7 +8,7 @@ Our [North Star](NORTH_STAR.md) is to discover where Luna benefits from Astra’
 
 - [Install and use amp](../skills/README.md) · [Attach files](reference/ATTACHMENTS.md) · [中文介绍](../README.zh-CN.md)
 - [Roadmap](ROADMAP.md) · [Current milestone · Luna’s independent judgment](M7-LUNA.md)
-- [Blind spots from Warlink and Lite Cowork](BLINDSPOT.md) · [Research notebook](RESEARCH.md)
+- [Blind spots from Project A and Lite Cowork](BLINDSPOT.md) · [Research notebook](RESEARCH.md)
 
 ## Technical reference
 
