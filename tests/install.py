@@ -8,11 +8,63 @@ import tempfile
 import importlib.util
 import runpy
 import shutil
+import shlex
+import tomllib
 from unittest.mock import patch
 
 root = Path(__file__).resolve().parents[1]
 exe = "amp.exe" if os.name == "nt" else "amp"
 binary = Path(os.environ.get("AMP_BIN") or root / "target/debug" / exe).resolve()
+
+
+def check_default_install(home):
+    """Check actual installed paths, labels and feature settings after the CLI runs."""
+    skill = home / ".agents/skills/amp"
+    swarm = home / ".agents/skills/amp-swarm"
+    assert set((home / ".agents").rglob("SKILL.md")) == {skill / "SKILL.md", swarm / "SKILL.md"}
+    for destination, source in ((skill, root / "skills/amp"), (swarm, root / "skills/amp-swarm")):
+        assert (destination / "SKILL.md").read_bytes() == (source / "SKILL.md").read_bytes()
+    hooks_path = home / ".codex/hooks.json"
+    config_path = home / ".codex/config.toml"
+    hooks = json.loads(hooks_path.read_bytes())["hooks"]
+    expected = {
+        "SessionStart": "thread_guard.py", "UserPromptSubmit": "thread_guard.py",
+        "SubagentStart": "thread_guard.py", "PreToolUse": "thread_guard.py",
+        "PostToolUse": "auto_amp.py", "Stop": "range_stop.py",
+    }
+    assert set(hooks) == set(expected), hooks
+    launcher = Path("C:/Windows/py.exe")
+    prefix = ([str(launcher), f"-{sys.version_info.major}.{sys.version_info.minor}"]
+              if os.name == "nt" and launcher.is_file() else [sys.executable])
+    assert Path(prefix[0]).is_file()
+    for event, name in expected.items():
+        group, = hooks[event]
+        assert not group.get("matcher"), (event, group)
+        handler, = group["hooks"]
+        script = skill / "scripts" / name
+        assert script.is_file(), script
+        argv = [*prefix, "-I", "-B", str(script)]
+        if event == "PostToolUse":
+            argv.extend(["--mode", "detect"])
+        command = subprocess.list2cmdline(argv) if os.name == "nt" else shlex.join(argv)
+        assert handler["type"] == "command" and handler["command"] == command, (event, handler)
+        assert handler["statusMessage"] == "AMP " + event, (event, handler)
+    assert tomllib.loads(config_path.read_text(encoding="utf8"))["features"]["hooks"] is True
+    return hooks_path.read_bytes(), config_path.read_bytes()
+
+
+def python_version_preflight():
+    with tempfile.TemporaryDirectory() as temp:
+        home = Path(temp) / "unmodified-home"
+        argv = ["install.py", "--home", str(home), "--binary", str(binary)]
+        with patch.object(sys, "argv", argv), patch.object(sys, "version_info", (3, 10, 0)):
+            try:
+                runpy.run_path(str(root / "tools/install.py"), run_name="__main__")
+            except SystemExit as error:
+                assert error.code == 2
+            else:
+                raise AssertionError("Default hooks accepted Python 3.10")
+        assert not home.exists()
 
 
 def provider_fixtures():
@@ -106,6 +158,7 @@ def provider_fixtures():
             check_sentinels()
 
 
+python_version_preflight()
 provider_fixtures()
 if "--provider-fixtures" in sys.argv:
     print("Provider fixtures passed.")
@@ -116,6 +169,7 @@ with tempfile.TemporaryDirectory() as temp:
     cmd = [sys.executable, str(root / "tools/install.py"), "--home", str(home)]
     fresh = cmd + ["--binary", str(binary)]
     subprocess.run(fresh, check=True)
+    default_hook_state = check_default_install(home)
     skill = home / ".agents/skills/amp"
     installed = home / ".cargo/bin" / exe
     # The installed pair must include the active guidance and every enforcement path.
@@ -240,6 +294,7 @@ with tempfile.TemporaryDirectory() as temp:
     (skill / "local-marker").write_text("old", encoding="utf8")
     previous = set((home / ".amp-backups").iterdir())
     subprocess.run(fresh + ["--upgrade"], check=True)
+    assert check_default_install(home) == default_hook_state
     backup, = set((home / ".amp-backups").iterdir()) - previous
     assert not (skill / "local-marker").exists()
     assert swarm_guide.read_bytes() == (root / "skills/amp-swarm/SKILL.md").read_bytes()

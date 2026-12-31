@@ -9,7 +9,7 @@ import sys
 
 def _command(script: Path) -> str:
     launcher = Path("C:/Windows/py.exe")
-    argv = ([str(launcher), "-3.14"] if os.name == "nt" and launcher.is_file()
+    argv = ([str(launcher), f"-{sys.version_info.major}.{sys.version_info.minor}"] if os.name == "nt" and launcher.is_file()
             else [sys.executable])
     argv.extend(["-I", "-B", str(script)])
     if os.name == "nt" and any(any(c in arg for c in '&|<>^%!\r\n"$;()') for arg in argv):
@@ -54,6 +54,7 @@ def install(home: Path) -> Path:
                     if (event == "Stop" and not group.get("matcher") and not found_exact_stop
                             and handler in (spec, legacy)):
                         found_exact_stop = True
+                        handler["statusMessage"] = "AMP Stop"
                     else:
                         raise ValueError("Review the existing scoped Stop handler before changing it")
     if found_exact_stop and json.loads(original) == data:

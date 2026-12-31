@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 from unittest.mock import patch
 
 
@@ -14,6 +15,13 @@ MODULE_PATH = ROOT / "skills/amp/scripts/install_stop.py"
 spec = importlib.util.spec_from_file_location("install_stop", MODULE_PATH)
 installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
+
+with patch.object(installer, "os", SimpleNamespace(name="nt")), \
+     patch.object(installer, "sys", SimpleNamespace(version_info=SimpleNamespace(major=3, minor=13),
+                                                   executable="python")), \
+     patch.object(Path, "is_file", return_value=True):
+    command = installer._command(Path("C:/skills/range_stop.py"))
+    assert "-3.13" in command and "-3.14" not in command
 
 
 with tempfile.TemporaryDirectory(prefix="amp-stop-install-") as temp:
@@ -48,19 +56,44 @@ with tempfile.TemporaryDirectory(prefix="amp-stop-install-") as temp:
     assert "range_stop.py" in handler["command"]
     assert "-I" in handler["command"] and "-B" in handler["command"]
     if os.name == "nt":
-        assert "py.exe" in handler["command"] and "-3.14" in handler["command"]
+        assert "py.exe" in handler["command"] and f"-{sys.version_info.major}.{sys.version_info.minor}" in handler["command"]
+    hook_spec = importlib.util.spec_from_file_location("install_hook", MODULE_PATH.with_name("install_hook.py"))
+    hook_installer = importlib.util.module_from_spec(hook_spec)
+    hook_spec.loader.exec_module(hook_installer)
+    other_home = Path(temp) / "main-installer" / ".codex"
+    main_path = hook_installer.install_handler(other_home, "detect")
+    main_stop, = json.loads(main_path.read_bytes())["hooks"]["Stop"][0]["hooks"]
+    assert main_stop == handler
     before_repeat = hooks_path.read_bytes()
     installer.install(home)
     assert hooks_path.read_bytes() == before_repeat
     assert config.read_bytes() == config_bytes
 
-    # Preserve a previously trusted, unlabeled legacy handler byte-for-byte.
+    # Upgrade only the exact unlabeled legacy handler in place.
     legacy = json.loads(before_repeat)
     legacy["hooks"]["Stop"][-1]["hooks"][0].pop("statusMessage")
     hooks_path.write_text(json.dumps(legacy), encoding="utf8")
-    legacy_bytes = hooks_path.read_bytes()
     installer.install(home)
-    assert hooks_path.read_bytes() == legacy_bytes
+    assert json.loads(hooks_path.read_bytes()) == installed
+    upgraded_bytes = hooks_path.read_bytes()
+    installer.install(home)
+    assert hooks_path.read_bytes() == upgraded_bytes
+    for conflict in ("metadata", "duplicate"):
+        broken = json.loads(upgraded_bytes)
+        group = broken["hooks"]["Stop"][-1]
+        if conflict == "metadata":
+            group["hooks"][0]["statusMessage"] = "Custom label"
+        else:
+            broken["hooks"]["Stop"].append(group)
+        hooks_path.write_text(json.dumps(broken), encoding="utf8")
+        before = hooks_path.read_bytes()
+        try:
+            installer.install(home)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"{conflict} conflict was not rejected")
+        assert hooks_path.read_bytes() == before
 
     # Refuse a differently scoped or configured registration of the same script.
     hooks_path.write_text(json.dumps({"hooks": {"PostToolUse": [{"hooks": [
