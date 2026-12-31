@@ -57,9 +57,52 @@ def unchanged_request(path, turn, digest):
     return active and found
 
 
+def unchanged_direct_request(path, turn, digest):
+    """Require one exact direct prompt in the current turn, with no steering."""
+    active = found = context_seen = False
+    with path.open("rb") as stream:
+        for line in stream:
+            if b'"turn_context"' in line[:160]:
+                active = json.loads(line)["payload"].get("turn_id") == turn
+                continue
+            if not active:
+                continue
+            record = json.loads(line)
+            item = record.get("payload", {})
+            if record.get("type") == "event_msg" and item.get("type") == "user_message":
+                return False
+            if record.get("type") != "response_item":
+                continue
+            if (item.get("type") in ("function_call", "function_call_output")
+                    and item.get("namespace") == "codex_app"
+                    and item.get("name") == "send_message_to_thread"):
+                return False
+            if item.get("role") != "user":
+                continue
+            content = item.get("content")
+            if not isinstance(content, list) or not content or any(
+                    not isinstance(c, dict) or c.get("type") != "input_text"
+                    or not isinstance(c.get("text"), str) for c in content):
+                return False
+            texts = [c["text"] for c in content]
+            # Codex supplies these two context blocks before the initial prompt.
+            if (not found and not context_seen and len(texts) == 2
+                    and texts[0].startswith("# AGENTS.md instructions\n\n<INSTRUCTIONS>")
+                    and texts[0].rstrip().endswith("</INSTRUCTIONS>")
+                    and texts[1].startswith("<environment_context>")
+                    and texts[1].rstrip().endswith("</environment_context>")):
+                context_seen = True
+                continue
+            if found or len(texts) != 1 or hashlib.sha256(texts[0].encode()).hexdigest() != digest:
+                return False
+            found = True
+    return active and found
+
+
 def authorized_cwds(scope):
-    """Return explicit v2 cwd authority; legacy or ambiguous scopes fail closed."""
-    if scope.get("scope_version") != 2:
+    """Return explicit v2/v3 cwd authority; ambiguous scopes fail closed."""
+    if not (scope.get("scope_version") == 2 or
+            scope.get("scope_version") == 3 and scope.get("request_kind") == "direct"):
         return None
     root_value = scope.get("root")
     values = scope.get("allowed_cwds")
@@ -138,7 +181,8 @@ def decide(event, home, clock=time.time):
         if not normal.is_relative_to(sessions) or not normal.samefile(path):
             return {}
         path = normal
-    if not unchanged_request(path, turn, scope["prompt_sha256"]):
+    check_request = unchanged_direct_request if scope.get("scope_version") == 3 else unchanged_request
+    if not check_request(path, turn, scope["prompt_sha256"]):
         note("request-mismatch")
         return {}
     if config.read_bytes() != raw or clock() >= scope["until"]:

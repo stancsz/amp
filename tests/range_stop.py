@@ -66,6 +66,63 @@ class ScopedStop(unittest.TestCase):
         self.assertEqual(result.stderr, "")
         self.assertEqual(json.loads(result.stdout).get("decision"), "block")
 
+    def test_direct_scope_requires_exact_prompt_without_steering(self):
+        scope = json.loads(self.scope.read_text())
+        scope.update(scope_version=3, request_kind="direct")
+        self.scope.write_text(json.dumps(scope))
+        turn = self.event["turn_id"]
+        digest = hashlib.sha256(b"private-canary").hexdigest()
+
+        def user(*texts):
+            self.append("response_item", type="message", role="user",
+                        content=[dict(type="input_text", text=t) for t in texts])
+
+        self.log.unlink()
+        self.append("turn_context", turn_id=turn)
+        user("# AGENTS.md instructions\n\n<INSTRUCTIONS>rules</INSTRUCTIONS>",
+             "<environment_context>cwd</environment_context>")
+        user("private-canary")
+        self.assertTrue(hook.unchanged_direct_request(self.log, turn, digest))
+        self.assertEqual(self.call()["decision"], "block")
+        user("additional steering")
+        self.assertFalse(hook.unchanged_direct_request(self.log, turn, digest))
+        self.assertFalse(self.call())
+
+    def test_direct_scope_rejects_missing_or_ambiguous_evidence(self):
+        turn = self.event["turn_id"]
+        digest = hashlib.sha256(b"private-canary").hexdigest()
+        for kind, payload in (
+            ("response_item", dict(type="message", role="user",
+                                   content=[dict(type="input_text", text="different")])),
+            ("event_msg", dict(type="user_message", message="steering")),
+            ("response_item", dict(type="function_call_output", namespace="codex_app",
+                                   name="send_message_to_thread", output="delegation")),
+        ):
+            with self.subTest(kind=kind, payload=payload):
+                self.log.unlink()
+                self.append("turn_context", turn_id=turn)
+                self.append(kind, **payload)
+                self.assertFalse(hook.unchanged_direct_request(self.log, turn, digest))
+        self.log.unlink()
+        self.append("turn_context", turn_id=turn)
+        self.assertFalse(hook.unchanged_direct_request(self.log, turn, digest))
+
+    def test_direct_scope_rejects_named_delegation_calls_and_outputs(self):
+        turn = self.event["turn_id"]
+        digest = hashlib.sha256(b"private-canary").hexdigest()
+        for kind in ("function_call", "function_call_output"):
+            with self.subTest(kind=kind):
+                self.log.unlink()
+                self.append("turn_context", turn_id=turn)
+                self.append("response_item", type="message", role="user",
+                            content=[dict(type="input_text", text="private-canary")])
+                self.assertTrue(hook.unchanged_direct_request(self.log, turn, digest))
+                self.append("response_item", type=kind, namespace="codex_app",
+                            name="send_message_to_thread", call_id="fixture-call")
+                self.append("response_item", type="function_call_output",
+                            call_id="fixture-call", output="delivered")
+                self.assertFalse(hook.unchanged_direct_request(self.log, turn, digest))
+
     def test_remaining_uncertainty_requires_explicit_followup(self):
         msg = "The next safe check is a distance test. The remaining uncertainty is surface placement."
         self.assertFalse(self.call(last_assistant_message=msg))
