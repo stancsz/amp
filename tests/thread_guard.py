@@ -47,21 +47,54 @@ class GuardTests(unittest.TestCase):
         result = self.tool("Bash", {"command": self.command()}, **fields)
         self.assertNotIn("permissionDecision", result.get("hookSpecificOutput", {}))
 
-    def test_delegated_turn_requires_current_host_evidence(self):
-        self.plan()
-        self.tool("spawn_agent", {}, tool_use_id="pending")
-        state = guard.state_path(self.base["session_id"])
-        before = state.read_bytes()
-        path = self.cwd / "session.jsonl"
+    def delegation_rows(self):
         envelope = ("<codex_delegation>\n  <source_thread_id>01a2caf4-8377-70d2-8872-283a7e6f9d42"
                     "</source_thread_id>\n  <input>Use AMP\nCheck sync</input>\n</codex_delegation>")
-        rows = [
+        return [
             dict(type="session_meta", payload=dict(id="session-1")),
             dict(type="event_msg", payload=dict(type="task_started", turn_id="next")),
             dict(type="turn_context", payload=dict(turn_id="next", cwd=str(self.cwd))),
             dict(type="response_item", payload=dict(type="function_call_output", namespace="codex_app",
                                                     name="send_message_to_thread", output=envelope)),
         ]
+
+    def test_news_qa_handoff_after_agents_refresh(self):
+        self.plan()
+        path = self.cwd / "session.jsonl"
+        rows = self.delegation_rows()
+        meta = dict(turn_id="next", content_item_kinds=["agents_md.instructions"],
+                    content_item_metadata=[dict(provenance=dict(type="agents_md"))])
+        content = [dict(type="input_text", text="# AGENTS.md instructions")]
+        refresh = dict(type="message", role="user", content=content,
+                       internal_chat_message_metadata_passthrough=meta)
+
+        def attempt(message, suffix):
+            items = rows[:3] + [dict(type="response_item", payload=message),
+                                dict(type="world_state", payload={})] + suffix
+            path.write_text("".join(json.dumps(item) + "\n" for item in items), encoding="utf8")
+            return self.tool("exec_command", {"cmd": self.command()}, turn="next",
+                             transcript_path=str(path))
+
+        self.denied(attempt(refresh, []))
+        for bad in ({}, dict(meta, turn_id="old"), dict(meta, content_item_kinds=["user"]),
+                    dict(meta, content_item_metadata=[dict(provenance=dict(type="user"))])):
+            self.denied(attempt(dict(refresh, internal_chat_message_metadata_passthrough=bad), rows[3:]))
+        self.denied(attempt(dict(refresh, content=content * 2), rows[3:]))
+        self.denied(attempt(refresh, rows[3:] + [dict(type="response_item", payload=refresh)]))
+        result = attempt(refresh, rows[3:])
+        self.assertNotIn("permissionDecision", result["hookSpecificOutput"])
+        self.assertIn("declaration recorded", result["hookSpecificOutput"]["additionalContext"])
+        self.assertEqual(self.tool("apply_patch", {}, turn="next"), {})
+        self.denied(self.tool("apply_patch", {}, turn="tool-turn", transcript_path=str(path)))
+
+    def test_delegated_turn_requires_current_host_evidence(self):
+        self.plan()
+        self.tool("spawn_agent", {}, tool_use_id="pending")
+        state = guard.state_path(self.base["session_id"])
+        before = state.read_bytes()
+        path = self.cwd / "session.jsonl"
+        rows = self.delegation_rows()
+        envelope = rows[3]["payload"]["output"]
 
         def write(items):
             path.write_text("".join(json.dumps(row) + "\n" for row in items), encoding="utf8")

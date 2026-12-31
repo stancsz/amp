@@ -147,6 +147,21 @@ def heartbeat_tool(tool):
         or tool.startswith("mcp__") and tool.endswith(("__read_thread", "__send_message_to_thread")))
 
 
+def agents_refresh(payload, turn):
+    """Codex can refresh workspace guidance before dispatching a handoff."""
+    meta = payload.get("internal_chat_message_metadata_passthrough")
+    content = payload.get("content")
+    if not (payload.get("type") == "message" and payload.get("role") == "user"
+            and isinstance(meta, dict) and meta.get("turn_id") == turn
+            and meta.get("content_item_kinds") == ["agents_md.instructions"]
+            and isinstance(content, list) and len(content) == 1
+            and isinstance(content[0], dict) and content[0].get("type") == "input_text"):
+        return False
+    items = meta.get("content_item_metadata")
+    return (isinstance(items, list) and len(items) == 1 and isinstance(items[0], dict)
+            and items[0].get("provenance") == {"type": "agents_md"})
+
+
 def current_delegation(event, cwd):
     """Check host lifecycle evidence only on a mismatched root turn."""
     raw = event.get("transcript_path")
@@ -179,6 +194,9 @@ def current_delegation(event, cwd):
                 phase = 2 if (phase == 1 and payload.get("turn_id") == event["turn_id"]
                               and Path(payload["cwd"]) == Path(cwd)) else 0
             elif kind == "response_item" and phase == 2:
+                # Guidance alone never establishes a delegation.
+                if agents_refresh(payload, event["turn_id"]):
+                    continue
                 if (tag != "function_call_output" or payload.get("namespace") != "codex_app"
                         or payload.get("name") != "send_message_to_thread"):
                     return False
