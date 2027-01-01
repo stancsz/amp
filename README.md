@@ -1,29 +1,48 @@
-# AMP
+# AMP · Scale intelligence
 
-AMP is a coding agent skill and a Rust CLI. One agent investigates the problem, makes the change, and runs the checks. It can carry verified lessons from one session to the next in the same project.
+**Can $10 of inference do $1,000 worth of work?**
 
-[Install or upgrade](setup/README.md) · [简体中文](README.zh-CN.md) · [Contributing](CONTRIBUTING.md)
+That's AMP's 100× cost target. Put a 4B model in charge of the everyday work. Spend frontier-model tokens only on the decisions that hold it up.
 
-## Try AMP in Codex
+With tool plans from Astra, local Gemma 4 E4B went from **97 to 179 passes on 180 synthetic tasks**. Gemma wrote every final answer. On half the tasks, it never called Astra.
 
-[Install AMP](setup/README.md), restart Codex, and give it a task in your project.
+[Explore the experiment](docs/research/2026-12-21-4b-agent-v3/README.md) · [Install AMP](setup/README.md) · [简体中文](README.zh-CN.md) · [Contributing](CONTRIBUTING.md)
 
-> Use `$amp` to find out why archived notes disappear from search. Reproduce it with a failing test, fix it, and check that deleted notes still stay hidden.
+## The math behind 100×
 
-Look for the failing case, the change that fixed it, and the results of the checks the agent actually ran. If a check couldn't run, the agent should say what remains unverified.
+Suppose 1,000 tasks cost $1 each on your usual model. To finish the same work for $10, you could spend $5 running the small model on all 1,000 tasks and $5 on 100 short consultations at $0.05 each.
 
-For everyday tasks, invoke the skill in your prompt. You don't need to run the CLI yourself or configure an API key.
+That's a hypothetical budget, not measured savings or provider pricing. The test is **cost per verified result**. Count retries, local compute, and any work you have to redo. The experiment below measured task success, not dollars.
+
+## What helped the small model?
+
+Giving Gemma another try added seven passes. The biggest gain came when Astra could tell it **which tools to use and in what order**. A local runner executed the plan. Gemma read the results and made the decision.
+
+| Approach | Tasks passed |
+| --- | ---: |
+| Gemma alone | 97 / 180 |
+| Gemma with retries | 104 / 180 |
+| Gemma with tools and verbal hints from Astra | 135 / 180 |
+| **Gemma with executable tool plans from Astra** | **179 / 180** |
+| Astra alone | 180 / 180 |
+
+The study covered document synthesis, incident investigation, scheduling, unfamiliar APIs, new rules, and multi-step workflows. It used simulated tools and allowed up to three consultations per task. [See the one case Gemma missed and the study limits](docs/research/2026-12-21-4b-agent-v3/README.md).
+
+## What you can install today
+
+AMP is an agent skill and a Rust CLI. You supply the model and agent host. The installer doesn't bundle Gemma or reproduce the research workflow.
+
+Your agent does the work, checks the result, and saves useful lessons locally. If one decision blocks progress, you can review the exact question and authorize **one request** to Astra. Your agent still has to verify the advice.
+
+[Install AMP](setup/README.md), restart Codex, and try a task like this one.
+
+> `$amp` Reconcile these two sales reports. Trace the difference to individual orders and check that the totals balance. If the refund policy is ambiguous, show me the question before asking Astra.
+
+Routine work needs no extra API key. [Try the consultation flow offline](setup/README.md#try-it-offline) with a simulated response.
 
 ## Task telemetry
 
-Before substantive work, the agent checks the project's saved lessons against the current code. Afterward, it can record the outcome, the evidence, and a lesson worth reusing. In the search example, a useful lesson might be “Test archived and deleted notes separately when changing the index.”
-
-From the project directory, inspect the current lessons and the evidence behind a topic.
-
-```sh
-amp learnings
-amp telemetry history search
-```
+Run `amp learnings` to see what carries over to the next session in this project. Use `amp telemetry history` to inspect the evidence behind each lesson.
 
 The CLI stores summaries locally in plain text and never uploads them. Keep sensitive details out of records. Set `AMP_TELEMETRY=off` to disable reads and writes. [Manage or remove records](setup/README.md#task-telemetry).
 
