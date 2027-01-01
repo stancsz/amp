@@ -8,6 +8,16 @@ With tool plans from Astra, local Gemma 4 E4B went from **97 to 179 passes on 18
 
 [Explore the experiment](docs/research/2026-12-21-4b-agent-v3/README.md) · [Install AMP](setup/README.md) · [简体中文](README.zh-CN.md) · [Contributing](CONTRIBUTING.md)
 
+## Collaborate
+
+**What do you still pay Astra or Fable to do because a 4B model can't get it right?** That's the work I want to tackle next. My goal is to put frontier-level results within reach of more people, with a 4B model doing most of the work.
+
+- [Show me where 4B falls short](https://github.com/stancsz/amp/issues/new?template=4b-gap.md). Share a small, sanitized example, the result you need, and what AMP with your 4B model got wrong. No paid comparison run required.
+- [Help test a fix](https://github.com/stancsz/amp/issues/new?template=collaborate.md). Try a case on your setup and compare quality, retries, and cost per successful result.
+- [Research with me](https://github.com/stancsz/amp/issues/new?template=experiment.md). Propose a way to get the same quality with fewer paid calls, or share an experiment that failed.
+
+**My 3-day response SLA** starts when you submit a reproducible case. Within three calendar days, I'll post what I could reproduce and what I'll try next. I'll work on a fix and check it against your example. The deadline covers the first update. A fix may take longer.
+
 ## The math behind 100×
 
 Suppose 1,000 tasks cost $1 each on your usual model. To finish the same work for $10, you could spend $5 running the small model on all 1,000 tasks and $5 on 100 short consultations at $0.05 each.

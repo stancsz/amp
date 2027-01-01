@@ -8,6 +8,16 @@
 
 [看实验](docs/research/2026-12-21-4b-agent-v3/README.md) · [安装 AMP](setup/README.md) · [English](README.md) · [参与贡献](CONTRIBUTING.md)
 
+## 一起让 4B 挑大梁
+
+**你手上还有哪些活，4B 做不好，只能花钱请 Astra 或 Fable 来做？** 这就是我最想攻克的问题。我的研发目标是让更多人用得起原本只有贵模型才能交付的结果。
+
+- [把 4B 没做好的业务案例发给我](https://github.com/stancsz/amp/issues/new?template=4b-gap.md)。给一个脱敏的小例子，说清楚怎样才算合格、4B 配合 AMP 做错了什么。无需专门花钱跑大模型做对照。
+- [一起测试修复效果](https://github.com/stancsz/amp/issues/new?template=collaborate.md)。用你的设备和模型复测，看看质量有没有达标、重试了几次、做成一单到底花了多少钱。
+- [一起做研究](https://github.com/stancsz/amp/issues/new?template=experiment.md)。如果你有办法用更少的付费调用做到同样的效果，或者试过一条走不通的路，都欢迎分享。
+
+**我承诺在 3 个自然日内反馈复现进展（SLA）。** 从你提交可复现案例算起，我会在 Issue 里说明复现结果和下一步计划。我会跟进修复，用你的案例验证效果。3 天是首次反馈时限，具体修复时间取决于问题难度。
+
 ## 这笔账怎么算？
 
 假设你常用的模型平均每单花 1 美元，做完 1,000 单就要 1,000 美元。把预算压到 10 美元，一种分法是拿 5 美元让小模型跑完全部 1,000 单，剩下 5 美元留给 100 次关键咨询，每次 0.05 美元。
