@@ -69,8 +69,13 @@ def remove(path):
         path.unlink(missing_ok=True)
 
 
+COMPANIONS = ("design-principles", "project-goals", "empirical-research")
+PREVIOUS_AMP = {"SKILL.md": "c53a6b760b6a91578027f55f1606763b7bb426af438af2e0bb9c3bc48f1c2024"}
+
+
 def targets(home):
-    return {"binary": home / ".cargo/bin" / EXE, "skill": home / ".agents/skills/amp",
+    return {**{name: home / ".agents/skills" / name for name in COMPANIONS},
+            "binary": home / ".cargo/bin" / EXE, "skill": home / ".agents/skills/amp",
             "swarm": home / ".agents/skills/amp-swarm", "hooks": home / ".codex/hooks.json"}
 
 
@@ -177,7 +182,7 @@ def check_existing(paths, bundle):
         raise ValueError("Incomplete existing installation requires manual review")
     if skill.exists():
         actual = normalized_files(skill)
-        if actual != normalized_files(bundle) and actual != LEGACY:
+        if actual not in (normalized_files(bundle), PREVIOUS_AMP, LEGACY):
             raise ValueError("Customized or unknown AMP skill requires manual review")
     if swarm.exists():
         actual = normalized_files(swarm)
@@ -280,7 +285,7 @@ def transact(home, paths, sources, verify=None):
         if verify:
             verify(staged("binary"))
         # Detach hooks before changing scripts and attach the final hooks last.
-        order = ("hooks", "binary", "skill", "swarm")
+        order = ("hooks", "binary", *COMPANIONS, "skill", "swarm")
         for key in order:
             if key not in paths:
                 continue
@@ -330,11 +335,17 @@ def install(home, binary, upgrade=False):
     version = validate_binary(binary.resolve())
     if list(bundle.rglob("SKILL.md")) != [bundle / "SKILL.md"]:
         raise ValueError("Expected one AMP skill")
-    if not upgrade and any(paths[k].exists() for k in ("binary", "skill", "swarm")):
+    companions = {name: ROOT / "skills" / name for name in COMPANIONS}
+    for name, source in companions.items():
+        if not source.is_dir() or list(source.iterdir()) != [source / "SKILL.md"] or not (source / "SKILL.md").is_file():
+            raise ValueError(f"Expected a text-only skill at {source}")
+        if paths[name].exists() and normalized_files(paths[name]) != normalized_files(source):
+            raise ValueError(f"Customized or unknown {name} skill requires manual review")
+    if not upgrade and any(paths[k].exists() for k in ("binary", "skill", "swarm", *COMPANIONS)):
         raise ValueError("Existing installation. Inspect it before using --upgrade")
     check_existing(paths, bundle)
     personal_warnings(home)
-    sources = {"binary": binary.resolve(), "skill": bundle, "swarm": None}
+    sources = {"binary": binary.resolve(), "skill": bundle, "swarm": None, **companions}
     active = {k: v for k, v in paths.items() if k != "hooks"}
     if upgrade and paths["hooks"].exists():
         original = paths["hooks"].read_bytes()

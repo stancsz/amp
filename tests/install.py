@@ -32,6 +32,16 @@ class Installation(unittest.TestCase):
         patch.object(installer, "validate_binary", return_value="amp fixture").start()
         patch.object(installer, "ROOT", self.base).start()
         shutil.copytree(self.bundle, self.base / "skills/amp")
+        for name in installer.COMPANIONS:
+            shutil.copytree(ROOT / "skills" / name, self.base / "skills" / name)
+
+    def test_preserves_custom_companion(self):
+        installer.install(self.home, self.binary)
+        (self.paths["project-goals"] / "SKILL.md").write_text("personal", encoding="utf8")
+        before = self.state()
+        with self.assertRaisesRegex(ValueError, "project-goals"):
+            installer.install(self.home, self.binary, True)
+        self.assertEqual(before, self.state())
 
     def legacy(self):
         binary, skill, hooks = (self.paths[k] for k in ("binary", "skill", "hooks"))
@@ -190,8 +200,15 @@ class RealBinary(unittest.TestCase):
             backup = installer.install(home, binary)
             paths = installer.targets(home)
             installer.validate_binary(paths["binary"])
-            self.assertEqual(list((home / ".agents/skills").rglob("SKILL.md")),
-                             [paths["skill"] / "SKILL.md"])
+            entry = paths["skill"] / "SKILL.md"
+            expected = {entry}
+            for name in installer.COMPANIONS:
+                link = f"../{name}/SKILL.md"
+                self.assertIn(f"]({link})", entry.read_text(encoding="utf8"))
+                companion = (entry.parent / link).resolve()
+                self.assertIn(f"\nname: {name}\n", companion.read_text(encoding="utf8"))
+                expected.add(companion)
+            self.assertEqual(set((home / ".agents/skills").rglob("SKILL.md")), expected)
             self.assertFalse(paths["hooks"].exists())
             subprocess.run([sys.executable, "-B", str(ROOT / "tests/solo.py"),
                             "--bin", str(paths["binary"]), "--skill", str(paths["skill"] / "SKILL.md")],

@@ -13,6 +13,16 @@ Run relevant checks directly. Confirm that tests actually ran. An empty selectio
 
 Save a short private note outside the project only when useful. Record the goal, last verified state with revision and checks, remaining constraints and next check. On resume, inspect the working tree, compare it with the note and rerun affected checks. Keep consultation markers separate. Never repeat a possibly dispatched consultation after an interruption.
 
+## On-demand skills
+
+Handle routine work directly. When a decision needs one of the following skills, read its linked file relative to this SKILL.md and apply it yourself. Load only what the task needs, once per task. Honor explicit skill requests.
+
+- [Design principles](../design-principles/SKILL.md) when two worthwhile outcomes conflict and the priority is unclear.
+- [Project goals](../project-goals/SKILL.md) when a new project or substantial change needs success criteria or guardrails.
+- [Empirical research](../empirical-research/SKILL.md) when a consequential assumption can be tested or an improvement needs evidence.
+
+If several apply, resolve the trade-off, define success, then test the uncertain claim. Skip settled steps. Keep decisions in the current task unless the project calls for durable documentation.
+
 ## Optional Astra advice
 
 Consult only when an independent answer could improve the decision and the user has authorized the selected provider and material. Keep ownership of the work. Never send secrets, private data without permission, or unreviewed files.
