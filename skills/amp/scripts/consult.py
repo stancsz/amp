@@ -10,6 +10,12 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    from amp_limits import CONSULTATION_LIMIT
+finally:
+    sys.path.pop(0)
+
 MODEL = "gpt-6.2-sol"
 
 
@@ -309,7 +315,7 @@ def verify_checkpoint_response(scratch, event, response_path, observation):
             or binding.get("response_sha256") != digest(response)):
         raise ValueError("Response does not match the recorded checkpoint")
     marker_name = binding.get("marker", "")
-    if not re.fullmatch(r"consultation\.(0[1-9]|1[0-9]|20)\.once", marker_name):
+    if marker_name not in {f"consultation.{i:02}.once" for i in range(1, CONSULTATION_LIMIT + 1)}:
         raise ValueError("Invalid consultation marker")
     marker = scratch.with_name(marker_name)
     data = json.loads(response.read_text(encoding="utf-8"))
@@ -395,7 +401,7 @@ def main():
         parser.add_argument("--" + key, type=int, default=0)
     parser.add_argument("--negligible", action="store_true")
     parser.add_argument("--replacement", action="store_true")
-    parser.add_argument("--authorized-slot", type=int, choices=range(1, 21))
+    parser.add_argument("--authorized-slot", type=int, choices=range(1, CONSULTATION_LIMIT + 1))
     parser.add_argument("--attach", action="append", default=[])
     parser.add_argument("--tier", choices=["routine", "strong"], default="routine")
     parser.add_argument("--journal")
@@ -444,9 +450,6 @@ def main():
                     return 3
         print(json.dumps(report))
         return 2 if reasons else 0
-    skill = (Path(__file__).resolve().parents[1] / "SKILL.md").read_text(encoding="utf8")
-    if args.authorized_slot > 1 and "up to 20 focused consultations per task" not in skill:
-        parser.error("this bundle only permits one ordinary consultation")
     marker = args.scratch.with_name(f"consultation.{args.authorized_slot:02}.once")
     packet = sys.stdin.buffer.read()
     pqg = ({"candidate":args.pqg_candidate,"scratch":args.scratch,"root":args.pqg_project_root,

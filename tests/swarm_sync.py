@@ -21,11 +21,14 @@ class SyncTests(unittest.TestCase):
             guide = (home / ".agents/skills/amp-swarm/SKILL.md").read_text(encoding="utf8")
             self.assertIn("$amp-swarm", entry)
             self.assertFalse((skill / "references/swarm.md").exists())
-            self.assertIn("## Scaffold a team", guide)
-            self.assertIn("separate run request", guide)
+            self.assertIn("## Coordination", guide)
+            self.assertIn("leave workers idle", guide)
             self.assertIn("one owner", guide)
-            self.assertIn("acknowledgment", guide)
-            self.assertIn("Reconcile uncertain", guide)
+            self.assertIn("(journal.md)", guide)
+            self.assertTrue((home / ".agents/skills/amp-swarm/watch.md").is_file())
+            journal = (home / ".agents/skills/amp-swarm/journal.md").read_text(encoding="utf8")
+            self.assertIn("acknowledgment", journal)
+            self.assertIn("uncertain sends before retrying", guide)
 
     def fixture(self, home):
         skill = home / ".agents/skills/amp"
@@ -46,7 +49,7 @@ class SyncTests(unittest.TestCase):
             self.assertEqual((skill / "SKILL.md").read_bytes(), original)
             archive = SYNC["apply"](home, changes)
             self.assertIn("keep me", (skill / "SKILL.md").read_text(encoding="utf8"))
-            self.assertIn("lease", (home / ".agents/skills/amp-swarm/SKILL.md").read_text(encoding="utf8"))
+            self.assertIn("lease", (home / ".agents/skills/amp-swarm/journal.md").read_text(encoding="utf8"))
             saved = archive / "files" / (skill / "references/swarm.md").relative_to(home)
             self.assertIn("custom guide", saved.read_text(encoding="utf8"))
             self.assertEqual((archive / "files" / (skill / "SKILL.md").relative_to(home)).read_bytes(), original)

@@ -40,8 +40,8 @@ class GuardTests(unittest.TestCase):
     def warned(self, result):
         output = result["hookSpecificOutput"]
         self.assertNotIn("permissionDecision", output)
-        self.assertIn("AMP plan missing", output["additionalContext"])
-        self.assertIn("once", output["additionalContext"])
+        self.assertIn("Assignment missing", output["additionalContext"])
+        self.assertIn("No permission granted", output["additionalContext"])
 
     def command(self):
         return f'python -I -B "{SCRIPT.as_posix()}" plan --task retry --goal \'Fix retry\' --checks \'Retry passes\''
@@ -149,7 +149,7 @@ class GuardTests(unittest.TestCase):
         for row in rows[1:3]:
             row["payload"]["turn_id"] = "third"
         write(rows)
-        self.warned(self.tool("exec_command", {"cmd": "inventory"}, turn="third", transcript_path=str(path)))
+        self.assertEqual(self.tool("exec_command", {"cmd": "inventory"}, turn="third", transcript_path=str(path)), {})
         self.assertIsNone(json.loads(state.read_bytes())["records"]["root"]["plan"])
         self.assertEqual(self.tool("exec_command", {"cmd": "inventory"}, turn="third"), {})
         self.plan(turn="third", transcript_path=str(path))
@@ -159,7 +159,7 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(json.loads(state.read_bytes())["mode"], "watch")
 
     def test_setup_and_host_permissions(self):
-        self.warned(self.tool("apply_patch", {"command": "change"}))
+        self.assertEqual(self.tool("apply_patch", {"command": "change"}), {})
         self.assertEqual(self.tool("apply_patch", {"command": "change"}), {})
         self.assertEqual(self.tool("Bash", {"command": "git status --short"}), {})
         self.assertEqual(self.tool("Bash", {"command": self.command() + "; echo bypass"}), {})
@@ -176,7 +176,7 @@ class GuardTests(unittest.TestCase):
         self.event("SubagentStart", agent_id="unlinked", parent_tool_use_id="unplanned")
         self.advisory(self.tool("apply_patch", {}, agent_id="unlinked"))
         self.event("UserPromptSubmit", prompt="Next task")
-        self.warned(self.tool("apply_patch", {}, turn="new"))
+        self.assertEqual(self.tool("apply_patch", {}, turn="new"), {})
         self.plan(turn="new")
         self.assertEqual(self.tool("apply_patch", {}, turn="new"), {})
 
@@ -202,8 +202,8 @@ class GuardTests(unittest.TestCase):
 
         invoke("SessionStart", source="startup")
         invoke("UserPromptSubmit", turn_id="t1", prompt="Fix retry")
-        self.warned(invoke("PreToolUse", turn_id="t1", tool_name="apply_patch",
-                           tool_input={"command": "change"}))
+        self.assertEqual(invoke("PreToolUse", turn_id="t1", tool_name="apply_patch",
+                           tool_input={"command": "change"}), {})
         invoke("PreToolUse", turn_id="t1", tool_name="exec_command", tool_input={"cmd": self.command()})
         self.assertEqual(invoke("PreToolUse", turn_id="t1", tool_name="apply_patch",
                                 tool_input={"command": "change"}), {})
@@ -213,7 +213,7 @@ class GuardTests(unittest.TestCase):
         self.tool("spawn_agent", {"message": "work"}, tool_use_id="spawn-1")
         self.event("SubagentStart", agent_id="child", turn_id="child-start",
                    parent_tool_use_id="spawn-1")
-        self.warned(self.tool("Bash", {"command": "cargo test"}, agent_id="child", turn="child-turn"))
+        self.assertEqual(self.tool("Bash", {"command": "cargo test"}, agent_id="child", turn="child-turn"), {})
         self.plan(agent_id="child", turn="child-turn")
         self.tool("spawn_agent", {"message": "review"}, agent_id="child", turn="child-turn",
                   tool_use_id="spawn-2")
@@ -231,13 +231,15 @@ class GuardTests(unittest.TestCase):
         self.plan(agent_id="child", turn="child-turn")
         self.advisory(self.tool("Bash", {"command": "cargo test"}, agent_id="unknown"))
 
-    def test_legacy_worker_rejoins_only_on_matching_parent_plan(self):
+    def test_matching_parent_plan_requires_host_linkage(self):
         child = dict(agent_id="legacy", turn="child-turn")
         cmd = {"command": self.command()}
         self.advisory(self.tool("Bash", cmd, **child))
         self.plan()
         self.advisory(self.tool("Bash", {"command": self.command().replace("retry", "other")}, **child))
         self.advisory(self.tool("Bash", cmd, parent_tool_use_id="unknown", **child))
+        self.advisory(self.tool("Bash", cmd, **child))
+        self.event("SubagentStart", agent_id="legacy", turn_id="child-turn")
         self.plan(**child)
         self.assertEqual(self.tool("Bash", {"command": "cargo test"}, **child), {})
         child["turn"] = "followup"
@@ -259,7 +261,7 @@ class GuardTests(unittest.TestCase):
         self.event("UserPromptSubmit", turn_id="different-user-turn", prompt="continue")
         self.assertEqual(self.tool("Bash", {"command": "cargo test"}, turn="different-user-turn"), {})
         self.event("UserPromptSubmit", turn_id="new-user-turn", prompt="Review another issue")
-        self.warned(self.tool("Bash", {"command": "cargo test"}, turn="new-user-turn"))
+        self.assertEqual(self.tool("Bash", {"command": "cargo test"}, turn="new-user-turn"), {})
         self.plan(turn="new-user-turn")
 
     def test_watch_is_thread_only(self):
@@ -267,14 +269,14 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(self.tool("mcp__codex__read_thread", {}, turn="watch"), {})
         self.assertEqual(self.tool("mcp__codex__send_message_to_thread", {}, turn="watch"), {})
         self.advisory(self.tool("Bash", {"command": "git status"}, turn="watch"), "AMP Watch permits")
-        self.advisory(self.tool("spawn_agent", {}, turn="watch"), "AMP Watch permits")
-        self.advisory(self.tool("mcp__other__run", {}, turn="watch"), "AMP Watch permits")
+        self.assertEqual(self.tool("spawn_agent", {}, turn="watch"), {})
+        self.assertEqual(self.tool("mcp__other__run", {}, turn="watch"), {})
 
     def test_missing_identity_and_workspace(self):
         result = guard.handle(dict(hook_event_name="PreToolUse", cwd=str(self.cwd)))
-        self.advisory(result, "Missing trusted session")
-        self.advisory(guard.handle(dict(self.base, hook_event_name="PreToolUse", session_id="other",
-                                      turn_id="t", tool_name="Bash", tool_input={"command": "pwd"})), "No trusted session record")
+        self.assertEqual(result, {})
+        self.assertEqual(guard.handle(dict(self.base, hook_event_name="PreToolUse", session_id="other",
+                                      turn_id="t", tool_name="Bash", tool_input={"command": "pwd"})), {})
 
 
 if __name__ == "__main__":

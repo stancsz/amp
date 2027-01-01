@@ -81,7 +81,7 @@ Checkout [setup/AGENTS.md](../setup/AGENTS.md) in full
 - Use $amp for every task.
 ```
 
-The current template repeats rules that [SKILL.md](../skills/amp/SKILL.md#before-the-first-consequential-action) already gives for Astra, Sol, recovery and handoffs. The shorter version depends on the host loading the skill. The Dory results above did not test this change.
+The current template repeats rules that [SKILL.md](../skills/amp/SKILL.md#decisions) already gives for Astra, Sol, recovery and handoffs. The shorter version depends on the host loading the skill. The Dory results above did not test this change.
 
 - [x] Check the skill first. Keep the user's goal, scope, approvals, stop conditions and responsibility for execution and verification explicit. Reuse the existing Astra and Sol rules. Keep project commands and personal preferences in their own files.
 - [x] Shorten the shared template and update the sibling `agents-md/tests/test_managed_sync.py` together. Check the exact one-line instruction and intact personal section. Run sync twice in a temporary home and verify that hooks and trust settings stay unchanged.

@@ -39,23 +39,25 @@ with tempfile.TemporaryDirectory() as temp:
     folder = shutil.copytree(root / "skills/amp", cwd / "amp")
     assert set((root / "skills").rglob("SKILL.md")) == {
         root / "skills/amp/SKILL.md", root / "skills/amp-swarm/SKILL.md"}
-    assert "$amp-swarm" in (root / "skills/amp/SKILL.md").read_text(encoding="utf8")
-    assert "## Scaffold a team" in (root / "skills/amp-swarm/SKILL.md").read_text(encoding="utf8")
+    assert "$amp-swarm" in (folder / "SKILL.md").read_text(encoding="utf8")
+    assert not (folder / "references/swarm.md").exists()
+    swarm = (root / "skills/amp-swarm/SKILL.md").read_text(encoding="utf8")
+    assert "## Coordination" in swarm and "## Delivery" in swarm
     entry = folder / "SKILL.md"
     main = entry.read_text(encoding="utf8")
+    assert main.startswith('---\nname: amp\ndescription: "amp')
     index = main.split("## Adaptive execution", 1)[1].split("## AMP Swarm", 1)[0]
     modules = re.findall(r"\]\(([a-z]+\.md)\)", index)
     assert modules == ["delegation.md", "workspace.md", "continuity.md", "stalls.md",
                        "creative.md", "completion.md", "request.md"]
-    assert "## Blocking recovery gate" in main and "## Consultation budget" in main
+    assert "Work solo by default" in swarm and "AMP Swarm — QA" not in swarm
+    assert (root / "skills/amp-swarm/journal.md").is_file()
+    assert "## Recovery" in main and "## Consultation budget" in main
     main += "\n".join((folder / module).read_text(encoding="utf8") for module in modules)
-    assert main.startswith('---\nname: amp\ndescription: "amp')
-    # Check the bundled guidance separately from the solver study.
-    intent = main.split("## Understand the user's real objective", 1)[1].split("## Before the first", 1)[0]
-    assert "literal answer" in intent and "unless superseded" in intent
-    assert "cost per success" in intent and "same units and denominator" in intent
-    assert "workflow guidance separate from evidence" in intent
-    taste = main.split("## Follow Astra's creative judgment", 1)[1].split("\n## ", 1)[0]
+    continuity = (folder / "continuity.md").read_text(encoding="utf8")
+    assert "Reuse existing task IDs" in continuity and "request_user_input_async" not in continuity
+    assert "creative-audit.md" in main and "scripts/taste_gate.py" not in main
+    taste = (folder / "creative-audit.md").read_text(encoding="utf8").split("## Follow Astra's creative judgment", 1)[1].split("\n## ", 1)[0]
     assert "use Astra's option for the delivered result" in taste
     assert "Luna's own preference" in taste and "not a valid reason" in taste
     assert "scripts/taste_gate.py" in taste and "Exit 0 is required" in taste
@@ -128,13 +130,11 @@ with tempfile.TemporaryDirectory() as temp:
     checked = subprocess.run([sys.executable, taste_gate, record], cwd=cwd, capture_output=True, text=True)
     assert checked.returncode == 2 and '"status": "invalid"' in checked.stdout
     assert "astra_receipt_not_live_single_completion" in checked.stdout
-    assert "before classifying the task as complete" in main
+    assert "Verify affected behavior before delivery" in main
     delivery = main.split("## Deliver", 1)[1].split("## Request shape", 1)[0]
-    assert "Before ending a turn, execute the next authorized step" in delivery
-    assert "If an unmet criterion has a known, permitted next action" in delivery
-    assert delivery.index("Apply explicit scope first") < delivery.index("Before ending a turn, execute")
-    assert "Do not wait for AMP Watch" in delivery and "Honor explicit stops, pauses" in delivery
-    assert "Reconcile updates in order" in delivery and "most consequential omission" in delivery
+    assert delivery.index("Apply explicit scope first") < delivery.index("Continue useful authorized work")
+    assert "Verify affected outcomes" in delivery and "Report verified results, gaps" in delivery
+    assert "same units and denominator" in delivery and "workflow guidance separate from evidence" in delivery
     for prompt in ("Intent", "Creative direction", "Final delivery"):
         assert f"**{prompt}**" in main
     assert "cite it and stop" not in (folder / "references/product.md").read_text(encoding="utf8")
@@ -142,17 +142,17 @@ with tempfile.TemporaryDirectory() as temp:
     policy = main.split("| Condition | Action |", 1)[1].split("## Execute", 1)[0]
     rows = re.findall(r"^\| ([^|]+?) \| ([^|]+?) \|$", policy, re.M)
     cases = [
-        ({"Paused or complete", "Unresolved user preference"}, "Stop"),
-        ({"Unresolved user preference", "Available and material"}, "Ask the user"),
-        ({"Unresolved user preference", "Spent or unknown"}, "Ask the user"),
-        ({"Unresolved user preference", "Required final judgment ready"}, "Ask the user"),
-        ({"Unresolved user preference", "Explicit authorized consultation"}, "Ask the user"),
-        ({"Paused or complete", "Available and material"}, "Stop"),
-        ({"Settled by evidence", "Available and material"}, "Execute locally"),
-        ({"Missing input or permission", "Available and material"}, "Gather authorized evidence locally"),
-        ({"Spent or unknown", "Explicit authorized consultation", "Available and material"}, "Diagnose locally"),
-        ({"Known deciding check", "Available and material"}, "Run it and reassess"),
-        ({"Required final judgment pending", "Available and material"}, "Consult once"),
+        ({"Paused or complete", "Essential user decision missing"}, "Stop"),
+        ({"Essential user decision missing", "Unresolved consequential choice"}, "Ask the user"),
+        ({"Essential user decision missing", "Spent or unknown"}, "Ask the user"),
+        ({"Essential user decision missing", "Required final judgment ready"}, "Ask the user"),
+        ({"Essential user decision missing", "Explicit authorized consultation"}, "Ask the user"),
+        ({"Paused or complete", "Unresolved consequential choice"}, "Stop"),
+        ({"Settled by evidence", "Unresolved consequential choice"}, "Execute locally"),
+        ({"Missing input or permission", "Unresolved consequential choice"}, "Gather authorized evidence locally"),
+        ({"Spent or unknown", "Explicit authorized consultation", "Unresolved consequential choice"}, "Diagnose locally"),
+        ({"Known deciding check", "Unresolved consequential choice"}, "Run it and reassess"),
+        ({"Required final judgment pending", "Unresolved consequential choice"}, "Consult once"),
         ({"Required final judgment pending", "Explicit authorized consultation"}, "Consult once"),
         ({"No material choice"}, "Execute locally"),
         ({"Explicit authorized consultation", "Settled by evidence"}, "Consult once"),
@@ -162,38 +162,28 @@ with tempfile.TemporaryDirectory() as temp:
         ({"Required final judgment ready", "Settled by evidence"}, "Consult once"),
         ({"Spent or unknown", "Required final judgment ready"}, "Diagnose locally"),
         ({"Missing input or permission", "Required final judgment ready"}, "Gather authorized evidence locally"),
-        ({"Available and material"}, "Consult once"),
+        ({"Unresolved consequential choice"}, "Consult once"),
     ]
     def decision(conditions):
         return next(action for condition, action in rows if condition in conditions)
 
     for conditions, expected in cases:
         assert decision(conditions) == expected
-    assert "request_user_input_async" in intent and "checkboxes" in intent
-    assert "which interpretation best explains" not in main
-    # Replay the guide's paired examples through the same first-match table.
-    examples = dict(re.findall(r"^\| Shorter \| ([^|]+) \| ([^|]+) \|", intent, re.M))
-    for context, expected in (
-        ("Clip and caption both in play", "Ask the user"),
-        ("Only the caption is in play", "Execute locally"),
-    ):
-        assert decision({examples[context], "Available and material"}) == expected
+    for local in ("Risk controlled by a reversible approach", "Consultation would not improve the decision"):
+        assert decision({local, "Unresolved consequential choice"}) == "Execute locally"
+        assert decision({local, "Explicit authorized consultation"}) == "Consult once"
     assert all(flag in main for flag in ("--review", "--model", "--once", "--review-sha256", "--journal"))
     assert "single_suite" in (folder / "references/engineering.md").read_text(encoding="utf8")
-    assert "If permission is missing, pause" not in (folder / "references/RECOVERY.md").read_text(encoding="utf8")
+    assert "If permission is missing, pause" not in (folder / "references/recovery.md").read_text(encoding="utf8")
     for rule in ("Compare consequence of error first", "earliest decision",
                  "unknown in the handoff", "Mark spent on dispatch or uncertain dispatch",
-                 "reject conflicting or unauthorized actions", "regression of a prior pass",
-                 "retest changed outputs and their dependents", "saved baseline"):
+                 "last passing baseline", "retest affected dependencies", "keep failed releases on hold"):
         assert rule in main, rule
     judgments = main.split("| Unresolved judgment", 1)[1].split("## Consultation budget", 1)[0]
     assert set(re.findall(r"^\| (\w+) \|", judgments, re.M)) == {
         "Goal", "Decomposition", "Method", "Product", "Architecture", "Verification",
         "Diagnosis", "Recovery", "Media", "Teaching", "Delivery",
     }
-    for doc in ("README.md", "README.zh-CN.md", "skills/README.md"):
-        title = "# amp" if doc.startswith("skills/") else '<h1 align="center">amp</h1>'
-        assert title in (root / doc).read_text(encoding="utf8").splitlines()
     guides = set((folder / "references").rglob("*.md"))
     assert {p.stem for p in guides} >= {"engineering", "product", "RECOVERY", "teach", "visual", "audio", "video"}
     assert {folder / link for link in re.findall(r"\]\((references/[^)]+)\)", main)} == guides
@@ -202,12 +192,19 @@ with tempfile.TemporaryDirectory() as temp:
         for link in re.findall(r"\]\(([^)]+)\)", body):
             if re.fullmatch(r'codex://threads/[A-Za-z0-9_-]+', link):
                 continue
-            target = (path.parent / link).resolve()
+            target = (path.parent / link.split("#", 1)[0]).resolve()
             assert target.is_relative_to(folder.resolve()) and target.is_file(), target
         if path == folder / "references/watch.md":
             assert "## Setup and changes" in body and "## Self-contained heartbeat" in body
             assert body.count("{{COORDINATOR}}") == 2 and body.count("{{ROSTER}}") == 2
             assert len(re.findall(r"```text\n.*?\n```", body, re.S)) == 1
+            continue
+        if path == folder / "references/host.md":
+            assert "Hooks are advisory" in body
+            continue
+        if path == folder / "references/local.md":
+            packet = json.loads(body.split("```json", 1)[1].split("```", 1)[0])
+            assert all(packet["outcomes"][key]["state"] == "verified" for key in packet["required"])
             continue
         if path in guides:
             assert "Consult when " in body and "Skip advice " in body
@@ -242,7 +239,7 @@ with tempfile.TemporaryDirectory() as temp:
     trace = []
     spent = False
     for conditions in ({"Known deciding check"}, set(), {"Explicit authorized consultation"}):
-        conditions.add("Available and material")
+        conditions.add("Unresolved consequential choice")
         if spent:
             conditions.add("Spent or unknown")
         action = decision(conditions)
@@ -443,7 +440,8 @@ for runner, output in [
 print("Native artifact and test checks passed.")
 subprocess.run([sys.executable, "-I", "-B", str(root / "tests/consult.py")],
                env=dict(env, AMP_BIN=str(binary)), check=True)
-subprocess.run([sys.executable, "-I", "-B", str(root / "tests/auto_amp.py")], check=True)
+for suite in ("auto_amp.py", "adaptive_amp.py"):
+    subprocess.run([sys.executable, "-I", "-B", str(root / "tests" / suite)], check=True)
 
 # Exercise the real checkpoint protocol without touching the user's notes.
 with tempfile.TemporaryDirectory() as temp:

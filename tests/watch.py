@@ -279,19 +279,21 @@ class WatchTests(unittest.TestCase):
     def test_delivery_audit_in_both_policies(self):
         template = GUIDE.read_text(encoding="utf8").split("```text", 1)[1].split("```", 1)[0]
         skill = (GUIDE.parents[1] / "SKILL.md").read_text(encoding="utf8")
-        for policy in (template, skill):
+        self.assertIn("(references/watch.md)", skill)
+        for policy in (template, GUIDE.read_text(encoding="utf8")):
             self.assertIn("spent consultation budget cannot justify stopping", policy)
         self.assertIn("prompt for execution now", template)
-        self.assertIn("delivery_gate.py", skill)
+        self.assertIn("Continue while a useful authorized step remains", skill)
 
     def test_direct_chat_acceptance(self):
         guide = GUIDE.read_text(encoding="utf8")
         direct, tick = guide.split("## Self-contained heartbeat", 1)
         skill = (GUIDE.parents[1] / "SKILL.md").read_text(encoding="utf8")
-        for policy in (skill, direct, tick):
+        self.assertIn("(references/watch.md)", skill)
+        for policy in (direct, tick):
             self.assertIn("`1` or `accept all`", policy)
             self.assertIn("latest outstanding", policy)
-        for policy in (skill, direct, tick):
+        for policy in (direct, tick):
             self.assertIn("exactly two bullets per project", policy)
             labels = ("- **What was done**", "- **Recommended next step**")
             self.assertLess(policy.index(labels[0]), policy.index(labels[1]))

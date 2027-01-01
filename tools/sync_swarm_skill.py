@@ -95,6 +95,8 @@ def plan(home):
             raise ValueError("Customized sibling entrypoint requires manual review")
     changes[sibling] = content
     for relative, known, label in (
+        ("amp-swarm/journal.md", set(), "journal guide"),
+        ("amp-swarm/watch.md", set(), "watch guide"),
         ("amp/references/watch.md", KNOWN_WATCH, "Watch reference"),
         ("amp-swarm/references/heartbeat.md", set(), "heartbeat reference"),
     ):

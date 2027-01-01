@@ -12,6 +12,8 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import consult
+import thread_guard
+from amp_limits import CONSULTATION_LIMIT
 import product_quality
 import workspace
 
@@ -811,6 +813,73 @@ def installed_ask(packet, marker, attachments, journal, *, tier="routine", trial
     return consult.consult(packet, marker, attachments, journal, **options)
 
 
+def no_match(event, output):
+    """Only a standalone search with a documented no-match status is routine."""
+    field = thread_guard.SHELL_FIELDS.get(event.get("tool_name"))
+    data = event.get("tool_input")
+    if not field or not isinstance(data, dict):
+        return False
+    if isinstance(output, str) and re.search(r"(?:Process exited with code |Exit code: )1\b", output[:1500]):
+        output = {"exit_code": 1}
+    if not isinstance(output, dict):
+        return False
+    if output.get("exit_code", output.get("exitCode")) != 1 or output.get("stderr") or output.get("error"):
+        return False
+    args = thread_guard.shell_args(data.get(field))
+    return bool(args and args[0] in ("rg", "grep", "rg.exe", "grep.exe"))
+
+
+def detection_failure(event):
+    output = event.get("tool_response")
+    if no_match(event, output):
+        return False
+    if isinstance(output, dict):
+        return (output.get("isError") is True or output.get("exit_code") not in (None, 0)
+                or output.get("exitCode") not in (None, 0))
+    return bool(re.search(r"(?:Process exited with code |Exit code: |exit_code[\"']?:\s*)-?[1-9]\d*\b", str(output)[:1500]))
+
+
+def detect(event, home, cwd, now):
+    """Observe the active turn without reading a transcript or creating a task."""
+    session = thread_guard.ident(event.get("session_id"))
+    turn = thread_guard.ident(event.get("turn_id"))
+    key = event.get("tool_use_id")
+    folder = home / "amp-thread-guard"
+    if not session or not turn or not key or not (folder / thread_guard.state_path(session).name).is_file():
+        return
+    with thread_guard.locked(session, folder) as (path, state):
+        root = state["records"]["root"]
+        if (state["version"] != 1 or state["session"] != session or Path(state["cwd"]) != cwd
+                or state["mode"] != "work" or state.get("detection_blocked")
+                or root["generation"] != state["generation"] or root["tool_turn"] != turn
+                or turn in root.get("stale_warnings", ())):
+            return
+        scope = [state["generation"], turn]
+        prior = state.get("detection", {})
+        if prior.get("scope") != scope:
+            prior = {}
+        failed = detection_failure(event)
+        if not prior and not failed:
+            return
+        operation = json.dumps([event.get("tool_name"), event.get("tool_input")], sort_keys=True)
+        signature = hashlib.sha256(operation.encode()).hexdigest()
+        same = signature == prior.get("signature")
+        if not failed:
+            if same:
+                state.pop("detection", None)
+                thread_guard.save(path, state)
+            return
+        stamp = now()
+        if same and 0 <= stamp - prior["seen"] <= 900:
+            if key == prior["first"] or prior["warned"]:
+                return
+            prior.update(warned=True, seen=stamp)
+            thread_guard.save(path, state)
+            return "AMP detected a repeated failure. Check the failed assumption before another fix. No dispatch."
+        state["detection"] = dict(scope=scope, first=key, signature=signature, seen=stamp, warned=False)
+        thread_guard.save(path, state)
+
+
 def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, project_cwds=(), live=True,
            trial=None, observe_only=False):
     if observe_only or observe_only_requested(trial):
@@ -843,11 +912,22 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, project_
             or not path.name.endswith("-" + session + ".jsonl") or not path.is_file()):
         trace(trial, event, "held-transcript", exists=path.is_file(), inside=path.is_relative_to(sessions))
         return
+    if not live and not trial:
+        base = workspace.notes_base(root)
+        if (base / "NO_AUTO_AMP").exists():
+            return
+        # Only an explicit product audit needs the transcript's task binding.
+        tasks = [workspace.paths(project, "audit", base)[1].parents[1] for project in {cwd, root}]
+        if not any(next(folder.glob("*/" + product_quality.MANIFEST), None) for folder in tasks):
+            return detect(event, home, cwd, now)
     updates, resumed = [], []
     correction = [] if trial else None
     prefinish = []
     completion = dict(session_id=session, turn_id=event.get("turn_id"), tool_use_id=event.get("tool_use_id"))
     task, message, blocked, inherited = observe(path, updates, resumed, correction, prefinish, completion)
+    if not live and not trial and not any(
+            task and (folder / task / product_quality.MANIFEST).is_file() for folder in tasks):
+        return detect(event, home, cwd, now)
     outcome = failure(event, completion["kind"])
     trace(trial, event, "observed", blocked=blocked, bound=bool(task))
     if blocked or (workspace.notes_base(root)/"NO_AUTO_AMP").exists():
@@ -963,9 +1043,8 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, project_
                                                      g.get("phase") in ("product-ready","plan-ready")
                                                      and not g.get("disposition")
                                                      for g in state.get("pqg_candidates", {}).values())):
-                    skill = Path(consult.__file__).resolve().parents[1]/"SKILL.md"
                     try:
-                        slot = next_slot(folder, 20 if "up to 20 focused consultations per task" in skill.read_text(encoding="utf8") else 1)
+                        slot = next_slot(folder, CONSULTATION_LIMIT)
                     except (OSError, KeyError, TypeError, ValueError):
                         pass
                 candidates = product_quality.eligibility(folder, root, state, bool(slot), candidates)
@@ -1010,8 +1089,7 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, project_
         notes = scratch.read_text(encoding="utf8")
         if re.search(r"(?im)^\s*(?:PAUSED|COMPLETE|NO_DISPATCH)\b|active journal|unknown dispatch", notes) or list(folder.glob("*journal*")):
             return "Automatic Amp held. Respect the task state and reconcile any journal."
-        skill = Path(consult.__file__).resolve().parents[1]/"SKILL.md"
-        slot = next_slot(folder, 20 if "up to 20 focused consultations per task" in skill.read_text(encoding="utf8") else 1)
+        slot = next_slot(folder, CONSULTATION_LIMIT)
         if slot is None:
             return "Automatic Amp held. Check allowance, markers and prior receipts. Do not retry automatically."
         evidence, goal = weak_packet(message) if reason == "weak" else (

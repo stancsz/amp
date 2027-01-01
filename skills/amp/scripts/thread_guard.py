@@ -3,22 +3,20 @@
 A plan declaration records intent, not user approval. After setup Codex and AMP
 retain responsibility for permissions, decisions and consultation budgets.
 """
-import argparse
 from contextlib import contextmanager
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
-import shlex
 import sys
-import tempfile
 import time
 
 HOME = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "amp-thread-guard"
 SCRIPT = Path(__file__).resolve()
 ID = re.compile(r"[A-Za-z0-9_-]{1,128}\Z")
 SLUG = re.compile(r"[a-z0-9][a-z0-9_-]{0,79}\Z")
+BLOCK = re.compile(r"\b(?:pause|stop now|stop working|do not continue|no (?:external |model )?calls|local only|offline only|(?:disable|skip|no|never|don't|do not|without|avoid)\b.{0,45}\b(?:amp|astra|model calls|external|consultations?))\b", re.I)
 META = re.compile(r"[;&|<>\x60$\r\n!]")
 READ_TOOLS = {"Read", "Glob", "Grep"}
 SHELL_FIELDS = {"Bash": "command", "exec_command": "cmd", "shell_command": "command"}
@@ -33,9 +31,9 @@ def state_path(session):
 
 
 @contextmanager
-def locked(session):
-    HOME.mkdir(parents=True, exist_ok=True)
-    path = state_path(session)
+def locked(session, folder=None):
+    path = (folder or HOME) / state_path(session).name
+    path.parent.mkdir(parents=True, exist_ok=True)
     # A persistent inode with a kernel lock survives interrupted writers.
     # Closing the descriptor releases ownership, even on process death.
     with path.with_suffix(".mutex").open("a+b") as lock:
@@ -58,7 +56,8 @@ def locked(session):
 
 
 def save(path, state):
-    fd, name = tempfile.mkstemp(dir=HOME, prefix=".guard-")
+    import tempfile
+    fd, name = tempfile.mkstemp(dir=path.parent, prefix=".guard-")
     temp = Path(name)
     try:
         with os.fdopen(fd, "w", encoding="utf8") as stream:
@@ -84,9 +83,7 @@ def warn(message):
 
 def guidance():
     return (
-        "Load $amp. For tool work, declare once in a standalone shell call using the assigned script path and actual task ID, "
-        "goal and checks. Keep existing approvals, evidence and consultation limits. "
-        "Use this template only if no project path was assigned. Continue within scope. This grants no permission.\n"
+        "Assignment missing. Include the task in the spawn message or use this fallback. No permission granted.\n"
         f'python -I -B "{SCRIPT.as_posix()}" plan --task TASK_ID '
         "--goal 'YOUR GOAL' --checks 'YOUR CHECKS'"
     )
@@ -96,6 +93,7 @@ def shell_args(command):
     if not isinstance(command, str) or len(command) > 40000 or META.search(command):
         return None
     try:
+        import shlex
         return shlex.split(command, posix=True)
     except ValueError:
         return None
@@ -355,9 +353,20 @@ def handle(event):
     kind = event.get("hook_event_name")
     session = ident(event.get("session_id"))
     cwd_raw = event.get("cwd")
+    tool_name = event.get("tool_name")
+    spawn = isinstance(tool_name, str) and (tool_name.endswith("spawn_agent") or tool_name == "Task")
     if not session or not isinstance(cwd_raw, str) or not Path(cwd_raw).is_absolute():
-        return warn("Missing trusted session or working directory") if kind == "PreToolUse" else {}
+        return warn("Missing trusted session or working directory") if kind == "PreToolUse" and spawn else {}
     cwd = str(Path(cwd_raw).resolve())
+    if kind in ("PreToolUse", "SubagentStart"):
+        if (Path(cwd) / ".codex" / "NO_AUTO_AMP").exists():
+            return {}
+        if os.environ.get("AMP_NOTES_DIR"):
+            notes = Path(cwd) / Path(os.environ["AMP_NOTES_DIR"]).expanduser()
+        else:
+            notes = Path(cwd) / ".amp" / "private-notes"
+        if (notes / "NO_AUTO_AMP").exists():
+            return {}
     agent_raw = event.get("agent_id")
     agent = ident(agent_raw)
     if agent_raw and not agent:
@@ -378,20 +387,26 @@ def handle(event):
                 for record in state["records"].values():
                     rotate(record)
                 save(path, state)
-            if state and state.get("mode") == "watch":
-                return {}
-            return context(kind, guidance())
+            return {}
         if state is None:
             if kind == "UserPromptSubmit":
                 state = fresh(session, cwd)
             else:
-                return warn("No trusted session record. Resume with lifecycle hooks enabled.") if kind == "PreToolUse" else {}
+                # Ordinary tools need no assignment. Never create authority from a tool event.
+                if kind != "PreToolUse" or not spawn:
+                    return {}
+                notice = path.with_suffix(".unlinked")
+                try:
+                    notice.touch(exist_ok=False)
+                except FileExistsError:
+                    return {}
+                return warn("No trusted session record. Resume with lifecycle hooks enabled.")
         if state.get("session") != session or state.get("cwd") != cwd or state.get("version") != 1:
             return warn("Session identity or workspace changed") if kind == "PreToolUse" else {}
         records = state["records"]
         if kind == "UserPromptSubmit":
             if agent:
-                return context(kind, guidance())
+                return {}
             turn = ident(event.get("turn_id"))
             if turn and turn in records["root"].get("retired", ()):
                 return {}
@@ -407,6 +422,13 @@ def handle(event):
                 records["root"]["prompt_boundary"] = boundary
             rotate(records["root"], turn)
             prompt = event.get("prompt")
+            if turn and not same_turn:
+                state.pop("detection", None)
+                state.pop("detection_blocked", None)
+            if isinstance(prompt, str) and BLOCK.search(prompt):
+                state["detection_blocked"] = True
+                state.pop("detection", None)
+                save(path, state)
             if not isinstance(prompt, str) or not prompt.strip():
                 state["generation"] += 1
                 records["root"].update(plan=None, tool_turn=turn, generation=state["generation"])
@@ -438,7 +460,7 @@ def handle(event):
                         if key != "root":
                             rotate(record)
             save(path, state)
-            return {} if state["mode"] == "watch" else context(kind, guidance())
+            return {}
         if kind == "SubagentStart":
             if state["mode"] == "watch":
                 return context(kind, "AMP Watch is thread-only. Do not delegate during a heartbeat.")
@@ -447,14 +469,20 @@ def handle(event):
                 pending = state["pending"]
                 if parent_id:
                     parent = pending.pop(parent_id, None)
-                elif len(pending) == 1:
+                elif len(pending) == 1 and isinstance(next(iter(pending.values())), str):
                     key = next(iter(pending))
                     parent = pending.pop(key)
                 else:
                     # Codex may start a subagent without a spawn PreToolUse.
                     # The shared session identifies the root grant in that case.
                     parent = "root" if not pending else None
-                if parent in records and records[parent].get("plan") and records[parent]["generation"] == state["generation"]:
+                # Inline assignments require an exact spawn ID. Never infer
+                # one from a shared session or the number of pending spawns.
+                inline = isinstance(parent, dict)
+                if inline:
+                    parent = parent.get("owner") if parent_id else None
+                if (parent in records and (inline or records[parent].get("plan"))
+                        and records[parent]["generation"] == state["generation"]):
                     records[agent] = dict(parent=parent, generation=state["generation"], plan=None, tool_turn=None)
                     save(path, state)
             elif agent and agent in records:
@@ -467,24 +495,13 @@ def handle(event):
                     save(path, state)
             if not agent or agent not in records:
                 return context(kind, "Child identity could not be linked to a current parent assignment. Ask the parent.")
-            return context(kind, guidance() + " Follow the parent assignment and its existing grant.")
+            return context(kind, "Follow the parent assignment and its existing grant.")
         if kind != "PreToolUse":
             return {}
         tool, data = event.get("tool_name"), event.get("tool_input")
         record = records.get(agent or "root")
         command = data.get(SHELL_FIELDS[tool]) if tool in SHELL_FIELDS and isinstance(data, dict) else None
         plan = plan_declaration(command)
-        # A worker resumed after hook installation may have missed SubagentStart.
-        # Only an explicit plan matching the current parent can rejoin the task.
-        if (agent and agent != "root" and plan and state["mode"] == "work"
-                and ident(event.get("turn_id")) and not event.get("parent_tool_use_id")
-                and not state["pending"] and not record):
-            parent_key = record["parent"] if record else "root"
-            parent = records.get(parent_key)
-            if (parent and parent["generation"] == state["generation"] and parent.get("plan")
-                    and parent["plan"]["task"] == plan["task"]):
-                record = records[agent] = dict(parent=parent_key, generation=state["generation"],
-                                               plan=plan, tool_turn=event["turn_id"])
         turn = ident(event.get("turn_id"))
         def stale():
             seen = record.setdefault("stale_warnings", [])
@@ -532,17 +549,28 @@ def handle(event):
             record.update(generation=state["generation"], plan=None)
             save(path, state)
         if state["mode"] == "watch":
-            return {} if not agent and heartbeat_tool(tool) else warn("AMP Watch permits only authorized thread reads and sends. Start a distinct work request to leave Watch.")
+            if (not agent and heartbeat_tool(tool)) or record.get("watch_notice") == turn:
+                return {}
+            record["watch_notice"] = turn
+            save(path, state)
+            return warn("AMP Watch permits only authorized thread reads and sends. Start a distinct work request to leave Watch.")
         if plan:
             record["plan"] = plan
             save(path, state)
             return context(kind, "AMP task declaration recorded. Follow AMP and host permissions.")
-        if record["plan"] or safe_read(tool, data):
-            if isinstance(tool, str) and (tool.endswith("spawn_agent") or tool == "Task"):
-                key = ident(event.get("tool_use_id"))
-                if key and record["plan"]:
-                    state["pending"][key] = agent or "root"
-                    save(path, state)
+        if not spawn:
+            return {}
+        key = ident(event.get("tool_use_id"))
+        field = "prompt" if tool == "Task" else "message"
+        message = data.get(field) if isinstance(data, dict) else None
+        if key and isinstance(message, str) and message.strip() and not record["plan"]:
+            state["pending"][key] = {"owner": agent or "root"}
+            save(path, state)
+            return {}
+        if record["plan"]:
+            if key:
+                state["pending"][key] = agent or "root"
+                save(path, state)
             return {}
         # Setup is advisory inside an identified work turn. Leave the host's
         # decision untouched and never synthesize a plan or a child assignment.
@@ -551,11 +579,12 @@ def handle(event):
             return {}
         record["warned"] = key
         save(path, state)
-        return context(kind, "AMP plan missing. Check prior effects. If you already declared through a project copy, continue local work without replaying the template. Otherwise declare once. Only the installed guard records a plan for delegation.")
+        return context(kind, guidance())
 
 
 def main():
     if len(sys.argv) > 1:
+        import argparse
         parser = argparse.ArgumentParser()
         parser.add_argument("action", choices=["plan"])
         parser.add_argument("--task", required=True)

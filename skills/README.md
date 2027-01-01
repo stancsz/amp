@@ -1,6 +1,6 @@
 # amp
 
-Invoke `$amp` for individual work or `$amp-swarm` for coordination in Codex. Use `/amp` and `/amp-swarm` in Claude Code. Read Recovery and relevant guides unless local instructions require all. Use the [stuck check](amp/SKILL.md#when-luna-gets-stuck) after failed predictions. The check runs only when invoked and sends nothing without an authorized slot. Run `python -I -B tests/starters.py` with AMP_BIN set for the offline reload regression. Both skills ship in the same installation. The standalone `amp` CLI handles a single validated consultation when needed. Installing the skill grants no permission to send data.
+Invoke `$amp` for individual work or `$amp-swarm` for coordination in Codex. Use `/amp` and `/amp-swarm` in Claude Code. Load relevant guides as needed. Follow [recovery guidance](amp/SKILL.md#recovery) after failed predictions. Run `python -I -B tests/starters.py` with AMP_BIN set for the offline reload regression. Both skills ship in the same installation. The standalone `amp` CLI handles a single validated consultation when needed. Installing the skill grants no permission to send data.
 
 ## Install
 
@@ -143,7 +143,7 @@ The [video guide](amp/references/video.md) lists optional local dependencies. Se
 
 ## Codex stall detection
 
-The Codex installer registers the [Amp hooks](amp/SKILL.md#automatic-stall-detection) by default and enables the hooks feature. The six events are SessionStart, UserPromptSubmit, SubagentStart, PreToolUse, PostToolUse and Stop. Hooks supply guidance and signals when Codex invokes them. Stop follows the [scoped follow-up rules](../docs/range-stop.md) and remains inactive without an approved private scope. Review trust in Codex after installation. Use `--no-hook` to leave hook settings unchanged. For an existing install, run
+The Codex installer registers the [Amp hooks](amp/stalls.md) by default and enables the hooks feature. The six events are SessionStart, UserPromptSubmit, SubagentStart, PreToolUse, PostToolUse and Stop. Hooks supply guidance and signals when Codex invokes them. Stop follows the [scoped follow-up rules](../docs/range-stop.md) and remains inactive without an approved private scope. Review trust in Codex after installation. Use `--no-hook` to leave hook settings unchanged. For an existing install, run
 
 ```sh
 python -I -B "$HOME/.agents/skills/amp/scripts/install_hook.py" --mode detect

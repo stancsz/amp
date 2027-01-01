@@ -216,7 +216,7 @@ with tempfile.TemporaryDirectory() as temp:
     assert set((home / ".agents").rglob("SKILL.md")) == {skill / "SKILL.md", home / ".agents/skills/amp-swarm/SKILL.md"}
     assert all((skill/"scripts"/name).is_file() for name in ("auto_amp.py", "install_hook.py", "consult.py"))
     assert (skill / "references/watch.md").read_bytes() == (root / "skills/amp/references/watch.md").read_bytes()
-    assert (skill / "SKILL.md").read_text(encoding="utf8").count("## Watch selected threads") == 1
+    assert (skill / "SKILL.md").read_text(encoding="utf8").count("(references/watch.md)") == 1
     events = json.loads((home/".codex/hooks.json").read_text(encoding="utf8"))["hooks"]
     assert set(events) == {"SessionStart", "UserPromptSubmit", "SubagentStart", "PreToolUse", "PostToolUse", "Stop"}
     assert (skill/"scripts/thread_guard.py").is_file()
@@ -227,7 +227,7 @@ with tempfile.TemporaryDirectory() as temp:
     assert not (skill / "references/swarm.md").exists()
     assert swarm_guide.is_file()
     assert "swarm_runtime.py" not in (skill / "SKILL.md").read_text(encoding="utf8")
-    assert "Dispatch through the host" in swarm_guide.read_text(encoding="utf8")
+    assert "Delegate only when authorized and useful" in swarm_guide.read_text(encoding="utf8")
     help_text = subprocess.check_output([str(installed), "help", "swarm"], text=True)
     assert "org" in help_text and "leases" in help_text
     project = home / "swarm-project"
@@ -255,7 +255,7 @@ with tempfile.TemporaryDirectory() as temp:
     for prompt in ("Mission", "Focus:", "Return to:", "80/20", "10-minute", "20-minute", "Current bet"):
         assert prompt in scratch.read_text(encoding="utf8"), prompt
     assert "](workspace.md)" in (skill / "SKILL.md").read_text(encoding="utf8")
-    assert "Every five distinct completed tasks" in (skill / "workspace.md").read_text(encoding="utf8")
+    assert "Use persistent files for continuity" in (skill / "workspace.md").read_text(encoding="utf8")
 
     # Exercise legacy outcome handling independently of checkpoint auditing.
     assert (scratch.parent / "checkpoints.jsonl").is_file()
@@ -343,7 +343,8 @@ with tempfile.TemporaryDirectory() as temp:
     subprocess.run(legacy_cmd + ["--upgrade"], check=True)
     saved, = set((legacy_home / ".amp-backups").iterdir()) - before
     alias_text = alias.read_text(encoding="utf8")
-    assert "swarm_runtime.py" not in alias_text and "amp swarm status" in alias_text
+    assert "swarm_runtime.py" not in alias_text and "(journal.md)" in alias_text
+    assert "amp swarm status" in (alias.parent / "journal.md").read_text(encoding="utf8")
     assert (saved / "amp-swarm/SKILL.md").read_bytes() == legacy
     assert (alias.parent / "../amp/SKILL.md").is_file()
     legacy_binary = legacy_home / ".cargo/bin" / exe

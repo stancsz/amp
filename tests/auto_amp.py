@@ -215,7 +215,7 @@ class Automatic(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {})
         state=hook.workspace.paths(self.root, "reload", hook.workspace.notes_base(self.root))[1].parent/"auto-amp.json"
-        self.assertTrue(state.is_file())
+        self.assertFalse(state.exists())
         self.assertFalse((trial/"events.jsonl").exists())
         self.assertFalse(self.sent)
         (trial/"scope.json").write_text(json.dumps(dict(
@@ -227,7 +227,7 @@ class Automatic(unittest.TestCase):
                               cwd=self.root, env=env, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {})
-        self.assertTrue(state.is_file())
+        self.assertFalse(state.exists())
         self.assertFalse((trial/"events.jsonl").exists())
 
     def test_agent_id_guard_excludes_subagent_events_before_observation(self):
@@ -1675,7 +1675,7 @@ class Automatic(unittest.TestCase):
         self.say("The adjustment made no visible difference.")
         answer = hook.handle(dict(self.event, tool_use_id="detect"), self.root, self.home,
                              self.ask, live=False)
-        self.assertIn("no dispatch", answer)
+        self.assertIsNone(answer)  # Detect mode ignores transcript wording.
         self.assertFalse(self.sent)
 
     def test_project_opt_out(self):
