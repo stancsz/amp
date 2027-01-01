@@ -34,6 +34,20 @@ The backup includes the restore code and manifest. It checks for later edits bef
 
 - Set `OPENAI_API_KEY` in the process environment for the API. AMP never imports keys from an environment file. Only an absent key selects Codex. That route requires an existing subscription login available in the local Codex credentials file.
 - Review and remove legacy AMP routing overrides from the environment and `~/.env` before consulting. This includes `AMP_ROUTINE_*`, `AMP_STRONG_*`, `BABY_ASTRA_*`, provider or model pins and custom base URLs. AMP rejects conflicting settings to prevent an unintended billable request.
-- Run `amp route` and follow the [review and authorization procedure](../README.md#review-a-live-question). Keep authorization scoped to the single approved invocation. Never store it in your shell profile.
+- Run `amp route` and follow the [review and authorization procedure](../skills/amp/SKILL.md#optional-astra-advice). Keep authorization scoped to the single approved invocation. Never store it in your shell profile.
 
 Local work needs no provider configuration. New installs register no hooks or scheduled tasks.
+
+## Try it offline
+
+After installation, run this PowerShell example from the repository root. It uses a synthetic visual cue and does not need credentials.
+
+```powershell
+$cue = "docs/research/2026-12-19-initial-pilot/fixtures/visual/cue.png"
+$review = amp validate --provider fake --review --request examples/media.json --attach $cue | ConvertFrom-Json
+$review
+$marker = Join-Path $HOME (".amp-" + [guid]::NewGuid() + ".once")
+amp run --provider fake --request examples/media.json --attach $cue --review-sha256 $review.review_sha256 --once $marker
+```
+
+The receipt should show `synthetic: true` and `dispatch_count: 1`. Reusing the marker is rejected. Keep it separate from recovery notes.
