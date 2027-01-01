@@ -100,17 +100,21 @@ def verify(journal, root, turn, step, checks):
     rows = [r for r in state["execution"] if r["step"] == step]
     expected = next(r["evidence"]["expected"] for r in rows if r["status"] == "frozen")
     version = digest(snapshot(root))
-    exits = [check() for check in checks]
+    checks = list(checks.items()) if isinstance(checks, dict) else [
+        (getattr(check, "__qualname__", type(check).__name__), check) for check in checks]
+    exits = [check() for _, check in checks]
     ok = (bool(exits) and all(type(code) is int and code == 0 for code in exits)
           and expected == version == digest(snapshot(root)))
     journal.record(state, turn, step, "verify", "passed" if ok else "failed", version,
-                   exits=exits, expected=expected)
+                   checks=[name for name, _ in checks], exits=exits, expected=expected)
     return ok
 
 
 def accepted(journal, root, step):
     state = journal.show()
-    last = next(r for r in reversed(state["execution"]) if r["step"] == step)
+    last = next((r for r in reversed(state["execution"]) if r["step"] == step), None)
+    if not last or not last["evidence"].get("checks"):
+        return False
     return (state["decision"] != "PAUSED" and last["operation"] == "verify"
             and last["status"] == "passed" and last["revision"] == digest(snapshot(root))
             and not any(r["status"] == "invalid" for r in state["execution"]))

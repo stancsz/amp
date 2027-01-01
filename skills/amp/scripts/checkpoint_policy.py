@@ -125,6 +125,12 @@ def checkpoint(packet):
             raise ValueError("Expected an input object for " + fn.__name__)
         inputs = inputs.copy()
         leverage = inputs.pop("high_leverage", False)
+        if fn in (commitment, acceptance):
+            material = inputs.pop("material", False)
+            if type(material) is not bool:
+                raise ValueError("material must be a boolean")
+            if material and type(leverage) is bool:
+                leverage = True
         if type(leverage) is not bool:
             raise ValueError("high_leverage must be a boolean")
         receipt = inputs.pop("astra_receipt", inputs.get("receipt"))

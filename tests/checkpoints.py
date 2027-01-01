@@ -25,7 +25,7 @@ class CheckpointTests(unittest.TestCase):
 
     def event(self, **kwargs):
         e = dict(id="r1", kind="recovery", problem="build identity", choice="inspect target",
-                 question="Which target failed?", material=True, failures=0, minutes=0,
+                 question="Which target failed?", material=kwargs.get("kind", "recovery") != "recovery", failures=0, minutes=0,
                  related=True, negligible=False, sol_failed=False, consequential=False,
                  evidence={str(self.source): cp.digest(self.source)})
         e.update(kwargs)
@@ -65,7 +65,7 @@ class CheckpointTests(unittest.TestCase):
             cp.evaluate(e)
 
     def test_history_continuity_and_downgrade(self):
-        e = self.event(failures=2, consequential=True)
+        e = self.event(failures=2, consequential=True, material=True)
         cp.record(self.scratch, "test-task", e)
         with self.assertRaises(ValueError):
             cp.record(self.scratch, "test-task", dict(e, failures=1))
@@ -89,10 +89,10 @@ class CheckpointTests(unittest.TestCase):
             cp.record(self.scratch, "test-task", dict(second, attempt="other"))
 
     def test_closed_earlier_decision_does_not_retroactively_change_tier(self):
-        first = self.event(failures=2, consequential=True)
+        first = self.event(failures=2)
         first["receipt"] = self.receipt(first)
         cp.record(self.scratch, "test-task", first)
-        second = self.event(id="r2", failures=1, consequential=True,
+        second = self.event(id="r2", failures=1, consequential=False,
                             local_check="inspect target", local_result="target identified")
         cp.record(self.scratch, "test-task", second)
         self.assertTrue(cp.audit(self.scratch, "test-task")["ok"])

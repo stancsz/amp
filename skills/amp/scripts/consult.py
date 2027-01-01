@@ -169,6 +169,9 @@ def consult(packet, marker, attachments, journal, run=invoke, tier="routine", pq
 
 
 def _consult(packet, marker, attachments, journal, run, tier, pqg, checkpoint):
+    if checkpoint is not None and marker.name not in {
+            f"consultation.{i:02}.once" for i in range(1, CONSULTATION_LIMIT + 1)}:
+        raise ValueError("Outside shared consultation allowance")
     if marker.with_name("consultation.once").exists() and marker.name == "consultation.01.once":
         raise ValueError("legacy intent occupies first slot")
     if marker.exists() or not marker.with_name("SCRATCH.md").is_file():
@@ -189,11 +192,22 @@ def _consult(packet, marker, attachments, journal, run, tier, pqg, checkpoint):
                 or not all(any(value in text for text in texts if isinstance(text, str))
                            for value in (problem, question))):
             raise ValueError("Checkpoint problem and question must be bound to this request")
-        from checkpoints import event_hash
+        from checkpoints import event_hash, same_decision
+        if tier == "strong":
+            choice = checkpoint.get("choice")
+            if not isinstance(choice, str) or not choice.strip() or not any(
+                    choice in value for value in texts if isinstance(value, str)):
+                raise ValueError("Checkpoint choice must be bound to this request")
+            body.setdefault("constraints", []).append(
+                "Return only JSON with five nonempty strings (max 500 characters each). "
+                "Copy problem and action exactly if you recommend this action. Otherwise flag a different "
+                "action for reassessment. Specify invariant, probe and expected (exact observable result). "
+                + json.dumps({"problem": problem, "action": checkpoint["choice"]}))
+            packet = json.dumps(body).encode()
         bindings = [json.loads(p.read_text(encoding="utf-8")) for p in scratch.parent.glob("*.response.binding.json")]
         bound_markers = {b.get("marker") for b in bindings}
         if (any(b.get("event_sha256") == event_hash(checkpoint)
-                or (b.get("problem") == checkpoint["problem"] and b.get("evidence") == checkpoint["evidence"])
+                or (b.get("tier") == tier and same_decision(b, checkpoint))
                 for b in bindings)
                 or any(p.name not in bound_markers for p in scratch.parent.glob("consultation*.once"))):
             raise ValueError("Reconcile the prior checkpoint dispatch before consulting again")
@@ -286,13 +300,17 @@ def _consult(packet, marker, attachments, journal, run, tier, pqg, checkpoint):
                    "request_sha256": hashlib.sha256(packet).hexdigest(),
                    "response_sha256": hashlib.sha256(response_file.read_bytes()).hexdigest(),
                    "receipt_sha256": hashlib.sha256(log.read_bytes()).hexdigest(),
-                   "problem": checkpoint["problem"], "evidence": checkpoint["evidence"],
+                   **{k: checkpoint.get(k) for k in ("kind", "problem", "choice", "question", "evidence")},
                    "marker": marker.name, "receipt_id": receipt["receipt_id"], "tier": tier, "state": state,
                    "provider": provider, "model": model}
         with response_file.with_suffix(".binding.json").open("x", encoding="utf-8") as f:
             json.dump(binding, f, sort_keys=True)
     if state == "advice-pending-verification":
-        report["advice"] = result["contribution"]["text"]
+        text = result["contribution"]["text"]
+        if checkpoint is not None and tier == "strong":
+            from checkpoints import guidance
+            guidance(text, checkpoint)
+        report["advice"] = text
     else:
         report["code"] = result.get("code")
     return report
@@ -325,6 +343,9 @@ def verify_checkpoint_response(scratch, event, response_path, observation):
         raise ValueError("Response or marker is not a completed matching consultation")
     if data["receipt_id"] != binding["receipt_id"]:
         raise ValueError("Receipt binding mismatch")
+    if binding["tier"] == "strong":
+        from checkpoints import guidance
+        guidance(data["contribution"]["text"], event, observation)
     proof = {"task_id": scratch.parent.name, "checkpoint_id": event["id"], "problem": event["problem"],
              "receipt_id": data["receipt_id"], "event_sha256": event_hash(event),
              "response_sha256": digest(response), "verified": True, "observation": observation}
@@ -423,14 +444,17 @@ def main():
         if not (args.verify_response and args.observation and args.decision_event) or args.authorized_slot or args.record_decision:
             parser.error("--verify-response requires --decision-event and --observation without dispatch")
         event = json.loads(args.decision_event.read_bytes())
-        print(json.dumps(verify_checkpoint_response(args.scratch, event, args.verify_response, args.observation)))
+        from checkpoints import event_hash
+        decision = verify_checkpoint_response(args.scratch, event, args.verify_response, args.observation)
+        print(json.dumps(dict(decision, checkpoint=event_hash(event))))
         return 0
     if args.record_decision and not args.decision_event:
         parser.error("--record-decision requires --decision-event")
     checkpoint = json.loads(args.decision_event.read_bytes()) if args.decision_event else None
     if args.decision_event and not args.authorized_slot:
         decision = checkpoint_decision(args.scratch, checkpoint, record=args.record_decision)
-        print(json.dumps(decision))
+        from checkpoints import event_hash
+        print(json.dumps(dict(decision, checkpoint=event_hash(checkpoint))))
         return 0
     if args.record_decision:
         parser.error("--record-decision is offline only")
@@ -460,6 +484,9 @@ def main():
         record_decision(args.scratch, dict(state="unknown", tier=args.tier), reasons)
         raise
     record_decision(args.scratch, report, reasons)
+    if checkpoint is not None:
+        from checkpoints import event_hash
+        report["checkpoint"] = event_hash(checkpoint)
     print(json.dumps(dict(report, reasons=reasons)))
     return 0 if "advice" in report else 3
 

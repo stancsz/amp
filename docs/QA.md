@@ -5,6 +5,15 @@ QA independently checks the final artifacts. Tick a box only when every case pas
 For each row record `revision | command or fixture | expected → observed | exit status | evidence link`.
 Leave failures and untested cases unchecked with a reason. Never accept a completion flag alone.
 
+## Quality-first replay
+
+- [ ] Run `python -B tests/quality.py` against the fixed [3de9224 results](../tests/quality.json). Routine stays local. Split, criterion, recovery and skipped strategy require strong advice before action. The replay measures routing only.
+- [ ] Run `tests/checkpoints.py`, `tests/checkpoint_policy_tests.py` and `tests/checkpoint_integration.py` offline with Python. Verify reuse, changed decisions, unusable advice, contrary observations and no slot 21 after resume or delegation.
+- [ ] With `AMP_BIN` set to the Rust binary, run `tests/execution.py` and `tests/install.py`. Check observed exits and revision freshness, both installed CLI examples, one warning for missing or late guidance and silence for timely verification. Stop must exit successfully.
+- [ ] Separately authorize any live pilot outside CI. Compare Luna Medium alone, shipped AMP at 3de9224, proposed AMP on Luna Medium and direct Astra on identical unseen tasks, revisions, tools and time limits. Grade blind with hidden checks. Report paired wins, losses, ties and uncertainty against shipped AMP, including timeouts, missed or late advice, regressions and false completions. Report cost and latency second. Require more solves with no increase in regressions or false completions. Sparse evidence stays inconclusive.
+
+Ownership64 motivates independent grading. The synthetic checker in Gemma v3 motivates testing structured advice on Luna. Improved formatting without edits in Dory motivates measuring actual outcomes. This pilot compares releases. The attribution study below asks a separate question.
+
 ## Before changes
 
 - [ ] Before step 1, freeze the [12-item baseline](archive/2026-12-31-luna-performance.md), task selection rules, starting revisions, inputs, prompts, tools, allowed changes, unaffected controls and blind grading criteria. Save the original 30 results. Set identical per-task cost and time limits covering all models and retries.

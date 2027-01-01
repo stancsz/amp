@@ -472,7 +472,7 @@ def observe_only_handle(event, root, home, trial, *, project_cwds=()):
 def next_slot(folder, limit):
     markers = sorted(folder.glob("consultation*.once"))
     receipts = list(folder.glob("consultation*.jsonl"))
-    if len(markers) != len(receipts) or len(markers) >= limit:
+    if len(markers) != len(receipts) or len(markers) >= min(limit, consult.CONSULTATION_LIMIT):
         return None
     for i, marker in enumerate(markers, 1):
         if marker.name != f"consultation.{i:02}.once":
@@ -1111,6 +1111,8 @@ def handle(event, root, home=HOME, ask=installed_ask, now=time.time, *, project_
         tier = checkpoint_tier or tier_for(reason)
         if checkpoint is not None:
             packet["evidence"].append("Checkpoint problem: " + checkpoint["problem"])
+            if tier == "strong":
+                packet["evidence"].append("Proposed choice: " + checkpoint["choice"])
             packet["evidence"].append("Checkpoint question: " + checkpoint["question"])
         if trial and tier == "routine":
             if not os.environ.get("OPENROUTER_API_KEY") or (trial/"reservation-3.json").exists():

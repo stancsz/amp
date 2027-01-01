@@ -13,7 +13,7 @@ Reuse qualified workers. Use only the workers needed. Count the lead and nested 
 
 Give each task one owner, a clear outcome and relevant constraints. Keep independent QA separate from implementation. Continue independent work while workers execute.
 
-Include “Use $amp and its Rust CLI for every task” in every worker prompt. Give workers separate journals.
+Include “Use $amp and its Rust CLI for every task” in every worker prompt. Give workers separate journals. Route material decisions through the lead using [AMP checkpoints](../amp/references/checkpoints.md) before dependent work. The lead owns one shared 20-call ceiling across workers, retries and resumes.
 
 ## Rust CLI
 

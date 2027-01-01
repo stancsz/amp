@@ -51,12 +51,19 @@ with tempfile.TemporaryDirectory() as tmp:
     target["stage"]["tries"] = 4
     correct = json.dumps(target).encode()
     j = load()
+    assert not accepted(j, root, "missing")
     freeze(j, root, {"settings": correct}, "t", "scope")
+    j.record(j.show(), "t", "scope", "worker", "passed", digest({}), claim="passed")
+    assert not accepted(j, root, "scope")
     p.write_text('{"global":4,"stage":{},"prod":{}}')
     assert not verify(j, root, "t", "scope", [lambda: 0])
     p.write_bytes(correct)
     assert not verify(j, root, "t", "scope", [lambda: 7, lambda: 0])
-    assert verify(j, root, "t", "scope", [lambda: 0])
+    assert not accepted(j, root, "scope")
+    assert verify(j, root, "t", "scope", {"stage retry": lambda: 0})
+    row = load().show()["execution"][-1]
+    assert row["evidence"]["checks"] == ["stage retry"] and row["evidence"]["exits"] == [0]
+    assert row["revision"] == row["evidence"]["expected"]
     assert accepted(load(), root, "scope")
     p.write_text("changed")
     assert not accepted(load(), root, "scope")

@@ -27,7 +27,7 @@ Optional guides cover [Watch](references/watch.md), [product audits](references/
 
 ## Proactive decision checkpoints
 
-For an explicit audit, apply the relevant [decision checkpoints](references/checkpoints.md) — Decomposition, Delegated taste, Commitment, Recovery and Uncertain acceptance.
+Check [Decomposition, Delegated taste, Commitment, Recovery and Uncertain acceptance](references/checkpoints.md) before acting. Follow [Decisions](#decisions) below.
 
 ## AMP Swarm
 
@@ -53,9 +53,9 @@ Claim completion only on fresh evidence and `decision=COMPLETE`. Reconcile pendi
 
 ## Decisions
 
-Resolve choices independently using evidence, local checks and reversible experiments. Proceed when these adequately control the risk.
+Keep routine work local. Before a material split, strategy commitment, delegated taste choice, acceptance change or consequential recovery, use the [checkpoint](references/checkpoints.md) helper. Reassess repeated failures and stalls. Honor explicit user decisions.
 
-Follow host limits on Astra. Within those limits, consult Astra for critical decisions, key decomposition, consequential recovery or an explicit request. Validate locally with `amp validate --request -` first. Respect authorization and shared limits. If unavailable, hold only decisions that require consultation. Preserve verified decisions until assumptions, evidence or instructions change.
+Run `python scripts/consult.py SCRATCH.md --decision-event EVENT.json --record-decision` from the skill directory. For a required strong decision, consult Astra through the helper's reviewed Rust CLI path before dependent work. Verify its probe locally. Reuse guidance until evidence, assumptions or instructions change. If unavailable or unauthorized, keep that decision pending and continue independent work.
 
 ## Consultation budget
 

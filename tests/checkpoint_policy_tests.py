@@ -94,6 +94,9 @@ class CheckpointPolicyTests(unittest.TestCase):
             "acceptance": dict(required=["export"], proof={"export": dict(version=1, passed=True)}, version=1),
         }
         self.assertEqual(policy.checkpoint(packet)["status"], "ready")
+        for kind in ("commitment", "acceptance"):
+            changed = dict(packet, **{kind: dict(packet[kind], material=True)})
+            assert policy.checkpoint(changed)["results"][kind] == dict(action="consult", detail="strong")
         import workspace
         with tempfile.TemporaryDirectory() as root:
             scratch = Path(root) / "SCRATCH.md"

@@ -79,6 +79,28 @@ class CheckpointIntegration(unittest.TestCase):
         with self.assertRaises((ValueError, OSError)):
             delivery_gate.decide(self.report())
 
+    def test_exhausted_shared_task_on_resume_and_worker(self):
+        for n in range(1, 21):
+            marker = self.scratch.with_name(f"consultation.{n:02}.once")
+            self.assertEqual(auto_amp.next_slot(marker.parent, 20), n)
+            marker.write_text(str(n))
+            marker.with_name(marker.stem + "-log.jsonl").write_text(json.dumps(dict(
+                receipt_id=str(n), dispatch_count=1, synthetic=False, outcome="completed",
+                served_model="model", profile={"model": "model"}, provider="codex")))
+        for actor in ("resume", "worker"):
+            with self.subTest(actor=actor):
+                self.assertIsNone(auto_amp.next_slot(self.scratch.parent, 21))
+                with self.assertRaisesRegex(ValueError, "allowance"):
+                    consult.consult(b"{}", self.scratch.with_name("consultation.21.once"), [], None,
+                                    run=lambda *_: self.fail("dispatch"), checkpoint=self.event())
+                self.assertEqual(checkpoints.evaluate(self.event())["status"], "NOT_APPLICABLE")
+
+    def test_advice_scope(self):
+        for text in ("not json", "{}", json.dumps(dict(problem="other", action="Check export",
+                         invariant="export", probe="run", expected="passed"))):
+            with self.assertRaises(ValueError):
+                checkpoints.guidance(text, self.event())
+
     def test_tier_and_signal_are_bound(self):
         routine = self.event(failures=2)
         self.assertEqual(consult.checkpoint_decision(self.scratch, routine)["tier"], "routine")
@@ -166,6 +188,8 @@ class CheckpointIntegration(unittest.TestCase):
         receipt = {"receipt_id": "receipt-1", "operation": "ask", "outcome": "completed",
                    "provider": provider, "synthetic": False, "dispatch_count": 1,
                    "served_model": served, "profile": {"model": model, "effort": "medium"}}
+        advice = json.dumps(dict(problem=event["problem"], action=event["choice"], invariant="preserve export",
+                                 probe="test boundary", expected="Boundary test passed"))
         def run(args, data=None):
             if args[0] == "config":
                 body = {"provider": provider, "model": model, "effort": "medium", "provider_enabled": True}
@@ -177,16 +201,32 @@ class CheckpointIntegration(unittest.TestCase):
                 Path(args[args.index("--receipt-file") + 1]).write_text(json.dumps(receipt))
                 body = {"schema_version": 1, "status": "completed", "operation": "ask",
                         "receipt_id": "receipt-1", "receipt_write_failed": False, "receipt": receipt,
-                        "contribution": {"type": "insight", "text": "Check the boundary"}}
+                        "contribution": {"type": "insight", "text": advice if tier == "strong" else "Check the boundary"}}
             return subprocess.CompletedProcess(args, 0, json.dumps(body).encode())
+        if tier == "strong":
+            with self.assertRaisesRegex(ValueError, "choice must be bound"):
+                consult.consult(packet, marker, [], None, run=run, checkpoint=dict(event, choice="Unreviewed"), tier=tier)
+            self.assertFalse(marker.exists())
         result = consult.consult(packet, marker, [], None, run=run, checkpoint=event, tier=tier)
         self.assertEqual(result["state"], "advice-pending-verification")
         response = self.scratch.parent / result["response_file"]
         observation = "Boundary test passed"
         with self.assertRaises(ValueError):
             consult.verify_checkpoint_response(self.scratch, dict(event, problem="Unrelated"), response, observation)
+        if tier == "strong":
+            self.assertEqual(json.loads(result["advice"])["probe"], "test boundary")
+            with self.assertRaisesRegex(ValueError, "Reassess"):
+                consult.verify_checkpoint_response(self.scratch, event, response, "failed")
+            self.assertFalse(response.with_suffix(".advice.json").exists())
         verified = consult.verify_checkpoint_response(self.scratch, event, response, observation)
         self.assertEqual(verified["status"], "CONSULTED")
+        self.assertEqual(checkpoints.record(self.scratch, "task", event), verified)
+        self.assertEqual(checkpoints.evaluate_task(self.scratch, "task",
+                         dict(event, choice="Change export"))["status"], "CONSULT_REQUIRED")
+        changed = self.root / "new-observation"
+        changed.write_text("Contrary result")
+        fresh = dict(event, evidence={str(changed): self.ref(changed)["sha256"]})
+        self.assertEqual(checkpoints.evaluate_task(self.scratch, "task", fresh)["status"], "CONSULT_REQUIRED")
         proof = response.with_suffix(".advice.json")
         for kind in checkpoints.KINDS:
             if kind != "recovery":

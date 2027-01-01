@@ -91,6 +91,14 @@ def stops(home, cwd, pending, done, assigned, tasks):
     edit = ("apply_patch", "", {})
     spawn = ("spawn_agent", "", {})
     complete = ("exec_command", "amp task show JOURNAL", done)
+    decision = "python consult.py SCRATCH.md --decision-event event.json"
+    required = ("exec_command", decision, dict(checkpoint="split", tier="strong", status="CONSULT_REQUIRED"))
+    covered = ("exec_command", decision + " --verify-response response --observation passed",
+               dict(checkpoint="split", tier="strong", status="CONSULTED"))
+    check([required, edit, complete], True)
+    check([required, covered, edit, complete], False)
+    check([required, edit, covered, complete], True)
+    check([required, (*covered[:2], dict(covered[2], checkpoint="other")), edit, complete], True)
     check([], False)
     check([edit, complete], False)
     check([edit], True)

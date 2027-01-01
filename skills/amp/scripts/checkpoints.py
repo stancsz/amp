@@ -186,6 +186,8 @@ def receipt_check(e, task, tier, root):
     kind, field = expected[data["operation"]]
     require(isinstance(contribution, dict) and contribution.get("type") == kind
             and nonempty(contribution.get(field)), "missing usable advice")
+    if tier == "strong":
+        guidance(contribution[field], e, r.get("observation"))
     proof = json.loads(advice.read_text(encoding="utf-8"))
     require(task is not None and proof.get("task_id") == task and proof.get("checkpoint_id") == e["id"]
             and proof.get("problem") == e["problem"] and proof.get("receipt_id") == rid
@@ -195,6 +197,23 @@ def receipt_check(e, task, tier, root):
             and nonempty(r["observation"]) and proof.get("observation") == r["observation"],
             "advice verification missing or mismatched")
     return rid, str(marker.resolve())
+
+def same_decision(previous, event):
+    return all(previous.get(k) == event.get(k)
+               for k in ("kind", "problem", "choice", "question", "evidence"))
+
+
+def guidance(text, event, observation=None):
+    """Parse data only. Never execute a suggested probe."""
+    advice = json.loads(text)
+    require(isinstance(advice, dict) and set(advice) == {"problem", "action", "invariant", "probe", "expected"}
+            and all(nonempty(v) and len(v) <= 500 for v in advice.values())
+            and advice["problem"] == event["problem"] and advice["action"] == event["choice"],
+            "Invalid or out-of-scope guidance. Reassess the decision.")
+    if observation is not None:
+        require(observation == advice["expected"], "Contrary observation. Reassess with fresh evidence.")
+    return advice
+
 
 def evaluate(event, *, task_id=None, prior=None, root=None):
     """Classify a checkpoint. Prior is the latest recorded event for each ID."""
@@ -213,15 +232,11 @@ def evaluate(event, *, task_id=None, prior=None, root=None):
         failures = max(failures, next(iter(attempts.values())) + len(attempts) - 1)
     consequential = e.get("consequential", False) or any(x.get("consequential") for x in same)
     kind = e["kind"]
-    mandatory = e.get("explicit", False) or (kind == "taste" and e.get("delegated", False)
-                                            and e.get("material", False))
-    tier = "strong" if kind in ("taste", "commitment", "acceptance") else "routine"
-    trigger = e.get("material", False)
-    if kind == "recovery":
-        trigger = (failures >= 2 or minutes >= 15
-                   or any(x.get(k, False) for x in [*same, e] for k in ("related", "negligible", "sol_failed")))
-        if consequential and (failures >= 3 or minutes >= 20 or e.get("sol_failed") or any(x.get("sol_failed") for x in same)):
-            tier = "strong"
+    mandatory = e.get("explicit", False) or e["material"] or (kind == "recovery" and consequential)
+    tier = "routine"
+    trigger = kind == "recovery" and (failures >= 2 or minutes >= 15 or any(
+        x.get(k, False) for x in [*same, e] for k in ("related", "negligible", "sol_failed")))
+
     def result(status, reason, selected=None):
         return {"status": status, "tier": selected, "reason": reason}
     if nonempty(e.get("user_choice")) and not e.get("explicit", False):
@@ -240,9 +255,12 @@ def evaluate(event, *, task_id=None, prior=None, root=None):
     if e.get("receipt") is not None:
         receipt_check(e, task_id, tier, root)
         return result("CONSULTED", "matched live receipt and verified advice", tier)
+    old = prior.get(e["id"])
+    if old and old["decision"]["status"] == "CONSULTED" and event_hash(old["event"]) == event_hash(e):
+        receipt_check(old["event"], task_id, tier, root)
+        return old["decision"]
     if any(row["decision"]["status"] == "CONSULTED"
-           and row["event"]["problem"] == e["problem"]
-           and row["event"].get("evidence") == e.get("evidence") for row in prior.values()):
+           and row["decision"]["tier"] == tier and same_decision(row["event"], e) for row in prior.values()):
         return result("BLOCKED", "prior consultation covers unchanged evidence; use verified advice", tier)
     if nonempty(e.get("unlock")):
         return result("BLOCKED", e["unlock"], tier)
@@ -358,6 +376,8 @@ def record(scratch_path, task_id, event, decision=None):
         evidence_check(event)
         computed = evaluate(event, task_id=task_id, prior=latest, root=path.parent)
         require(decision is None or decision == computed, "decision does not match evaluator")
+        if computed["status"] == "CONSULTED" and not event.get("receipt"):
+            return computed  # Keep the original proof on an unchanged replay.
         if event.get("receipt"):
             refs = event["receipt"]
             for key in ("marker:" + os.path.normcase(str(Path(refs["marker"]["path"]).resolve())),
@@ -445,7 +465,9 @@ def main():
             out = audit(a.scratch, a.task)
         else:
             out = summary(a.scratch, a.task)
-        print(json.dumps(out, indent=2))
+        if a.command in ("record", "evaluate"):
+            out["checkpoint"] = event_hash(e)
+        print(json.dumps(out))
         return 1 if a.command == "audit" and (not out["ok"] or out["missing"]) else 0
     except (ValueError, OSError, KeyError, TypeError, AttributeError) as exc:
         print(str(exc), file=sys.stderr)

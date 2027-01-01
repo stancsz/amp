@@ -196,6 +196,8 @@ def missing_evidence(stream, turn):
     active = work = delegated = False
     complete, verified, assignments = set(), set(), set()
     calls = {}
+    pending = set()
+    late = False
     for line in stream:
         if b'"turn_context"' in line[:160]:
             active = json.loads(line)["payload"].get("turn_id") == turn
@@ -209,6 +211,9 @@ def missing_evidence(stream, turn):
             command = item.get("input") or item.get("arguments") or ""
             if name in ("spawn_agent", "followup_task", "send_message", "send_input"):
                 delegated, verified, complete = True, set(), set()
+            if pending and (name in ("apply_patch", "spawn_agent", "followup_task")
+                            or re.search(r"\b(?:apply_patch|Set-Content|write_text|write_bytes)\b", command, re.I)):
+                late = True
             if name == "apply_patch" or re.search(
                     r"\b(?:apply_patch|Set-Content|Add-Content|Out-File|write_text|write_bytes)\b"
                     r"|thread_guard\.py\S*\s+plan\b|\bamp(?:\.exe)?[^\w]{1,4}task append\b", command, re.I):
@@ -217,6 +222,8 @@ def missing_evidence(stream, turn):
                 delegated, verified, complete = True, set(), set()
             if key:
                 calls[key] = re.findall(r"\bamp(?:\.exe)?[^\w]{1,4}(task show|swarm tasks)\b", command)
+                if re.search(r"consult\.py.*--decision-event|checkpoints\.py.*\b(?:evaluate|record)\b", command):
+                    calls[key].append("checkpoint")
         elif kind in ("function_call_output", "custom_tool_call_output") and calls.get(key):
             for row in str(item.get("output", "")).splitlines():
                 if not row.startswith("{"):
@@ -225,6 +232,16 @@ def missing_evidence(stream, turn):
                     data = json.loads(row)
                 except ValueError:
                     continue
+                if not isinstance(data, dict):
+                    continue
+                if "checkpoint" in calls[key] and data.get("tier") == "strong":
+                    checkpoint = data.get("checkpoint")
+                    if isinstance(checkpoint, str) and checkpoint:
+                        work = True
+                        if data.get("status") == "CONSULTED":
+                            pending.discard(checkpoint)
+                        else:
+                            pending.add(checkpoint)
                 if data.get("schema_version") != 1:
                     continue
                 if "task show" in calls[key] and data.get("outcomes"):
@@ -238,7 +255,7 @@ def missing_evidence(stream, turn):
     if not active or not (work or delegated):
         return False
     linked = complete & assignments
-    return not complete or (delegated and (not linked or not linked <= verified))
+    return late or bool(pending) or not complete or (delegated and (not linked or not linked <= verified))
 
 
 def reminder(event, home):
@@ -267,7 +284,7 @@ def reminder(event, home):
         marker.touch(exist_ok=False)
     except FileExistsError:
         return {}
-    return {"systemMessage": "This turn ended without verified AMP evidence. Please use $amp "
+    return {"systemMessage": "Check for missing AMP evidence or late Astra advice. Please use $amp "
             "or $amp-swarm, check what already happened and redo only the missing steps."}
 
 
