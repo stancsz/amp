@@ -1,219 +1,402 @@
-"""Install a locally built amp binary and the matching skill, or restore a saved pair."""
+"""Install the standalone AMP CLI and skill, or restore a migration backup."""
 import argparse
 import hashlib
+import json
 import os
-import re
 from pathlib import Path
+import re
+import shlex
 import shutil
 import subprocess
 import tempfile
-import sys
-import time
 
 ROOT = Path(__file__).resolve().parents[1]
 EXE = "amp.exe" if os.name == "nt" else "amp"
+LEGACY = json.loads(Path(__file__).with_name("legacy-amp-manifest.json").read_text(encoding="utf8"))
+ALIAS = "08f82d92e7294e6c869ded8f492e035025d4baec1a111f4ac2a42fce23048ce1"
+SWARM = {
+    "SKILL.md": "dbefae94984006bf1f7cc171b1a2d83106bc5f56e5fdb1ead0968bbe647ad715",
+    "journal.md": "f532d73987dd3e3387200a3c4ebe53e0cc8c37c6a78d0dd00d403f482d3fb32f",
+    "watch.md": "005d7d3ea348c42d200e595a4896eb853e1ea2067b32347d99c505d75453e730",
+    "references/heartbeat.md": "81d7d4beec0299481b66ca705c7a6845cfce2b4dbcdacc13d4b479af6a1a8b10",
+}
+EVENTS = {"SessionStart": "thread_guard.py", "UserPromptSubmit": "thread_guard.py",
+          "SubagentStart": "thread_guard.py", "PreToolUse": "thread_guard.py",
+          "PostToolUse": "auto_amp.py", "Stop": "range_stop.py"}
 
 
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def safe(path):
+    if path.is_symlink() or path.resolve() != path:
+        raise ValueError(f"Linked destination requires manual review: {path}")
+    if path.is_dir():
+        for child in path.rglob("*"):
+            if child.is_symlink() or child.resolve() != child:
+                raise ValueError(f"Linked destination requires manual review: {child}")
 
 
-def files(skill):
-    return {p.relative_to(skill): digest(p) for p in skill.rglob("*")
-            if p.is_file() and p.suffix != ".pyc" and "__pycache__" not in p.parts}
+def normalized_files(path):
+    return {p.relative_to(path).as_posix(): hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+            for p in path.rglob("*") if p.is_file() and p.suffix != ".pyc" and "__pycache__" not in p.parts}
 
 
-def rename_with_retry(source, destination):
-    # Windows scanners can briefly hold newly installed directories open.
-    for attempt in range(5):
-        try:
-            source.rename(destination)
-            return
-        except PermissionError as error:
-            if os.name != "nt" or getattr(error, "winerror", None) not in (5, 32) or attempt == 4:
-                raise
-            time.sleep(0.1 * (attempt + 1))
+def fingerprint(path):
+    if not path.exists():
+        return None
+    safe(path)
+    if path.is_file():
+        return "file:" + hashlib.sha256(path.read_bytes()).hexdigest()
+    if not path.is_dir():
+        raise ValueError(f"Unsupported destination: {path}")
+    entries = []
+    for p in sorted(path.rglob("*")):
+        entries.append((p.relative_to(path).as_posix(),
+                        hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else None))
+    return "dir:" + hashlib.sha256(json.dumps(entries).encode()).hexdigest()
 
 
-# The previously distributed standalone alias referenced a retired Python runtime.
-# Match normalized text so Windows line endings do not prevent migration.
-LEGACY_ALIAS_SHA256 = "08f82d92e7294e6c869ded8f492e035025d4baec1a111f4ac2a42fce23048ce1"
-
-def enabled_providers(binary):
-    help_text = subprocess.check_output([binary, "run", "--help"], encoding="utf8")
-    statuses = re.findall(r"^([\w][\w -]*?) provider: (enabled|disabled)\b",
-                          help_text, re.IGNORECASE | re.MULTILINE)
-    if not statuses:
-        raise ValueError("Cannot determine provider capabilities from amp run --help")
-    return {name.lower() for name, status in statuses if status.lower() == "enabled"}
+def copy(source, dest):
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if source.is_dir():
+        shutil.copytree(source, dest)
+    else:
+        shutil.copy2(source, dest)
 
 
-CHECKPOINT_HEADING = "## Proactive decision checkpoints"
+def remove(path):
+    if path.is_dir():
+        shutil.rmtree(path)
+    else:
+        path.unlink(missing_ok=True)
 
 
-def check_checkpoint_bundle(bundle, previous=None):
-    entry = (bundle / "SKILL.md").read_text(encoding="utf8")
-    previously_enabled = previous and (previous / "SKILL.md").is_file() and (
-        CHECKPOINT_HEADING in (previous / "SKILL.md").read_text(encoding="utf8")
-    )
-    if CHECKPOINT_HEADING not in entry:
-        if previously_enabled:
-            raise ValueError("Replacement would remove proactive decision checkpoints")
-        return
-    required = {
-        "references/checkpoints.md": ("decomposition", "acceptance"),
-        "scripts/checkpoints.py": ("audit", "evaluate"),
-        "scripts/consult.py": ("checkpoint_decision",),
-        "scripts/auto_amp.py": ("checkpoint_signal",),
-        "scripts/workspace.py": ("checkpoints",),
-        "scripts/delivery_gate.py": ("checkpoint_gate",),
-    }
-    for name, markers in required.items():
-        path = bundle / name
-        if not path.is_file() or any(marker.casefold() not in path.read_text(encoding="utf8").casefold() for marker in markers):
-            raise ValueError(f"Proactive checkpoint enforcement missing from {name}")
-    for marker in ("Decomposition", "Delegated taste", "Commitment", "Recovery", "Uncertain acceptance"):
-        if marker not in entry:
-            raise ValueError(f"Proactive checkpoint guidance missing: {marker}")
+def targets(home):
+    return {"binary": home / ".cargo/bin" / EXE, "skill": home / ".agents/skills/amp",
+            "swarm": home / ".agents/skills/amp-swarm", "hooks": home / ".codex/hooks.json"}
 
 
-def install(home, binary, bundle, upgrade, restore_alias=None, restoring=False, swarm=None):
-    home = home.resolve()
-    dest = home / ".cargo/bin" / EXE
-    skill = home / ".agents/skills/amp"
-    sibling = skill.parent / "amp-swarm"
-    if any(p.is_symlink() or p.resolve() != p for p in (dest, skill, sibling)):
-        raise ValueError("Linked destinations require a manual upgrade")
-    if not upgrade and (dest.exists() or skill.exists() or sibling.exists()):
-        raise ValueError("Existing installation. Inspect it before using --upgrade")
-    if dest.exists() != skill.exists():
-        raise ValueError("Incomplete existing installation. Reconcile it first")
-    if skill.exists() and "name: amp\n" not in (skill / "SKILL.md").read_text(encoding="utf8"):
-        raise ValueError("Existing skill is not amp")
-    if sibling.exists():
-        entry = (sibling / "SKILL.md").read_text(encoding="utf8")
-        if "name: amp-swarm\n" not in entry:
-            raise ValueError("Existing sibling is not amp-swarm; review manually")
-        if "swarm_runtime.py" in entry and hashlib.sha256(entry.encode()).hexdigest() != LEGACY_ALIAS_SHA256:
-            raise ValueError("Customized Swarm alias references retired runtime; review manually")
-    if swarm is None and not restoring and bundle.resolve() == ROOT / "skills/amp":
-        swarm = ROOT / "skills/amp-swarm"
-    if swarm is not None and (not (swarm / "SKILL.md").is_file()
-                              or list(swarm.rglob("SKILL.md")) != [swarm / "SKILL.md"]
-                              or "name: amp-swarm\n" not in (swarm / "SKILL.md").read_text(encoding="utf8")):
-        raise ValueError("Expected one amp-swarm skill")
-    if not binary.is_file() or list(bundle.rglob("SKILL.md")) != [bundle / "SKILL.md"]:
-        raise ValueError("Expected one binary and one skill")
-    version = subprocess.check_output([binary, "--version"], text=True).strip()
+def hook_arguments(command):
+    if os.name == "nt":
+        # The old installer used list2cmdline and rejected shell metacharacters.
+        if any(c in command for c in '&|<>^%!\r\n$;()'):
+            return []
+        if command.count('"') % 2:
+            return []
+        return [v[1:-1] if v.startswith('"') and v.endswith('"') else v
+                for v in re.findall(r'"[^"]*"|[^\s"]+', command)]
+    try:
+        return shlex.split(command)
+    except ValueError:
+        return []
+
+
+def recognized(event, group, handler, home):
+    if event not in EVENTS or group.get("matcher") or set(group) - {"hooks", "matcher"}:
+        return False
+    if set(handler) - {"type", "command", "timeout", "statusMessage"} or handler.get("type") != "command":
+        return False
+    command = handler.get("command", "")
+    args = hook_arguments(command)
+    if len(args) > 1 and re.fullmatch(r"-\d+\.\d+", args[1]):
+        args.pop(1)
+    if len(args) < 4 or args[1:3] != ["-I", "-B"]:
+        return False
+    if not re.fullmatch(r"(?:python(?:w|\d+(?:\.\d+)*)?|py)(?:\.exe)?", Path(args[0]).name, re.I):
+        return False
+    expected = home / ".agents/skills/amp/scripts" / EVENTS[event]
+    if Path(args[3]) != expected:
+        return False
+    rest = args[4:]
+    if event == "PostToolUse":
+        if len(rest) < 2 or rest[0] != "--mode" or rest[1] not in ("detect", "all", "selected"):
+            return False
+        mode, rest = rest[1], rest[2:]
+        if mode == "selected":
+            if len(rest) < 2 or rest[0] != "--project-root" or not Path(rest[1]).is_absolute():
+                return False
+            rest = rest[2:]
+            while len(rest) >= 2 and rest[0] == "--project-cwd" and Path(rest[1]).is_absolute():
+                rest = rest[2:]
+        if rest:
+            return False
+    elif rest:
+        return False
+    timeout = 150 if event == "PostToolUse" else 10
+    return (handler.get("timeout") == timeout and
+            handler.get("statusMessage") in (None, "AMP " + event))
+
+
+def unique_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate hook configuration key requires manual review")
+        result[key] = value
+    return result
+
+
+def migrate_hooks(path, home):
+    if not path.exists():
+        return None
+    original = path.read_bytes()
+    data = json.loads(original, object_pairs_hook=unique_keys)
+    if not isinstance(data, dict) or not isinstance(data.get("hooks", {}), dict):
+        raise ValueError("Invalid Codex hooks configuration")
+    changed = False
+    for event, groups in list(data.get("hooks", {}).items()):
+        if not isinstance(groups, list):
+            raise ValueError("Invalid Codex hook groups")
+        kept = []
+        for group in groups:
+            if not isinstance(group, dict) or not isinstance(group.get("hooks"), list):
+                raise ValueError("Invalid Codex hook group")
+            remaining = []
+            for handler in group["hooks"]:
+                if not isinstance(handler, dict):
+                    raise ValueError("Invalid Codex hook handler")
+                command = str(handler.get("command", ""))
+                if recognized(event, group, handler, home):
+                    changed = True
+                elif (str(home / ".agents/skills/amp").replace("\\", "/").casefold()
+                      in command.replace("\\", "/").casefold()
+                      or any(name in command for name in EVENTS.values()) and "amp" in command.lower()):
+                    raise ValueError("Customized AMP hook requires manual review")
+                else:
+                    remaining.append(handler)
+            if remaining or not group["hooks"]:
+                kept.append({**group, "hooks": remaining})
+        if kept:
+            data["hooks"][event] = kept
+        elif groups:
+            del data["hooks"][event]
+    return (json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode() if changed else original
+
+
+def check_existing(paths, bundle):
+    binary, skill, swarm = (paths[k] for k in ("binary", "skill", "swarm"))
+    if binary.exists() != skill.exists():
+        raise ValueError("Incomplete existing installation requires manual review")
+    if skill.exists():
+        actual = normalized_files(skill)
+        if actual != normalized_files(bundle) and actual != LEGACY:
+            raise ValueError("Customized or unknown AMP skill requires manual review")
+    if swarm.exists():
+        actual = normalized_files(swarm)
+        if actual not in ({"SKILL.md": ALIAS}, SWARM):
+            raise ValueError("Customized or unknown AMP Swarm skill requires manual review")
+
+
+def validate_binary(binary):
+    """Exercise the retained contract offline, including one-use dispatch."""
+    if not binary.is_file():
+        raise ValueError("Expected a locally built AMP binary")
+    version = subprocess.check_output([str(binary), "--version"], text=True).strip()
     if not version.startswith("amp "):
         raise ValueError("Unexpected binary")
-    if dest.exists():
-        lost = enabled_providers(dest) - enabled_providers(binary)
-        if lost:
-            raise ValueError(f"Replacement would disable providers: {', '.join(sorted(lost))}")
-    # Development builds may share a version string. Check the required
-    # capabilities before replacing either half, including during restore.
-    entry = (bundle / "SKILL.md").read_text(encoding="utf8")
-    check_checkpoint_bundle(bundle, skill if skill.exists() and not restoring else None)
-    if "--review-sha256" in entry:
-        for topic, required in (("validate", ["--review "]), ("run", ["--review-sha256", "--once", "--journal"]),
-                                ("task", ["consult_intent", "final_review"]), ("verify", ["single_suite"])):
-            help_text = subprocess.check_output([binary, topic, "--help"], encoding="utf8")
-            if any(name not in help_text for name in required):
-                raise ValueError(f"CLI lacks required amp {topic} support for this skill")
-    if restore_alias is not None and swarm is not None:
-        raise ValueError("Backup contains conflicting Swarm skills")
-    for folder in (dest.parent, skill.parent, home / ".amp-backups"):
-        folder.mkdir(parents=True, exist_ok=True)
-    backup = Path(tempfile.mkdtemp(dir=home / ".amp-backups", prefix="amp-"))
-    staged = backup / "stage"
-    staged.mkdir()
-    intended = digest(binary), files(bundle)
-    shutil.copy2(binary, staged / EXE)
-    shutil.copytree(bundle, staged / "amp-skill", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    if swarm is not None:
-        shutil.copytree(swarm, staged / "amp-swarm", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    elif restore_alias is not None:
-        (staged / "amp-swarm").mkdir()
-        shutil.copy2(restore_alias, staged / "amp-swarm/SKILL.md")
-    targets = [(dest, EXE), (skill, "amp-skill"), (sibling, "amp-swarm")]
-    old, new = [], []
+    request = json.dumps({
+        "schema_version": 1, "operation": "decide",
+        "goal": "Choose the fix for empty input. A returns zero. B raises an error.",
+        "evidence": ["The API promises zero for empty input."],
+        "constraints": ["Preserve the public API."],
+        "payload": {"options": [{"id": "A", "text": "Return zero"},
+                                {"id": "B", "text": "Raise an error"}], "why": True},
+    })
+    with tempfile.TemporaryDirectory(prefix="amp-probe-") as temp:
+        env = {k: v for k, v in os.environ.items()
+               if not k.upper().startswith(("AMP_", "BABY_ASTRA_", "OPENAI_", "CODEX_"))}
+        env.update(HOME=temp, USERPROFILE=temp, CODEX_HOME=temp)
+        def invoke(args, check=True):
+            return subprocess.run([str(binary), *args], input=request, text=True, capture_output=True,
+                                  cwd=temp, env=env, timeout=20, check=check)
+        try:
+            route = json.loads(invoke(["route"]).stdout)
+            if route["provider"] != "codex" or route["authorized"] or route["model"] != "gpt-6.3-astra":
+                raise ValueError("Unexpected default consultation route")
+            review = json.loads(invoke(["validate", "--provider", "fake", "--review", "--request", "-"]).stdout)
+            digest = review["review_sha256"]
+            if len(digest) != 64:
+                raise ValueError("Invalid review digest")
+            args = ["run", "--provider", "fake", "--request", "-", "--review-sha256", digest,
+                    "--once", str(Path(temp) / "once")]
+            receipt = json.loads(invoke(args).stdout)["receipt"]
+            if not receipt["synthetic"] or receipt["dispatch_count"] != 1:
+                raise ValueError("Invalid offline receipt")
+            if invoke(args, check=False).returncode == 0:
+                raise ValueError("CLI reused a one-use marker")
+        except (KeyError, TypeError, json.JSONDecodeError) as error:
+            raise ValueError("CLI lacks the retained consultation contract") from error
+    return version
+
+
+def personal_warnings(home):
+    """Identify old instructions for review without modifying personal files."""
+    for path in (home / ".codex/AGENTS.md", home / ".agents/AGENTS.md", home / "AGENTS.md"):
+        if path.is_file():
+            try:
+                text = path.read_text(encoding="utf-8-sig").casefold()
+            except (OSError, UnicodeError):
+                print("Review unreadable personal instructions manually:", path)
+                continue
+            retired = ("amp task", "amp swarm", "amp watch", "amp verify", "$amp-swarm",
+                       "thread_guard", "range_stop", "amp journal", "amp guard", "amp checkpoints", "amp and its rust cli for every", "amp and its rust cli on every")
+            if any(word in text for word in retired):
+                print("Review conflicting personal AMP instructions manually:", path)
+
+
+def transact(home, paths, sources, verify=None):
+    """Snapshot originals before any mutation. Restore all targets on failure."""
+    root = home / ".amp-backups"
+    if root.is_symlink() or root.resolve() != root:
+        raise ValueError(f"Linked backup directory requires manual review: {root}")
+    root.mkdir(parents=True, exist_ok=True)
+    backup = Path(tempfile.mkdtemp(prefix="amp-", dir=root))
+    stage = backup / "stage"
+    stage.mkdir()
+    before, after = {}, {}
+    def staged(key):
+        return stage / (EXE if key == "binary" else key)
+    for key, path in paths.items():
+        safe(path)
+        before[key] = fingerprint(path)
+        if before[key] is not None:
+            copy(path, backup / key)
+        source = sources[key]
+        if source is not None:
+            if isinstance(source, bytes):
+                staged(key).write_bytes(source)
+            else:
+                copy(source, staged(key))
+        after[key] = fingerprint(staged(key))
+    # The backup includes everything needed to restore even if the checkout is removed.
+    shutil.copy2(Path(__file__), backup / "installer.py")
+    shutil.copy2(Path(__file__).with_name("legacy-amp-manifest.json"), backup / "legacy-amp-manifest.json")
+    shutil.copy2(Path(__file__).with_name("restore.py"), backup / "restore.py")
+    manifest = {"version": 1, "before": before, "after": after}
+    (backup / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf8")
+    if before == after:
+        shutil.rmtree(backup)
+        return None
+    changed = []
     try:
-        for path, name in targets:
+        if verify:
+            verify(staged("binary"))
+        # Detach hooks before changing scripts and attach the final hooks last.
+        order = ("hooks", "binary", "skill", "swarm")
+        for key in order:
+            if key not in paths:
+                continue
+            path = paths[key]
+            if fingerprint(path) != before[key]:
+                raise ValueError(f"Destination changed during migration: {path}")
+            if before[key] == after[key]:
+                continue
+            path.parent.mkdir(parents=True, exist_ok=True)
             if path.exists():
-                rename_with_retry(path, backup / name)
-                old.append((path, name))
-            if (staged / name).exists():
-                rename_with_retry(staged / name, path)
-                new.append((path, name))
-        if intended != (digest(dest), files(skill)) or intended != (digest(binary), files(bundle)):
-            raise ValueError("Installed bytes differ")
-        if swarm is not None and files(swarm) != files(sibling):
-            raise ValueError("Installed Swarm bytes differ")
-        subprocess.run([dest, "guard", "--help"], check=True, stdout=subprocess.DEVNULL)
-        if "amp task show" in entry:
-            subprocess.run([dest, "task", "--help"], check=True, stdout=subprocess.DEVNULL)
+                path.rename(backup / ("displaced-" + key))
+            changed.append(key)
+            if key != "hooks" and after[key] is not None:
+                staged(key).rename(path)
+        if verify:
+            verify(paths["binary"])
+        if "hooks" in changed and after["hooks"] is not None:
+            (stage / "hooks").rename(paths["hooks"])
+        if any(fingerprint(paths[k]) != after[k] for k in paths):
+            raise ValueError("Installed files differ from staged files")
     except BaseException:
-        for path, name in reversed(new):
-            rename_with_retry(path, staged / name)
-        for path, name in old:
-            rename_with_retry(backup / name, path)
+        # Restore scripts and binary before reactivating old hooks.
+        for key in reversed(changed):
+            path = paths[key]
+            if path.exists():
+                remove(path)
+            displaced = backup / ("displaced-" + key)
+            if displaced.exists():
+                displaced.rename(path)
         raise
-    print(version, dest)
-    if old:
-        print("Previous pair saved in", backup)
+    for key in changed:
+        displaced = backup / ("displaced-" + key)
+        if displaced.exists():
+            remove(displaced)
+    if stage.exists():
+        shutil.rmtree(stage)
     return backup
 
 
-if __name__ == "__main__":
+def install(home, binary, upgrade=False):
+    home = home.resolve()
+    paths = targets(home)
+    for key, path in paths.items():
+        if key != "hooks" or upgrade:
+            safe(path)
+    bundle = ROOT / "skills/amp"
+    version = validate_binary(binary.resolve())
+    if list(bundle.rglob("SKILL.md")) != [bundle / "SKILL.md"]:
+        raise ValueError("Expected one AMP skill")
+    if not upgrade and any(paths[k].exists() for k in ("binary", "skill", "swarm")):
+        raise ValueError("Existing installation. Inspect it before using --upgrade")
+    check_existing(paths, bundle)
+    personal_warnings(home)
+    sources = {"binary": binary.resolve(), "skill": bundle, "swarm": None}
+    active = {k: v for k, v in paths.items() if k != "hooks"}
+    if upgrade and paths["hooks"].exists():
+        original = paths["hooks"].read_bytes()
+        hooks = migrate_hooks(paths["hooks"], home)
+        if hooks != original:
+            active["hooks"] = paths["hooks"]
+            sources["hooks"] = hooks
+    if "hooks" not in active and all(fingerprint(active[key]) == fingerprint(source)
+                                     if source else not active[key].exists()
+                                     for key, source in sources.items()):
+        print(version, paths["binary"])
+        return None
+    backup = transact(home, active, sources, verify=validate_binary)
+    print(version, paths["binary"])
+    if backup:
+        print("Previous installation saved in", backup)
+    return backup
+
+
+def restore(home, backup):
+    home, backup = home.resolve(), backup.resolve()
+    if backup.parent != home / ".amp-backups":
+        raise ValueError("Select a trusted backup from this home")
+    safe(backup)
+    manifest = json.loads((backup / "manifest.json").read_text(encoding="utf8"))
+    all_paths = targets(home)
+    keys = set(manifest.get("before", {}))
+    if (manifest.get("version") != 1 or not {"binary", "skill", "swarm"} <= keys
+            or not keys <= set(all_paths) or set(manifest.get("after", {})) != keys):
+        raise ValueError("Invalid backup manifest")
+    paths = {key: path for key, path in all_paths.items() if key in keys}
+    for key, path in paths.items():
+        safe(path)
+        if fingerprint(backup / key) != manifest["before"][key]:
+            raise ValueError(f"Backup is incomplete: {key}")
+        # A missing target can result from interruption between the two renames.
+        if fingerprint(path) not in (None, manifest["before"][key], manifest["after"][key]):
+            raise ValueError(f"Destination changed since migration; review manually: {path}")
+    sources = {key: backup / key if manifest["before"][key] is not None else None for key in paths}
+    saved = transact(home, paths, sources)
+    if saved:
+        print("Previous state saved in", saved)
+
+
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--home", type=Path, default=Path.home())
-    parser.add_argument("--upgrade", action="store_true")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--binary", type=Path, default=ROOT / "target/release" / EXE)
     group.add_argument("--restore", type=Path)
-    hooks = parser.add_mutually_exclusive_group()
-    hooks.add_argument("--hook-mode", choices=("detect", "all"),
-                       help="Register AMP hooks and set the detector mode (default: detect). Only all allows automatic asks.")
-    hooks.add_argument("--no-hook", action="store_true", help="Leave hook registration unchanged.")
-    parser.add_argument("--setup", nargs=argparse.REMAINDER,
-                        help="Optional Codex setup only. Try --setup --help or --setup preview.")
+    parser.add_argument("--upgrade", action="store_true")
     args = parser.parse_args()
-    if args.setup is not None:
-        if args.upgrade or args.restore or args.hook_mode or args.no_hook or "--binary" in sys.argv:
-            parser.error("Run setup separately from binary and hook changes")
-        if sys.version_info < (3, 11):
-            parser.error("Optional setup requires Python 3.11+")
-        import codex_setup
-        try:
-            sys.exit(codex_setup.main(args.home, args.setup))
-        except (OSError, ValueError, KeyError, TypeError) as error:
-            parser.error(str(error))
-    if not args.restore and not args.no_hook and args.hook_mode is None and sys.version_info < (3, 11):
-        parser.error("Default Codex hooks require Python 3.11+. Use --no-hook to leave hooks unchanged.")
-    if args.restore and (args.hook_mode or args.no_hook):
-        parser.error("Restore never changes hook registration")
-    if args.restore:
-        backup = args.restore.resolve()
-        if backup.parent != args.home.resolve() / ".amp-backups":
-            parser.error("Select a trusted backup from this home")
-        saved_alias = backup / "amp-swarm-SKILL.md"
-        saved_swarm = backup / "amp-swarm"
-        install(args.home, backup / EXE, backup / "amp-skill", True,
-                saved_alias if saved_alias.is_file() else None, restoring=True,
-                swarm=saved_swarm if saved_swarm.is_dir() else None)
-    else:
-        install(args.home, args.binary.resolve(), ROOT / "skills/amp", args.upgrade)
+    try:
+        if args.restore:
+            if args.upgrade:
+                parser.error("--restore and --upgrade cannot be combined")
+            restore(args.home, args.restore)
+        else:
+            install(args.home, args.binary, args.upgrade)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        parser.exit(1, f"Installation failed: {error}\n")
 
-        print("Optional Codex profiles: python tools/install.py --setup preview (use the same --home before --setup)")
-        if not args.no_hook:
-            script = args.home.resolve()/".agents/skills/amp/scripts/install_hook.py"
-            env = dict(os.environ, CODEX_HOME=str(args.home.resolve()/".codex"))
-            command = [sys.executable, "-I", "-B", str(script), "--mode", args.hook_mode or "detect"]
-            if args.hook_mode is None:
-                command.extend(["--preserve-existing", "--enable-feature"])
-            else:
-                # Explicit detector registration retains the host's existing feature setting.
-                command.append("--no-enable-feature")
-            subprocess.run(command,
-                           check=True, env=env)
+
+if __name__ == "__main__":
+    main()

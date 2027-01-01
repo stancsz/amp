@@ -1,25 +1,8 @@
-use crate::{config::Profile, contract::*};
+use crate::contract::*;
 use schemars::schema_for;
 use serde_json::{Value, json};
 
 // Constraints involving several fields cannot be inferred from serde attributes.
-fn profile(v: &mut Value) {
-    let props = &mut v["properties"];
-    props["name"]["pattern"] = json!("^[a-z0-9-]{1,48}$");
-    props["model"]["anyOf"] = json!([{"enum":["gpt-6.2-sol","gpt-6.3-astra", "gpt-6.2-astra", "gpt-6-luna", "fake"]},{"pattern":"^[a-zA-Z0-9._:/-]{1,192}$"}]);
-    props["revision"]["minimum"] = json!(1);
-    for (field, max) in [
-        ("answer", 8192),
-        ("context", 65536),
-        ("edit_words", 2048),
-        ("prompt_tokens", 8192),
-        ("timeout_ms", 120000),
-    ] {
-        props[field]["minimum"] = json!(1);
-        props[field]["maximum"] = json!(max);
-    }
-}
-
 fn receipt(v: &mut Value) {
     v["properties"]["outcome"]["enum"] = json!([
         "completed",
@@ -30,19 +13,17 @@ fn receipt(v: &mut Value) {
         "incomplete",
         "uncertain"
     ]);
-    v["properties"]["modality"]["const"] = json!("text");
     v["properties"]["receipt_id"]["pattern"] = json!("^[0-9a-f]{32}$");
     v["required"] = json!(
         v["properties"]
             .as_object()
             .unwrap()
             .keys()
-            .filter(|k| *k != "attachments" && *k != "request_metrics")
             .collect::<Vec<_>>()
     );
     v["if"] = json!({"properties":{"outcome":{"const":"rejected"}}});
     v["then"] = json!({"properties":{"dispatch_count":{"const":0}}});
-    v["else"] = json!({"properties":{"dispatch_count":{"const":1},"operation":{"type":"string"},"profile":{"type":"object"}}});
+    v["else"] = json!({"properties":{"dispatch_count":{"const":1},"operation":{"type":"string"},"provider":{"enum":["fake","openai-api","codex"]}}});
 }
 
 fn response(v: &mut Value) {
@@ -73,11 +54,9 @@ fn published_schemas() {
         ("request", schema_for!(Request)),
         ("response", schema_for!(Response)),
         ("receipt", schema_for!(Receipt)),
-        ("profile", schema_for!(Profile)),
     ] {
         let mut v = json!(schema);
         match name {
-            "profile" => profile(&mut v),
             "request" => {
                 for item in v["oneOf"].as_array_mut().unwrap() {
                     item["properties"]["goal"]["pattern"] = json!(r"\S")
@@ -92,7 +71,6 @@ fn published_schemas() {
                 }
             }
             _ => {
-                profile(&mut v["$defs"]["Profile"]);
                 if name == "response" {
                     response(&mut v)
                 } else {

@@ -10,6 +10,6 @@ The [MIT license](LICENSE) covers Baby Astra's original software and documentati
 
 ## Gameplay excerpts
 
-The README includes two resized gameplay stills and two silent GIF excerpts from a gameplay study. The software license does not grant separate rights to the depicted assets.
+The assets directory includes two resized gameplay stills and two silent GIF excerpts from a gameplay study. The software license does not grant separate rights to the depicted assets.
 
 The excerpts include adaptations of the [Colt M4A1 by 8sianDude](https://sketchfab.com/3d-models/colt-m4a1-carbine-fa4a73faf4234e5db4066335074a7655) and [first-person models and rigs by Firewarden, bumstrum (DJMaesen) and ccransh](https://github.com/cktang88/3d-fps/blob/a419182a64e71af864233a0122cf9914eec34ec0/docs/FP_FRAMING.md#7-credits-cc-by-40-unless-noted-modifications-re-posed-re-rigged-rescaled-re-textured-to-webp) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes include mesh and texture conversion, re-rigging, posing and grip fitting.

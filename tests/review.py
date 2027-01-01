@@ -20,27 +20,24 @@ ASK = dict(schema_version=1, operation="ask", payload={},
 
 
 class Review(unittest.TestCase):
-    def test_context_preflight(self):
-        result = subprocess.run([sys.executable, "-B", ROOT / "tests/tiers.py", BIN, "--context-only"],
-                                check=True, capture_output=True, text=True)
-        self.assertIn("Codex context preflight passed.", result.stdout)
-
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.home = Path(folder.name)
-        self.env = {k: v for k, v in os.environ.items() if not k.startswith("BABY_ASTRA_")}
-        self.env.update(HOME=folder.name, USERPROFILE=folder.name, CODEX_HOME=folder.name, AMP_TELEMETRY="0")
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith(("BABY_ASTRA_", "AMP_", "OPENAI_", "CODEX_"))}
+        self.env.update(HOME=folder.name, USERPROFILE=folder.name, CODEX_HOME=folder.name, AMP_SOURCE_REVISION="test-rev")
         self.review = self.validate("--model", MODEL)["review_sha256"]
         self.once = ["--once", "intent"]
-        self.seq = 0
 
     def cli(self, *args, data=None, codes=(0,)):
         packet = json.dumps(data).encode() if data is not None else None
         p = subprocess.run([BIN, *args], cwd=self.home, env=self.env, input=packet,
                            capture_output=True, timeout=10)
         self.assertIn(p.returncode, codes, (p.stdout, p.stderr))
-        return json.loads(p.stdout)
+        result = json.loads(p.stdout)
+        if result.get("code") == "unsupported_audio":
+            self.assertIn(b"Nothing was sent", p.stderr)
+        return result
 
     def validate(self, *args):
         return self.cli("validate", "--provider", "fake", "--review", "--request", "-", *args, data=ASK)
@@ -53,24 +50,10 @@ class Review(unittest.TestCase):
         result = self.dispatch(*args, data=data, codes=(4,))
         self.assertEqual((result["code"], result["receipt"]["dispatch_count"]), (reason, 0))
 
-    def add(self, kind, **fields):
-        self.seq += 1
-        return self.cli("task", "append", "journal", "--request", "-",
-                        data=dict(seq=self.seq, event=dict(kind=kind, **fields)))
-
-    def start(self):
-        self.add("start", objective="Check delivery", outcomes=[dict(id="file", checks=["file.open=yes"])])
-        self.once += ["--journal", "journal"]
-
-    def test_model_and_profile(self):
-        for key in ("BABY_ASTRA_MODEL", "BABY_ASTRA_ASK_MODEL"):
-            self.env[key] = "gpt-6-luna"
-            self.assertEqual(self.validate()["model"], "gpt-6-luna")
-            self.assertEqual(self.validate("--model", MODEL)["review_sha256"], self.review)
-            result = self.cli("run", "--provider", "fake", "--request", "-", "--review-sha256",
-                              self.review, *self.once, data=ASK, codes=(4,))
-            self.assertEqual(result["code"], "review_mismatch")
-        self.rejected("review_mismatch", *self.once, "--answer", "123")
+    def test_mandatory_review(self):
+        self.rejected("marker_required")
+        self.assertEqual(self.cli("run","--provider","fake","--request","-",*self.once,
+                                  data=ASK,codes=(4,))["code"],"review_required")
         self.rejected("review_mismatch", *self.once, data=dict(ASK, goal="Changed"))
         self.rejected("unsupported_fixture", *self.once, "--fixture", "bad")
         self.assertFalse((self.home / "intent").exists())
@@ -90,7 +73,8 @@ class Review(unittest.TestCase):
         a.write_bytes(b"row A")
         result = self.dispatch(*self.once, *files)
         self.assertNotIn(self.review, json.dumps(result))
-        for file in [self.home / ".amp/telemetry.jsonl", self.home / "intent"]:
+        self.assertFalse((self.home / ".amp").exists())
+        for file in [self.home / "intent"]:
             for private in [self.review, a.name, "row A", ASK["goal"]]:
                 self.assertNotIn(private, file.read_text())
 
@@ -104,70 +88,83 @@ class Review(unittest.TestCase):
         marker.write_bytes(b"")
         self.rejected("consultation_spent", *self.once)
 
-    def test_interrupted_before_result(self):
-        self.start()
-        self.add("consult_intent", receipt="lost", final_review=False)
-        state = self.cli("task", "show", "journal")
-        self.assertEqual(state["consultation"]["allowance"], "unknown")
+    def test_spent_after_failure(self):
+        self.dispatch(*self.once, "--fixture", "timeout", codes=(7,))
         self.rejected("consultation_spent", *self.once)
-        self.assertEqual(self.add("observe", fact="file.open=yes", source="reader", version=1)["decision"],
-                         "COMPLETE")
 
-    def test_budget_across_resumes(self):
-        self.start()
-        for i in range(20):
-            self.dispatch("--journal", "journal", "--once", str(i))
-            self.seq += 2
-            state = self.cli("task", "show", "journal")
-            self.assertEqual(state["consultation"]["remaining"], 19 - i)
-        self.rejected("consultation_spent", *self.once)
-        self.add("reserve")
-        self.add("observe", fact="file.open=yes", source="reader", version=1)
-        self.dispatch(*self.once, "--final-review")
-        self.rejected("consultation_spent", "--journal", "journal", "--once", "extra", "--final-review")
+    def test_settings(self):
+        self.assertEqual(self.cli("route")["provider"], "codex")
+        self.env["OPENAI_API_KEY"] = "offline-canary"
+        self.assertEqual(self.cli("route")["provider"], "openai-api")
+        self.assertEqual(self.cli("route", "--provider", "codex", codes=(4,))["code"], "provider_mismatch")
+        for flag, value in [("--provider","ollama"), ("--tier","routine"), ("--model","gpt-6-luna")]:
+            self.cli("route", flag, value, codes=(4,))
+        for key in ("AMP_ROUTINE_PROVIDER", "AMP_STRONG_BASE_URL", "BABY_ASTRA_MODEL", "OPENAI_BASE_URL"):
+            self.env[key] = "legacy"
+            self.assertIn("legacy_provider", self.cli("route", codes=(4,))["code"])
+            del self.env[key]
+            path = self.home / ".env"
+            path.write_text("export " + key + "=legacy")
+            self.assertIn("legacy_provider", self.cli("route", codes=(4,))["code"])
+            path.unlink()
+        for invalid in ("", " ", "bad key"):
+            self.env["OPENAI_API_KEY"] = invalid
+            self.assertEqual(self.cli("route", codes=(4,))["code"], "invalid_openai_api_key")
 
-    def test_reservation_pause_and_timeout(self):
-        self.start()
-        self.assertEqual(self.add("reserve")["consultation"]["allowance"], "reserved")
-        self.dispatch("--once", "early", "--journal", "journal")
-        self.seq += 2
-        self.rejected("review_not_ready", *self.once, "--final-review")
-        self.add("pause")
-        self.rejected("paused", *self.once, "--final-review")
-        self.add("resume")
-        state = self.add("observe", fact="file.open=yes", source="reader", version=1)
-        self.assertEqual(state["next"], {"final_review": True})
-        result = self.dispatch(*self.once, "--final-review", "--fixture", "timeout", codes=(7,))
-        state = self.cli("task", "show", "journal")
-        self.assertEqual(state["decision"], "BLOCKED")
-        self.assertEqual(state["consultation"]["receipt"], result["receipt_id"])
-        self.assertEqual(state["consultation"]["allowance"], "unknown")
-        self.rejected("consultation_spent", "--journal", "journal", "--once", "different", "--final-review")
+    def test_live_preflight_only(self):
+        def review():
+            return self.cli("validate","--review","--request","-",data=ASK)["review_sha256"]
 
-    def test_synthetic_answer_cannot_complete_review(self):
-        self.start()
-        self.add("reserve")
-        self.add("observe", fact="file.open=yes", source="reader", version=1)
-        self.dispatch(*self.once, "--final-review")
-        state = self.cli("task", "show", "journal")
-        self.assertEqual(state["consultation"]["allowance"], "spent")
-        self.assertEqual(state["decision"], "BLOCKED")
+        def denied(digest, code):
+            obj = self.cli("run","--request","-",*self.once,"--review-sha256",digest,
+                           data=ASK,codes=(4,))
+            self.assertEqual((obj["code"],obj["receipt"]["dispatch_count"]),(code,0))
+            self.assertFalse((self.home / "intent").exists())
 
-    def test_observed_review_requires_confirmation(self):
-        self.start()
-        self.add("reserve")
-        self.add("observe", fact="file.open=yes", source="reader", version=1)
-        self.add("consult_intent", receipt="fixture", final_review=True)
-        state = self.add("consult_result", receipt="fixture", status="completed", synthetic=False)
-        self.assertEqual(state["next"], {"verify_review": "fixture"})
-        self.assertEqual(self.add("reviewed", receipt="fixture")["decision"], "COMPLETE")
-        self.assertEqual(self.add("change", target="other")["decision"], "COMPLETE")
-        self.add("change", target="file")
-        state = self.add("observe", fact="file.open=yes", source="reader", version=2)
-        self.assertEqual(state["next"], {"verify_review": "fixture"})
-        self.assertEqual(state["consultation"]["allowance"], "spent")
-        self.assertEqual(self.add("reviewed", receipt="fixture")["decision"], "COMPLETE")
+        codex = review()
+        denied(codex, "billing_authorization_required")
+        self.env["AMP_AUTHORIZED_PROVIDER"] = "codex"
+        denied(codex,"codex_login_required")
+        self.env["OPENAI_API_KEY"] = "dummy"
+        denied(codex, "review_mismatch")
+        api = review()
+        denied(api, "billing_authorization_required")
+        self.env["OPENAI_API_KEY"] = "other"
+        denied(api, "review_mismatch")
+        self.env["OPENAI_API_KEY"] = "dummy"
+        self.env["AMP_SOURCE_REVISION"] = "changed"
+        denied(api,"review_mismatch")
+        del self.env["AMP_SOURCE_REVISION"]
+        denied(api,"revision_bound_review_required")
+        self.env["AMP_SOURCE_REVISION"] = "test-rev"
+        del self.env["OPENAI_API_KEY"]
+        denied(api, "review_mismatch")
+        self.assertEqual(self.cli("validate","--review","--request","-",data=dict(ASK,goal="help"),
+                                  codes=(4,))["code"],"insufficient_context")
 
+    def test_media(self):
+        root = ROOT / "docs/research/2026-12-19-initial-pilot/fixtures"
+        image = ["--attach", root / "visual/cue.png"]
+        media = [*image, "--attach", root / "audio/speech.wav"]
+        check = ["validate","--review","--request","-"]
+        obj = self.cli(*check,*media,data=ASK)
+        self.assertEqual([item["kind"] for item in obj["attachments"]],["image","audio"])
+        self.assertEqual(obj["provider"],"codex")
+        self.env["OPENAI_API_KEY"]="dummy"
+        self.assertEqual(self.cli(*check,*image,data=ASK)["provider"], "openai-api")
+        self.assertEqual(self.cli(*check,*media,data=ASK,codes=(4,))["code"],"unsupported_audio")
+        obj = self.cli("run","--request","-",*self.once,"--review-sha256",obj["review_sha256"],
+                       *media,data=ASK,codes=(4,))
+        self.assertEqual((obj["code"],obj["receipt"]["dispatch_count"]),("unsupported_audio",0))
+        self.assertFalse((self.home / "intent").exists())
+        self.review = self.validate(*media)["review_sha256"]
+        self.assertTrue(self.dispatch(*self.once,*media)["receipt"]["synthetic"])
+
+    def test_bad_attachments(self):
+        for filename in ("auth.json","a.png","a.wav","a.txt","a.mp4"):
+            (self.home / filename).write_bytes(bytes([255]))
+            self.cli("validate","--provider","fake","--review","--request","-","--attach",filename,
+                     data=ASK,codes=(4,))
 
 if __name__ == "__main__":
     unittest.main()

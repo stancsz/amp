@@ -1,16 +1,4 @@
-//! Local preflight for Codex and native API advisor questions.
-use crate::{config::Profile, contract::Request};
-
-pub fn applies(provider: Option<&str>, profile: &Profile) -> bool {
-    if provider == Some("openai-api") && profile.route.is_some() {
-        return true;
-    }
-    matches!(provider, Some("codex" | "openai-api"))
-        && matches!(
-            profile.model.as_str(),
-            "gpt-6.2-sol" | "gpt-6.2-astra" | "gpt-6.3-astra"
-        )
-}
+use crate::contract::Request;
 
 fn words(text: &str) -> Vec<String> {
     text.split(|c: char| !c.is_alphanumeric())

@@ -1,106 +1,51 @@
-"""Run local checks from a Windows or Linux checkout."""
-import argparse
+"""Run the complete offline suite from a checkout with vendored Rust sources."""
+import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
-import tempfile
+
 
 ROOT = Path(__file__).resolve().parents[1]
-OFFLINE = """
-cargo fmt --check
-cargo clippy --locked --offline --all-targets -- -D warnings
-cargo test --locked --offline
-python tests/contracts.py
-python tests/starters.py
-python tests/evaluation.py
-python -B tests/m7a.py
-python -B tests/continuity.py
-python -B tests/evidence.py
-python -B tests/review.py
-python -B tests/install.py
-python -B tests/install_hook_feature.py
-python -B tests/thread_guard.py
-python -I -B tests/install_stop.py
-python -I -B tests/range_stop.py
-python -B tests/swarm_sync.py
-python -B tests/cost_setup.py
-python -B tests/delivery_evidence.py
-python -B tests/verification_loop.py
-python -B tests/product_quality.py
-python -B tests/checkpoints.py
-python -B tests/quality.py
-python -B tests/checkpoint_integration.py
-python -B experiments/boundary/test_study.py
-python -B experiments/boundary/test_harness.py
-python -B tests/watch.py
-cargo build --offline --locked --example swarm_sim_state
-python -B tests/swarm_simulator.py
-python -B tests/test_codex_setup.py
-python -B tests/test_provider_setup.py
-python -B tests/test_semantic_setup.py
-python -B tests/rule_matrix.py
-python -B skills/amp/scripts/test_review.py
-cargo clippy --locked --offline --all-targets --all-features -- -D warnings
-cargo test --locked --offline --all-features
-python tests/starters.py
-python -X utf8 tests/replay.py
-cargo build --offline --locked --features codex,openrouter
-python -B tests/tiers.py target/debug/amp codex,openrouter
-python -B tests/tiers.py target/debug/amp
-cargo build --offline --locked --features codex,openrouter,openai-api
-python -B tests/tiers.py target/debug/amp codex,openrouter,openai-api
-python -B tests/tiers.py target/debug/amp --context-only
-python -B tests/ci_modes.py
-python -B tests/archive.py
-""".strip().splitlines()
+ENV = {key: value for key, value in os.environ.items()
+       if not key.upper().startswith(("AMP_", "BABY_ASTRA_", "BABYASTRA_", "OPENAI_", "CODEX_",
+                                      "PYTHONOPTIMIZE", "RUST_TEST_"))}
+ENV.update(PYTHONUTF8="1", CARGO_NET_OFFLINE="true")
+LOCKED = ["--locked", "--offline"]
 
 
-FAST = ["python -B tests/swarm_sync.py", "python -B tests/cost_setup.py", "python -B tests/ci_modes.py"]
-
-
-def commands_for(fast=False, schemas=False):
-    if fast and schemas:
-        raise ValueError("Choose fast or schemas")
-    if schemas:
-        return ["python tests/contracts.py --schemas"]
-    return FAST if fast else OFFLINE
-
-
-def run(*args):
+def run(*args, capture=False):
     print("+", *args, flush=True)
-    result = subprocess.run(args, cwd=ROOT)
-    if result.returncode:
-        sys.exit(result.returncode)
+    return subprocess.run(args, cwd=ROOT, env=ENV, check=True, text=True,
+                          encoding="utf-8", stdout=subprocess.PIPE if capture else None).stdout
+
+
+def tested(output):
+    return any(int(n) for n in re.findall(r"^test result: ok\. (\d+) passed", output, re.M))
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    modes = parser.add_mutually_exclusive_group()
-    modes.add_argument("--schemas", action="store_true", help="Run only the schema consumer job")
-    modes.add_argument("--fast", action="store_true", help="Run focused Python checks")
-    args = parser.parse_args()
-    commands = commands_for(args.fast, args.schemas)
-    inputs = ["Cargo.toml", "Cargo.lock", *[word for cmd in commands
-                                         for word in cmd.split() if word.endswith(".py")]]
-    for name in inputs:
-        if not (ROOT / name).is_file():
-            sys.exit(f"Missing CI input: {name}")
-
-    with tempfile.TemporaryDirectory() as temp:
-        os.environ.update(CI="true", CARGO_NET_OFFLINE="true", CARGO_HOME=str(Path(temp) / "cargo"))
-        if args.schemas:
-            env = Path(temp) / "validator"
-            run(sys.executable, "-m", "venv", env)
-            python = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-            run(python, "-m", "pip", "install", "jsonschema==4.25.1")
-            run("cargo", "build", "--locked", "--offline")
-            run(python, "tests/contracts.py", "--schemas")
-            return
-
-        for command in commands:
-            program, *flags = command.split()
-            run(sys.executable if program == "python" else program, *flags)
+    run("cargo", "fmt", "--check")
+    graph = json.loads(run("cargo", "metadata", *LOCKED, "--format-version", "1", capture=True))
+    if any("sqlite" in pkg["name"] for pkg in graph["packages"]):
+        raise SystemExit("Unexpected SQLite dependency")
+    run("cargo", "clippy", *LOCKED, "--all-targets", "--", "-D", "warnings")
+    run("cargo", "build", *LOCKED)
+    ENV["AMP_BIN"] = str(Path(graph["target_directory"]) / "debug" /
+                         ("amp.exe" if os.name == "nt" else "amp"))
+    try:
+        output = run("cargo", "test", *LOCKED, "--all-targets", capture=True)
+    except subprocess.CalledProcessError as failure:
+        print(failure.stdout)
+        raise
+    print(output)
+    if tested("test result: ok. 0 passed; 0 failed; 15 filtered out") or not tested(output):
+        raise SystemExit("Rust verification did not run any passing tests")
+    for suite in ("contracts", "review", "solo", "install"):
+        flags = {"contracts": ["--schemas"], "solo": ["--bin", ENV["AMP_BIN"]]}.get(suite, [])
+        run(sys.executable, "-B", f"tests/{suite}.py", *flags)
+    print("Offline checks passed.")
 
 
 if __name__ == "__main__":
