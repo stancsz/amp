@@ -1,4 +1,4 @@
-# AMP · Scale intelligence
+# AMP · Scale Intelligence
 
 **Can $10 of inference do $1,000 worth of work?**
 
@@ -20,11 +20,11 @@ Giving Gemma another try added seven passes. The biggest gain came when Astra co
 
 | Approach | Tasks passed |
 | --- | ---: |
-| Gemma alone | 97 / 180 |
-| Gemma with retries | 104 / 180 |
-| Gemma with tools and verbal hints from Astra | 135 / 180 |
-| **Gemma with executable tool plans from Astra** | **179 / 180** |
-| Astra alone | 180 / 180 |
+| Gemma alone | 97 / 180 (53.9%) |
+| Gemma with retries | 104 / 180 (57.8%) |
+| Gemma with tools and verbal hints from Astra | 135 / 180 (75.0%) |
+| **Gemma with executable tool plans from Astra** | **179 / 180 (99.4%)** |
+| Astra alone | 180 / 180 (100.0%) |
 
 The study covered document synthesis, incident investigation, scheduling, unfamiliar APIs, new rules, and multi-step workflows. It used simulated tools and allowed up to three consultations per task. [See the one case Gemma missed and the study limits](docs/research/2026-12-21-4b-agent-v3/README.md).
 
