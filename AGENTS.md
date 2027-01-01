@@ -14,6 +14,7 @@ AMP exists to amplify intelligence.
 - Keep the Rust CLI standalone and preserve the one-request boundary.
 - Isolate subscription credentials from custom endpoints.
 - Maintain one discoverable entry per skill.
+- Use `cargo clean` for Rust build cleanup. Never delete directories by the name `target` alone. Preserve the vendored source files in `vendor/cc/src/target/` (`apple.rs`, `generated.rs`, `llvm.rs`, and `parser.rs`).
 
 ## Verification
 - Verify affected behavior locally in proportion to risk.
