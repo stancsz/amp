@@ -7,20 +7,38 @@ use crate::{
 use sha2::{Digest, Sha256};
 use std::{fs::OpenOptions, io::Write};
 
-pub fn fingerprint(request: &Validated, profile: &Profile, files: &[Attachment]) -> Result<String> {
+pub fn fingerprint(
+    request: &Validated,
+    profile: &Profile,
+    files: &[Attachment],
+    provider: Option<&str>,
+) -> Result<String> {
     let mut hash = Sha256::new();
-    hash.update(b"amp-review-v1\0");
+    hash.update(b"amp-review-v2\0");
     // Length framing preserves boundaries even for consecutive text files.
     let mut part = |bytes: &[u8]| {
         hash.update((bytes.len() as u64).to_be_bytes());
         hash.update(bytes);
     };
     part(&serde_json::to_vec(&(request.request(), profile)).map_err(|_| "invalid_review")?);
-    if let Some(route) = &profile.route
-        && !route.endpoint.is_empty()
-    {
+    part(
+        std::env::var("AMP_SOURCE_REVISION")
+            .unwrap_or_default()
+            .as_bytes(),
+    );
+    part(provider.unwrap_or_default().as_bytes());
+    if let Some(route) = &profile.route {
+        if route.provider == "openai-api" {
+            part(
+                crate::settings::api_key()?
+                    .ok_or("openai_api_key_required")?
+                    .as_bytes(),
+            );
+        }
         part(route.provider.as_bytes());
         part(route.endpoint.as_bytes());
+        #[cfg(feature = "openrouter")]
+        part(route.key.as_bytes());
         if route.provider == "antigravity-cli" {
             part(
                 &serde_json::to_vec(&(route.max_input_tokens, route.max_output_tokens))

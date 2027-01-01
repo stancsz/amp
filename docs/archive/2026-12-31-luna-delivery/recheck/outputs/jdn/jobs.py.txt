@@ -1,0 +1,25 @@
+from collections import defaultdict
+
+
+def event_history(rows):
+    history = defaultdict(dict)
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        job, seq, state = (row.get(key) for key in ("job", "seq", "state"))
+        if (not isinstance(job, str) or not job.strip()
+                or not isinstance(seq, str) or not seq.isdecimal()
+                or state not in ("queued", "failed", "retry", "ok")):
+            continue
+        number = int(seq)
+        previous = history[job].get(number)
+        if previous is not None and previous != state:
+            raise ValueError(f"Conflicting states for {job} at {number}")
+        history[job][number] = state
+    return history
+
+
+def unresolved(rows):
+    history = event_history(rows)
+    return sorted(job for job, events in history.items()
+                  if events[max(events)] in ("failed", "retry"))

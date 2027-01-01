@@ -1,0 +1,28 @@
+from jobs import unresolved
+assert unresolved([dict(seq="1",job="A",state="failed"),dict(seq="2",job="A",state="ok")]) == []
+
+from copy import deepcopy
+
+rows = [
+    dict(job="Z", seq="2", state="retry"),
+    dict(job="A", seq="10", state="failed"),
+    dict(job="A", seq="9", state="ok"),
+    dict(job="Z", seq="2", state="retry"),
+    dict(job="B", seq="3", state="queued"),
+]
+original = deepcopy(rows)
+assert unresolved(iter(rows)) == ["A", "Z"]
+assert rows == original
+assert unresolved([{}, {"job": "", "seq": "1", "state": "failed"},
+                   {"job": "A", "seq": "-1", "state": "failed"},
+                   {"job": "A", "seq": 1, "state": "failed"},
+                   {"job": "A", "seq": "1", "state": []},
+                   {"job": "A", "seq": "2", "state": "unknown"}]) == []
+try:
+    unresolved(iter([dict(job="A", seq="3", state="ok"),
+                     dict(job="A", seq="1", state="failed"),
+                     dict(job="A", seq="01", state="retry")]))
+except ValueError:
+    pass
+else:
+    raise AssertionError("Conflicting superseded states must be rejected")

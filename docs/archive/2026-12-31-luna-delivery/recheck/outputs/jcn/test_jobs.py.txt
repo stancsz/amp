@@ -1,0 +1,21 @@
+from jobs import unresolved
+
+assert unresolved([dict(seq="1",job="A",state="failed"),dict(seq="2",job="A",state="ok")]) == []
+
+def event(job, seq, state):
+    return dict(job=job, seq=seq, state=state)
+
+rows = [event("B", "10", "retry"), event("A", "2", "failed"),
+        event("B", "2", "ok"), event("A", "2", "failed"),
+        {}, event("", "3", "failed"), event("C", "-1", "failed"),
+        event("D", "3", "unknown"), event("E", None, "failed")]
+original = [row.copy() for row in rows]
+assert unresolved(iter(rows)) == ["A", "B"]
+assert rows == original
+assert unresolved([event("Q", "9", "failed"), event("Q", "10", "queued")]) == []
+try:
+    unresolved([event("A", "1", "failed"), event("A", "2", "ok"), event("A", "1", "retry")])
+except ValueError:
+    pass
+else:
+    raise AssertionError("Superseded conflicts must be rejected")

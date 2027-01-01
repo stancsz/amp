@@ -135,10 +135,11 @@ class Replay(unittest.TestCase):
         def local(args, data=None):
             if args[0] == "validate":
                 result = subprocess.run([os.environ["AMP_BIN"], *args], input=data,
-                                        stdout=subprocess.PIPE, check=True,
-                                        env={**os.environ, "AMP_ROUTINE_PROVIDER": "codex",
-                                             "AMP_ROUTINE_MODEL": "gpt-6.2-sol",
-                                             "AMP_ROUTINE_EFFORT": "medium"})
+                                        stdout=subprocess.PIPE, check=True, cwd=self.marker.parent,
+                                        env=dict(os.environ, HOME=str(self.marker.parent),
+                                                 USERPROFILE=str(self.marker.parent),
+                                                 AMP_ROUTINE_PROVIDER="codex", AMP_ROUTINE_MODEL="gpt-6.2-sol", AMP_ROUTINE_EFFORT="medium",
+                                                 AMP_STRONG_PROVIDER="codex", AMP_SOURCE_REVISION="fixture"))
                 reviews.append(json.loads(result.stdout)["review_sha256"])
                 return result
             if args[0] == "run":

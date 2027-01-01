@@ -1,0 +1,25 @@
+def valid_event(row):
+    job = row.get("job")
+    seq = row.get("seq")
+    state = row.get("state")
+    if (not isinstance(job, str) or not job.strip()
+            or not isinstance(seq, str) or not seq.isdecimal()
+            or not isinstance(state, str)
+            or state not in ("queued", "failed", "retry", "ok")):
+        return None
+    return job, int(seq), state
+
+
+def unresolved(rows):
+    histories = {}
+    for row in rows:
+        event = valid_event(row)
+        if event is None:
+            continue
+        job, seq, state = event
+        history = histories.setdefault(job, {})
+        if seq in history and history[seq] != state:
+            raise ValueError(f"Conflicting states for {job!r} at sequence {seq}")
+        history[seq] = state
+    return sorted(job for job, history in histories.items()
+                  if history[max(history)] in ("failed", "retry"))

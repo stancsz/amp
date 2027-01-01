@@ -1,0 +1,24 @@
+from jobs import unresolved
+assert unresolved([dict(seq="1",job="A",state="failed"),dict(seq="2",job="A",state="ok")]) == []
+
+assert unresolved(iter([
+    dict(job="B", seq="2", state="retry"),
+    dict(job="A", seq="10", state="failed"),
+    dict(job="A", seq="9", state="ok"),
+    dict(job="B", seq="2", state="retry"),
+    dict(job="C", seq="0", state="queued"),
+])) == ["A", "B"]
+assert unresolved([{}, dict(job=" ", seq="1", state="failed"),
+                   dict(job="X", seq="-1", state="failed"),
+                   dict(job="X", seq=2, state="failed"),
+                   dict(job="X", seq="1", state="unknown")]) == []
+rows = [dict(job="X", seq="1", state="failed"),
+        dict(job="X", seq="3", state="ok"),
+        dict(job="X", seq="1", state="retry")]
+try:
+    unresolved(iter(rows))
+except ValueError:
+    pass
+else:
+    raise AssertionError("Expected superseded conflict")
+assert rows[0] == dict(job="X", seq="1", state="failed")

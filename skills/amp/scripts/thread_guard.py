@@ -36,20 +36,25 @@ def state_path(session):
 def locked(session):
     HOME.mkdir(parents=True, exist_ok=True)
     path = state_path(session)
-    lock = path.with_suffix(".lock")
-    for _ in range(100):
-        try:
-            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-            break
-        except FileExistsError:
-            time.sleep(.02)
-    else:
-        raise ValueError("Guard state is busy; inspect the lock")
-    os.close(fd)
-    try:
+    # A persistent inode with a kernel lock survives interrupted writers.
+    # Closing the descriptor releases ownership, even on process death.
+    with path.with_suffix(".mutex").open("a+b") as lock:
+        deadline = time.monotonic() + 2
+        while True:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    lock.seek(0)
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except (BlockingIOError, PermissionError):
+                if time.monotonic() >= deadline:
+                    raise ValueError("Guard state is busy with another writer")
+                time.sleep(.01)
         yield path, json.loads(path.read_text(encoding="utf8")) if path.exists() else None
-    finally:
-        lock.unlink(missing_ok=True)
 
 
 def save(path, state):
@@ -73,18 +78,17 @@ def context(kind, message):
     return {"hookSpecificOutput": {"hookEventName": kind, "additionalContext": message}}
 
 
-def deny(message):
-    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                   "permissionDecisionReason": message}}
+def warn(message):
+    return context("PreToolUse", "AMP warning: " + message)
 
 
 def guidance():
     return (
-        "Load $amp. For tool work, declare once in a standalone shell call using the assigned task ID, "
+        "Load $amp. For tool work, declare once in a standalone shell call using the assigned script path and actual task ID, "
         "goal and checks. Keep existing approvals, evidence and consultation limits. "
-        "Continue automatically within scope. This grants no permission.\n"
-        f'python -I -B "{SCRIPT.as_posix()}" plan --task example-task '
-        "--goal 'Fix the retry behavior' --checks 'Retry regression passes'"
+        "Use this template only if no project path was assigned. Continue within scope. This grants no permission.\n"
+        f'python -I -B "{SCRIPT.as_posix()}" plan --task TASK_ID '
+        "--goal 'YOUR GOAL' --checks 'YOUR CHECKS'"
     )
 
 
@@ -126,7 +130,12 @@ def safe_read(tool, data):
         return True
     if tool not in SHELL_FIELDS:
         return False
-    args = shell_args(data.get(SHELL_FIELDS[tool]))
+    command = data.get(SHELL_FIELDS[tool])
+    if isinstance(command, str) and re.fullmatch(
+            r'Get-Content +(?:-(?:LiteralPath|Path) +)?"\$HOME[\\/]\.agents[\\/]skills[\\/]amp[\\/]SKILL\.md"(?: +-Raw)?',
+            command.strip(), re.I):
+        return True
+    args = shell_args(command)
     if not args:
         return False
     if args in (["git", "status"], ["git", "status", "--short"], ["git", "diff", "--check"],
@@ -215,31 +224,157 @@ def current_delegation(event, cwd):
         return False
 
 
+def active_root(event, cwd):
+    """Recover a missing prompt hook only from a live matching host turn."""
+    try:
+        path = Path(event["transcript_path"])
+        if not path.is_absolute():
+            return False
+        with path.open("rb") as f:
+            meta = json.loads(f.readline(524288))
+            if meta["type"] != "session_meta" or meta["payload"]["id"] != event["session_id"]:
+                return False
+            # A single embedded image can dwarf the old fixed tail. Walk
+            # complete records backwards only on recovery, without copying
+            # the transcript or accepting partial terminal records.
+            import mmap
+            start = f.tell()
+            with mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as data:
+                end = len(data) - 1
+                if data[end:] != b"\n":
+                    return False
+                active = user = False
+                while end >= start:
+                    pos = data.rfind(b"\n", start, end) + 1 or start
+                    row = json.loads(data[pos:end])
+                    end = pos - 1
+                    payload = row["payload"]
+                    if row["type"] == "turn_context":
+                        if payload["turn_id"] != event["turn_id"] or Path(payload["cwd"]) != Path(cwd):
+                            return False
+                        active = True
+                    if row["type"] == "event_msg":
+                        tag = payload["type"]
+                        if tag in ("task_complete", "turn_aborted"):
+                            return False
+                        if tag == "user_message":
+                            if str(payload.get("message", "")).lstrip().startswith("AMP Watch v1"):
+                                return False
+                            user = True
+                        if tag == "task_started":
+                            turn = event["turn_id"]
+                            if not active or payload["turn_id"] != turn:
+                                return False
+                            if user:
+                                return True
+                            # Automatic continuations have no user_message. Trust
+                            # host attribution only, never goal-like message text.
+                            source = payload.get("turn_attribution")
+                            return (isinstance(source, dict)
+                                    and source.get("turn_trigger") == "goal"
+                                    and source.get("turn_id") == turn
+                                    and source.get("root_turn_id") == turn
+                                    and payload.get("root_turn_id") == turn
+                                    and source.get("parent_turn_id") is None
+                                    and source.get("initiating_agent_path") is None)
+        return False
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+        return False
+
+
+def recently_superseded(event, record):
+    """Veto only positive host evidence, even across large inline images."""
+    import mmap
+    try:
+        path = Path(event["transcript_path"])
+        if not path.is_absolute():
+            return False
+        with path.open("rb") as f:
+            meta = json.loads(f.readline(524288))
+            if meta["type"] != "session_meta" or meta["payload"]["id"] != event["session_id"]:
+                return False
+            start = f.tell()
+            with mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as data:
+                end = data.rfind(b"\n")
+                # Reuse the last verified turn boundary. Skip previously
+                # scanned history, including large attachments, on later calls.
+                cursor = record.get("cursor", {})
+                anchored = (cursor.get("path") == str(path) and cursor.get("turn") == event["turn_id"]
+                            and start <= cursor["offset"] <= end + 1)
+                if anchored:
+                    start = cursor["offset"]
+                boundary = end + 1
+                prompt = record.get("prompt_boundary", {})
+                prior = 0
+                if prompt.get("turn") == event["turn_id"]:
+                    if prompt.get("path") == str(path):
+                        prior = prompt["offset"]
+                    elif not prompt.get("path") and os.fstat(f.fileno()).st_mtime_ns < prompt["time"]:
+                        prior = boundary
+                successor = False
+                while end >= start:
+                    pos = data.rfind(b"\n", start, end) + 1 or start
+                    prefix = data[pos:min(end, pos + 512)]
+                    if any(tag in prefix for tag in (b'"task_started"', b'"task_complete"', b'"turn_aborted"')):
+                        row = json.loads(data[pos:end])
+                        payload = row["payload"]
+                        if row["type"] == "event_msg":
+                            if payload["type"] == "task_started":
+                                if payload.get("turn_id") == event["turn_id"]:
+                                    if successor:
+                                        return True
+                                    record["cursor"] = dict(path=str(path), turn=event["turn_id"], offset=boundary)
+                                    return False
+                                # A start before the prompt may be lag. If the
+                                # requested turn started earlier it is stale.
+                                turn = payload.get("turn_id")
+                                if turn and turn not in record.get("retired", ()):
+                                    if anchored or end >= prior:
+                                        return True
+                                    successor = True
+                            # A different terminal cannot revive this turn.
+                            if payload["type"] in ("turn_aborted", "task_complete"):
+                                if payload.get("turn_id") == event["turn_id"]:
+                                    return True
+                    end = pos - 1
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+        pass
+    return False
+
+
+def rotate(record, turn=None):
+    old = record.get("tool_turn")
+    if old and old != turn:
+        record.setdefault("retired", []).append(old)
+    record["tool_turn"] = turn
+
+
 def handle(event):
     kind = event.get("hook_event_name")
     session = ident(event.get("session_id"))
     cwd_raw = event.get("cwd")
     if not session or not isinstance(cwd_raw, str) or not Path(cwd_raw).is_absolute():
-        return deny("Missing trusted session or working directory") if kind == "PreToolUse" else {}
+        return warn("Missing trusted session or working directory") if kind == "PreToolUse" else {}
     cwd = str(Path(cwd_raw).resolve())
     agent_raw = event.get("agent_id")
     agent = ident(agent_raw)
     if agent_raw and not agent:
-        return deny("Invalid agent identity") if kind == "PreToolUse" else {}
+        return warn("Invalid agent identity") if kind == "PreToolUse" else {}
     with locked(session) as (path, state):
         if kind == "SessionStart":
             if state is None and event.get("source") in ("startup", "resume", "clear", "fork", "compact"):
                 save(path, fresh(session, cwd))
             elif state and state.get("cwd") == cwd and event.get("source") in ("startup", "clear", "fork"):
                 state["generation"] += 1
+                rotate(state["records"]["root"])
                 state["records"]["root"].update(generation=state["generation"], plan=None, tool_turn=None)
                 state["pending"] = {}
                 state["mode"] = "work"
                 state["prompt_hash"] = None
                 save(path, state)
-            elif state and state.get("cwd") == cwd and event.get("source") in ("resume", "compact"):
+            elif state and state.get("cwd") == cwd and event.get("source") == "resume":
                 for record in state["records"].values():
-                    record["tool_turn"] = None
+                    rotate(record)
                 save(path, state)
             if state and state.get("mode") == "watch":
                 return {}
@@ -248,31 +383,58 @@ def handle(event):
             if kind == "UserPromptSubmit":
                 state = fresh(session, cwd)
             else:
-                return deny("No trusted session record. Resume with lifecycle hooks enabled.") if kind == "PreToolUse" else {}
+                return warn("No trusted session record. Resume with lifecycle hooks enabled.") if kind == "PreToolUse" else {}
         if state.get("session") != session or state.get("cwd") != cwd or state.get("version") != 1:
-            return deny("Session identity or workspace changed") if kind == "PreToolUse" else {}
+            return warn("Session identity or workspace changed") if kind == "PreToolUse" else {}
         records = state["records"]
         if kind == "UserPromptSubmit":
             if agent:
                 return context(kind, guidance())
+            turn = ident(event.get("turn_id"))
+            if turn and turn in records["root"].get("retired", ()):
+                return {}
+            same_turn = turn and turn == records["root"]["tool_turn"]
+            if turn and not same_turn:
+                boundary = dict(turn=turn, time=time.time_ns())
+                try:
+                    transcript = Path(event["transcript_path"])
+                    if transcript.is_absolute():
+                        boundary.update(path=str(transcript), offset=transcript.stat().st_size)
+                except (KeyError, TypeError, OSError):
+                    pass
+                records["root"]["prompt_boundary"] = boundary
+            rotate(records["root"], turn)
             prompt = event.get("prompt")
             if not isinstance(prompt, str) or not prompt.strip():
                 state["generation"] += 1
-                records["root"].update(plan=None, tool_turn=None, generation=state["generation"])
+                records["root"].update(plan=None, tool_turn=turn, generation=state["generation"])
                 state["mode"] = "work"
+                state["pending"] = {}
                 state["prompt_hash"] = None
             else:
                 digest = hashlib.sha256(prompt.encode()).hexdigest()
                 resume = prompt.strip().lower() in ("resume", "continue", "resume work", "continue work")
+                watch = prompt.lstrip().startswith("AMP Watch v1")
+                if same_turn and state["mode"] == "work" and not watch and records["root"]["plan"]:
+                    # Steering keeps the live root plan. Invalidate prior child
+                    # assignments on new instructions, without a second setup.
+                    if digest != state["prompt_hash"] and not resume:
+                        state["generation"] += 1
+                        records["root"]["generation"] = state["generation"]
+                        state["pending"] = {}
+                        state["prompt_hash"] = digest
+                        save(path, state)
+                    return {}
                 if digest != state["prompt_hash"] and not resume:
                     state["generation"] += 1
-                    records["root"].update(plan=None, tool_turn=None, generation=state["generation"])
+                    records["root"].update(plan=None, tool_turn=turn, generation=state["generation"])
                     state["pending"] = {}
-                    state["mode"] = "watch" if prompt.lstrip().startswith("AMP Watch v1") else "work"
+                    state["mode"] = "watch" if watch else "work"
                     state["prompt_hash"] = digest
                 else:
-                    for record in records.values():
-                        record["tool_turn"] = None
+                    for key, record in records.items():
+                        if key != "root":
+                            rotate(record)
             save(path, state)
             return {} if state["mode"] == "watch" else context(kind, guidance())
         if kind == "SubagentStart":
@@ -299,7 +461,7 @@ def handle(event):
                 if parent and parent.get("plan") and parent["generation"] == state["generation"]:
                     if record["generation"] != state["generation"]:
                         record.update(generation=state["generation"], plan=None)
-                    record["tool_turn"] = None
+                    rotate(record)
                     save(path, state)
             if not agent or agent not in records:
                 return context(kind, "Child identity could not be linked to a current parent assignment. Ask the parent.")
@@ -314,32 +476,61 @@ def handle(event):
         # Only an explicit plan matching the current parent can rejoin the task.
         if (agent and agent != "root" and plan and state["mode"] == "work"
                 and ident(event.get("turn_id")) and not event.get("parent_tool_use_id")
-                and not state["pending"] and (not record or record["generation"] != state["generation"]
-                                             or record["tool_turn"] not in (None, event["turn_id"]))):
+                and not state["pending"] and not record):
             parent_key = record["parent"] if record else "root"
             parent = records.get(parent_key)
             if (parent and parent["generation"] == state["generation"] and parent.get("plan")
                     and parent["plan"]["task"] == plan["task"]):
                 record = records[agent] = dict(parent=parent_key, generation=state["generation"],
                                                plan=plan, tool_turn=event["turn_id"])
-        if not record or record["generation"] != state["generation"] or not ident(event.get("turn_id")):
-            return deny("No current trusted thread record. Request a linked assignment or resume the session.")
-        if state["mode"] == "watch":
-            return {} if not agent and heartbeat_tool(tool) else deny("AMP Watch permits only authorized thread reads and sends.")
+        turn = ident(event.get("turn_id"))
+        def stale():
+            seen = record.setdefault("stale_warnings", [])
+            if turn in seen:
+                return {}
+            seen.append(turn)
+            save(path, state)
+            return warn("Turn already ended or superseded.")
+
+        if record and turn and turn in record.get("stale_warnings", ()):
+            return {}
+        if not agent and record and turn:
+            cursor = record.get("cursor")
+            if recently_superseded(event, record):
+                return stale()
+            if cursor != record.get("cursor"):
+                save(path, state)
+        if record and turn in record.get("retired", ()):
+            # Steering and compaction may keep the very same active turn.
+            if agent or record["tool_turn"] or not active_root(event, cwd):
+                return stale()
+            record["retired"].remove(turn)
+        if record and turn and record["generation"] != state["generation"] and record["tool_turn"] == turn:
+            return stale()
+        if not record or record["generation"] != state["generation"] or not turn:
+            return context(kind, "Identity unconfirmed. No authority transferred.")
+
         turn = event["turn_id"]
         if record["tool_turn"] is None:
             record["tool_turn"] = turn
             save(path, state)
         elif record["tool_turn"] != turn:
-            if not (not agent and not event.get("parent_tool_use_id")
-                    and state["mode"] == "work" and current_delegation(event, cwd)):
-                return deny("Stale tool turn. Resume or submit the current user instruction.")
-            # Codex can deliver a cross-thread instruction without UserPromptSubmit.
+            root_work = not agent and not event.get("parent_tool_use_id") and state["mode"] == "work"
+            if not (root_work and (active_root(event, cwd) or current_delegation(event, cwd))):
+                # A lagging turn link must not transfer ownership or block inspection.
+                if root_work and (plan or safe_read(tool, data)):
+                    return context(kind, "Turn link pending. Read-only inspection may continue. "
+                                   "No plan saved or authority transferred. Verify the turn before writes.")
+                return context(kind, "Turn unconfirmed. No authority transferred.")
+            # A verified new turn still invalidates old plans and assignments.
             state["generation"] += 1
             state["pending"] = {}
             state["prompt_hash"] = None
-            record.update(generation=state["generation"], tool_turn=turn, plan=None)
+            rotate(record, turn)
+            record.update(generation=state["generation"], plan=None)
             save(path, state)
+        if state["mode"] == "watch":
+            return {} if not agent and heartbeat_tool(tool) else warn("AMP Watch permits only authorized thread reads and sends. Start a distinct work request to leave Watch.")
         if plan:
             record["plan"] = plan
             save(path, state)
@@ -358,7 +549,7 @@ def handle(event):
             return {}
         record["warned"] = key
         save(path, state)
-        return context(kind, "AMP plan missing. Check what already ran before retrying. " + guidance())
+        return context(kind, "AMP plan missing. Check prior effects. If you already declared through a project copy, continue local work without replaying the template. Otherwise declare once. Only the installed guard records a plan for delegation.")
 
 
 def main():
@@ -379,8 +570,8 @@ def main():
         if not isinstance(event, dict):
             raise ValueError("Expected a hook event object")
         result = handle(event)
-    except (ValueError, OSError, TypeError, KeyError) as error:
-        result = deny("Thread guard could not verify state: " + str(error)) if (
+    except (ValueError, OSError, TypeError, KeyError):
+        result = context("PreToolUse", "Guard state unavailable. Verify instructions and prior effects.") if (
             isinstance(event, dict) and event.get("hook_event_name") == "PreToolUse") else {}
     print(json.dumps(result))
 

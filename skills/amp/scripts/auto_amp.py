@@ -482,7 +482,7 @@ def next_slot(folder, limit):
         if (not r.get("receipt_id") or r["receipt_id"] != marker.read_text().strip()
                 or r.get("dispatch_count") != 1 or r.get("synthetic") is not False
                 or r.get("outcome") != "completed" or not r.get("served_model")
-                or r.get("provider") not in ("codex", "openrouter", "openai-compatible")
+                or r.get("provider") not in ("codex", "openai-api", "openrouter", "openai-compatible")
                 or r["served_model"] != (r.get("profile") or {}).get("model")):
             return None
     return len(markers)+1

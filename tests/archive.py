@@ -54,7 +54,11 @@ for md in [*Path('.').glob('*.md'),*Path('docs').rglob('*.md')]:
             continue
         if link.startswith('https://'):
             continue
-        target = md.parent/link
+        filename, _, anchor = link.partition("#")
+        target = md.parent / filename if filename else md
+        if anchor:
+            headings = re.findall(r"^#+\s+(.+)$", target.read_text(encoding="utf8"), re.M)
+            assert anchor in {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings}, (md, link)
         # Frozen skill text preserves the original link, with the entry renamed
         # outside host discovery. Verify that the archived entry really exists.
         field = Path('docs/research/2026-12-20-field')

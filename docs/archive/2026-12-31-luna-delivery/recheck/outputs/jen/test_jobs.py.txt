@@ -1,0 +1,25 @@
+from jobs import unresolved
+assert unresolved([dict(seq="1",job="A",state="failed"),dict(seq="2",job="A",state="ok")]) == []
+
+rows = [
+    dict(job="B", seq="2", state="retry"),
+    dict(job="A", seq="10", state="failed"),
+    dict(job="A", seq="2", state="ok"),
+    dict(job="B", seq="2", state="retry"),
+    dict(job="C", seq="1", state="queued"),
+    {}, dict(job=" ", seq="3", state="failed"),
+    dict(job="D", seq="-1", state="failed"),
+    dict(job="E", seq=3, state="failed"),
+    dict(job="F", seq="4", state="unknown"),
+]
+original = [row.copy() for row in rows]
+assert unresolved(iter(rows)) == ["A", "B"]
+assert rows == original
+try:
+    unresolved(iter([dict(job="A", seq="3", state="ok"),
+                     dict(job="A", seq="1", state="failed"),
+                     dict(job="A", seq="01", state="retry")]))
+except ValueError:
+    pass
+else:
+    raise AssertionError("Expected conflicting historical states to fail")

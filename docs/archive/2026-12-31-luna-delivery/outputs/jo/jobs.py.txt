@@ -1,0 +1,21 @@
+def _events(rows):
+    events = {}
+    for row in rows:
+        job, seq, state = (row.get(key) for key in ("job", "seq", "state"))
+        if not (isinstance(job, str) and job.strip()
+                and isinstance(seq, str) and seq.isdecimal()
+                and isinstance(state, str) and state in ("queued", "failed", "retry", "ok")):
+            continue
+        key = job, int(seq)
+        if key in events and events[key] != state:
+            raise ValueError(f"conflicting states for {key}")
+        events[key] = state
+    return events
+
+
+def unresolved(rows):
+    latest = {}
+    for (job, seq), state in _events(rows).items():
+        if job not in latest or seq > latest[job][0]:
+            latest[job] = seq, state
+    return sorted(job for job, (_, state) in latest.items() if state in ("failed", "retry"))

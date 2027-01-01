@@ -120,12 +120,53 @@ def paired_report(pairs):
     return result
 
 
+def journal_report(state):
+    rows = state["execution"]
+    starts = {}
+    finished = {}
+    guidance = {}
+    used = set()
+    missed, late, unnecessary, reused = [], [], [], []
+    for index, row in enumerate(rows):
+        attempt, status, data = row["attempt"], row["status"], row["evidence"]
+        if status == "guided":
+            guidance[data["receipt"]] = index
+        elif status == "started":
+            starts[attempt] = (index, data)
+        elif status in ("verified", "error", "expected"):
+            finished[attempt] = status
+    for attempt, (index, data) in starts.items():
+        receipt = data["receipt"]
+        if data["required"]:
+            if receipt not in guidance:
+                missed.append(attempt)
+            elif guidance[receipt] > index:
+                late.append(attempt)
+        elif receipt:
+            unnecessary.append(attempt)
+        if receipt:
+            if receipt in used:
+                reused.append(attempt)
+            used.add(receipt)
+    times = [data.get("at_ms") for _, data in starts.values()]
+    origin = rows[0]["evidence"].get("at_ms") if rows else None
+    return dict(accepted=len(starts), executed=len(finished), verified=list(finished.values()).count("verified"),
+                rejected=sum(r["status"] == "rejected" for r in rows),
+                failures=list(finished.values()).count("error"),
+                repeated=len(starts)-len({data["input"] for _,data in starts.values()}),
+                unresolved=sorted(set(starts)-set(finished)-{r["attempt"] for r in rows if r["status"]=="cancelled"}),
+                invalid=any(r["status"] == "invalid" for r in rows),
+                first_action_ms=times[0]-origin if origin and times and times[0] else None,
+                missed=missed, late=late, unnecessary=unnecessary, reused=reused,
+                tokens=None, cost=None)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("choose", "summarize", "paired-report"))
+    parser.add_argument("operation", choices=("choose", "summarize", "paired-report", "journal"))
     args = parser.parse_args()
     data = json.load(sys.stdin)
-    operations = {"choose": choose, "summarize": summarize, "paired-report": paired_report}
+    operations = {"choose": choose, "summarize": summarize, "paired-report": paired_report, "journal": journal_report}
     print(json.dumps(operations[args.operation](data)))
 
 

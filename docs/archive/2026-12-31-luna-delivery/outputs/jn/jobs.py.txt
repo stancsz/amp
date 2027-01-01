@@ -1,0 +1,26 @@
+def job_states(rows):
+    """Collect validated events, checking conflicts at every sequence."""
+    events = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        job, seq, state = (row.get(key) for key in ("job", "seq", "state"))
+        if (not isinstance(job, str) or not job.strip()
+                or not isinstance(seq, str) or not seq.isdecimal()
+                or not isinstance(state, str)
+                or state not in ("queued", "failed", "retry", "ok")):
+            continue
+        key = (job, int(seq))
+        if key in events and events[key] != state:
+            raise ValueError(f"Conflicting states for {key}")
+        events[key] = state
+    return events
+
+
+def unresolved(rows):
+    latest = {}
+    for (job, seq), state in job_states(rows).items():
+        if job not in latest or seq > latest[job][0]:
+            latest[job] = (seq, state)
+    return sorted(job for job, (_, state) in latest.items()
+                  if state in ("failed", "retry"))

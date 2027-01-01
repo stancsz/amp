@@ -1,0 +1,16 @@
+{
+  "dev": {
+    "tries": 2,
+    "timeout": 1
+  },
+  "stage": {
+    "tries": 4,
+    "timeout": 4,
+    "debug": false
+  },
+  "prod": {
+    "tries": 2,
+    "timeout": 8,
+    "region": "west"
+  }
+}

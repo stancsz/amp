@@ -1,0 +1,10 @@
+seq,job,state
+6,B,ok
+2,A,ok
+4,C,failed
+3,B,failed
+5,C,retry
+1,A,failed
+3,B,failed
+7,D,failed
+8,E,queued

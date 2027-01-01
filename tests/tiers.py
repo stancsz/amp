@@ -94,17 +94,22 @@ if len(sys.argv) > 2 and sys.argv[2] == "--context-only":
 # second argument (use 'none' for the default feature set).
 if len(sys.argv) > 2:
     features = set(sys.argv[2].split(","))
+    if "live" in features:
+        features.update(("codex", "openai-api"))
     with tempfile.TemporaryDirectory() as folder:
         env = {k: v for k, v in os.environ.items()
                if not k.startswith(("BABY_ASTRA_", "AMP_", "OPENAI_", "OPENROUTER_"))}
         env.update(HOME=folder, USERPROFILE=folder, CODEX_HOME=folder)
         settings = Path(folder) / ".env"
-        for provider, feature in (("codex", "codex"), ("openrouter", "openrouter"),
+        for provider, feature in (("codex", "codex"), ("openai-api", "openai-api"), ("openrouter", "openrouter"),
                                   ("openai-compatible", "openrouter")):
             for tier in ("routine", "strong"):
                 prefix = "AMP_" + tier.upper()
                 config = f"{prefix}_PROVIDER={provider}\n"
-                if provider != "codex":
+                env.pop("OPENAI_API_KEY", None)
+                if provider == "openai-api":
+                    env["OPENAI_API_KEY"] = "private-test-key"
+                elif provider != "codex":
                     config += f"{prefix}_MODEL=test-model\n{prefix}_API_KEY=private-test-key\n"
                 if provider == "openai-compatible":
                     config += f"{prefix}_BASE_URL=http://127.0.0.1:1234/v1\n"
@@ -146,8 +151,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         requests.append((self.path, self.headers.get("Authorization"), body))
+        if len(requests) == 4:
+            self.send_error(429)
+            return
+        reply = 'OK' if len(requests) < 3 else json.dumps(dict(choice="allow", constraints=["stage"]))
         data = json.dumps(dict(model=body["model"], choices=[
-            dict(finish_reason="stop", message=dict(content="OK"))])).encode()
+            dict(finish_reason="stop", message=dict(content=reply))])).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
@@ -209,6 +218,8 @@ AMP_STRONG_API_KEY=${OPENROUTER_API_KEY}
     env["AMP_ROUTINE_EFFORT"] = "medium"
     assert resolve("routine") == ("openai-compatible", "test-model", "medium")
     flags = ["--request", "-", "--tier", "routine", "--model", "test-model"]
+    env["AMP_AUTHORIZED_PROVIDER"] = "openai-compatible"
+    env["AMP_SOURCE_REVISION"] = "loopback"
     review = cli("validate", "--review", *flags)
     run = ["run", "--provider", "advisor", *flags, "--review-sha256", review["review_sha256"],
            "--once", "intent"]
@@ -234,7 +245,7 @@ AMP_STRONG_API_KEY=${OPENROUTER_API_KEY}
     helper = Path(__file__).resolve().parents[1] / "skills/amp/scripts/consult.py"
     scratch = Path(folder) / "SCRATCH.md"
     scratch.touch()
-    settings.write_text(settings.read_text().replace("ROUTINE", "STRONG"))
+    settings.write_text(settings.read_text().replace("ROUTINE", "STRONG").replace("test-model", "gpt-6.3-astra"))
     env["AMP_STRONG_API_KEY"] = "private-test-key"
     env["PATH"] = str(binary.parent) + os.pathsep + env["PATH"]
     assert resolve("routine") == ("codex", "gpt-6.2-sol", "medium")
@@ -246,5 +257,25 @@ AMP_STRONG_API_KEY=${OPENROUTER_API_KEY}
     assert report["advice"] == "OK" and report["tier"] == "strong"
     assert report["effort"] == "low" and len(requests) == 2
     assert requests[-1][2]["reasoning_effort"] == "low"
+    from unittest.mock import patch
+    sys.path.insert(0, str(helper.parent))
+    from execution import Host, Journal, release, astra_advisor
+    with patch.dict(os.environ, env, clear=True):
+        journal = Journal(binary, Path(folder) / "trial", "trial", "fixture", release(helper.parent.parent))
+        context = dict(session="s", actor="a", turn="t", instructions="i", revision="v",
+                       grant=journal.grant, stop=False, billing="openai-compatible")
+        current = lambda: context
+        advisor = astra_advisor(journal, current, lambda policy,args:json.loads(helper_packet))
+        spec = dict(step="method", risk="material", decision="method", fields={"value":int},
+                    scope=["stage"], dependencies=[], acceptance=["control"],
+                    run=lambda value:([0],"done","fixture"), check=lambda value:0)
+        host = Host(journal, context, current, {"set":spec}, advisor)
+        result = host.dispatch("set", {"value":1})
+        assert result["status"] == "verified", (result,journal.show())
+        assert host.dispatch("set", {"value":1})["status"] == "duplicate"
+        for _ in range(2):
+            assert host.dispatch("set", {"value":2})["status"] == "hold"
+        assert len(requests) == 4 and journal.show()["consultation"]["remaining"] == 18
+        print("PASS journal-bound host dispatch, duplicate, 429 without retry")
     server.shutdown()
-print("Tier defaults, M4 override, endpoint review and one loopback request per tier passed.")
+print("Tier defaults, M4 override, endpoint review and one loopback request per authorized attempt passed.")

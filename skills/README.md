@@ -7,7 +7,7 @@ Invoke `$amp` for individual work or `$amp-swarm` for coordination in Codex. Use
 Build the CLI and install the [amp](amp/SKILL.md) and [amp-swarm](amp-swarm/SKILL.md) bundles together from the repository root. Use Python 3.11+ for the default Codex hook setup and a matching Rust toolchain. Include the optional Codex adapter only when needed.
 
 ```sh
-cargo build --release --locked --offline --features codex
+cargo build --release --locked --offline --features live,openrouter
 python tools/install.py
 ```
 

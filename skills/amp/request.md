@@ -1,5 +1,7 @@
 ## Consultation examples
 
+For advisor review and dispatch, supply trusted task and turn IDs and set AMP_SOURCE_REVISION from the current inputs at each boundary. Keep the original review digest. Set AMP_AUTHORIZED_PROVIDER only for the approved provider on the authorized dispatch. Never infer spending permission from credentials.
+
 Pick one question at the point where the answer would change the work. These are alternatives within the same allowance.
 
 - **Intent** — “Given [confirmed goal and constraints], which obligation could this approach miss? What observation would expose it?”

@@ -1,0 +1,14 @@
+{
+  "unresolved": [
+    "C",
+    "D"
+  ],
+  "recovered": [
+    "A",
+    "B"
+  ],
+  "duplicates": 1,
+  "queued": [
+    "E"
+  ]
+}

@@ -10,7 +10,6 @@ use crate::{
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 use std::{
-    env,
     io::{BufRead, BufReader, Read},
     time::{Duration, Instant},
 };
@@ -39,10 +38,7 @@ fn output_limit(request: &Request, profile: &Profile) -> u32 {
 }
 
 fn payload(request: &Validated, profile: &Profile, files: &[Attachment]) -> Result<Vec<u8>> {
-    if !matches!(
-        profile.model.as_str(),
-        "gpt-6.3-astra" | "gpt-6.2-astra" | "gpt-6-luna" | "gpt-6.2-sol"
-    ) {
+    if !crate::review::codex_model_supported(&profile.model) {
         return Err("unsupported_model");
     }
     let mut parts = vec![json!({
@@ -80,10 +76,7 @@ fn payload(request: &Validated, profile: &Profile, files: &[Attachment]) -> Resu
 impl OpenAiApi {
     pub fn prepare(request: &Validated, profile: &Profile, files: &[Attachment]) -> Result<Self> {
         let body = payload(request, profile, files)?;
-        let key = env::var("OPENAI_API_KEY")
-            .ok()
-            .filter(|key| !key.is_empty() && key.bytes().all(|byte| byte.is_ascii_graphic()))
-            .ok_or("openai_api_key_required")?;
+        let key = crate::settings::api_key()?.ok_or("openai_api_key_required")?;
         Ok(Self { key, body })
     }
 }

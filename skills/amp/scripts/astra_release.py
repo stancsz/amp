@@ -16,15 +16,19 @@ def call(folder, name, packet, allow):
     receipt = folder / (name + ".receipt.jsonl")
     response = folder / (name + ".response.json")
     marker = folder / (name + ".once")
+    binding = folder / (name + ".review.json")
     if not marker.exists() and allow:
         if response.exists() or receipt.exists() or request.exists():
             raise ValueError("incomplete dispatch, reconcile")
         freeze(request, data)
-        profile = ["--request", "-", "--model", MODEL, "--effort", "medium", "--answer", "1200", "--context", "8192", "--prompt-tokens", "6000"]
+        profile = ["--tier", "strong", "--request", "-", "--model", MODEL, "--effort", "medium", "--answer", "1200", "--context", "8192", "--prompt-tokens", "6000"]
         review = json.loads(subprocess.check_output(["amp", "validate", "--review", *profile], input=data))
         if review.get("valid") is not True or review["model"] != MODEL:
             raise ValueError("validation failed")
-        proc = subprocess.run(["amp", "run", "--provider", "codex", *profile, "--json",
+        if review["provider"] not in {"codex", "openai-api", "openrouter", "openai-compatible"}:
+            raise ValueError("unsupported provider")
+        freeze(binding, json.dumps(review).encode())
+        proc = subprocess.run(["amp", "run", "--provider", "advisor", *profile, "--json",
                                "--review-sha256", review["review_sha256"], "--once", str(marker),
                                "--receipt-file", str(receipt)], input=data, stdout=subprocess.PIPE)
         freeze(response, proc.stdout)
@@ -33,10 +37,11 @@ def call(folder, name, packet, allow):
         raise ValueError("missing dispatch or changed packet")
     result = json.loads(response.read_bytes())
     r = json.loads(receipt.read_bytes())
+    provider = json.loads(binding.read_bytes())["provider"] if binding.exists() else "codex"
     choice = result["contribution"]
     if not (result["schema_version"] == 1 and r["operation"] == "decide"
             and r == result["receipt"] and r["receipt_id"] == result["receipt_id"]
-            and result["receipt_write_failed"] is False and r["provider"] == "codex"
+            and result["receipt_write_failed"] is False and r["provider"] == provider
             and r["served_model"] == r["profile"]["model"] == MODEL and r["synthetic"] is False
             and r["dispatch_count"] == 1 and r["outcome"] == result["status"] == "completed"
             and result["operation"] == "decide" and choice["type"] == "selection"

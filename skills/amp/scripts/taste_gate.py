@@ -119,7 +119,7 @@ def evaluate(record: dict[str, Any], *, base_dir: Path | None = None) -> dict[st
 
     if record["schema_version"] == 2:
         try:
-            if (model != "gpt-6.3-astra" or receipt["provider"] != "codex"
+            if (model != "gpt-6.3-astra" or receipt["provider"] not in {"codex", "openai-api", "openrouter", "openai-compatible"}
                     or receipt["profile"]["model"] != model or response["receipt_write_failed"] is not False
                     or record["final_choice"] != record["astra_choice"] or not resolved.stat().st_size):
                 raise ValueError("untrusted or deviating decision")

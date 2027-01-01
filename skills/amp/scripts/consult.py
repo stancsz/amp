@@ -214,7 +214,9 @@ def _consult(packet, marker, attachments, journal, run, tier, pqg, checkpoint):
                  {("codex", "gpt-6.3-astra"), ("openai-api", "gpt-6.3-astra")})
     if checkpoint is not None and (provider, model) not in supported:
         raise ValueError("Checkpoint verification does not support the resolved provider and model")
-    if provider != "codex" and attachments:
+    if tier == "strong" and model != "gpt-6.3-astra":
+        raise ValueError("Strong judgment requires Astra")
+    if provider not in ("codex", "openai-api") and attachments:
         raise ValueError("external tiers are text only")
     profile = ["--request", "-", "--tier", tier, "--model", model, "--effort", effort,
                "--timeout-ms", "120000", "--context", "4096", "--prompt-tokens", "2000", "--answer", "600"]
@@ -233,6 +235,7 @@ def _consult(packet, marker, attachments, journal, run, tier, pqg, checkpoint):
     review = json.loads(validated.stdout)
     digest = review.get("review_sha256", "")
     if (validated.returncode or review.get("valid") is not True
+            or review.get("provider", provider) != provider or review.get("effort", effort) != effort
             or review.get("model") != model or review.get("operation") != "ask"
             or not re.fullmatch("[0-9a-f]{64}", digest)):
         raise ValueError("invalid local review; no run attempted")

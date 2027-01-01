@@ -30,6 +30,17 @@ enum Event {
         objective: String,
         outcomes: Vec<Goal>,
     },
+    Execution {
+        task: String,
+        turn: String,
+        step: String,
+        attempt: String,
+        operation: String,
+        status: String,
+        revision: String,
+        grant: String,
+        evidence: Value,
+    },
     Observe {
         fact: String,
         version: usize,
@@ -120,6 +131,7 @@ struct State<'a> {
     retired: Map<&'a str, &'a str>,
     jobs: Map<&'a str, &'a str>,
     usage: Map<&'a str, &'a Event>,
+    execution: Vec<&'a Event>,
     paused: bool,
     reserved: bool,
     receipts: BTreeSet<&'a str>,
@@ -222,6 +234,34 @@ impl<'a> State<'a> {
                 self.goals = outcomes;
             }
             _ if self.goals.is_empty() => return Err("start_required"),
+            Execution {
+                task,
+                turn,
+                step,
+                attempt,
+                operation,
+                status,
+                revision,
+                grant,
+                evidence,
+            } if [
+                task, turn, step, attempt, operation, status, revision, grant,
+            ]
+            .iter()
+            .all(|s| valid(s) && s.len() <= 128)
+                && evidence.is_object() =>
+            {
+                if let Some(Execution {
+                    task: original,
+                    grant: auth,
+                    ..
+                }) = self.execution.first()
+                    && (original != task || auth != grant)
+                {
+                    return Err("execution_scope_changed");
+                }
+                self.execution.push(&entry.event);
+            }
             Observe {
                 fact,
                 version,
@@ -518,7 +558,7 @@ impl<'a> State<'a> {
                 "final_required":self.reserved,"reviewed":self.reviewed},
             "next":next,"outcomes":outcomes,"accepted":accepted,"requested":self.goals.len(),
             "advice":advice,"jobs":self.jobs,"versions":self.versions,"evidence":self.evidence,"usage":self.usage,
-            "methods":self.methods,"totals":self.totals()})
+            "execution":self.execution,"methods":self.methods,"totals":self.totals()})
     }
 }
 

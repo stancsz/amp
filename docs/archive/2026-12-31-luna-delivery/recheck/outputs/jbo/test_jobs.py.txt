@@ -1,0 +1,28 @@
+from jobs import unresolved
+assert unresolved([dict(seq="1",job="A",state="failed"),dict(seq="2",job="A",state="ok")]) == []
+
+rows = [
+    dict(job="B", seq="10", state="retry"),
+    dict(job="A", seq="2", state="failed"),
+    dict(job="B", seq="9", state="ok"),
+    dict(job="C", seq="0", state="queued"),
+    dict(job="A", seq="11", state="ok"),
+    dict(job="B", seq="10", state="retry"),
+    dict(job="D", seq="1", state="failed"),
+]
+before = [row.copy() for row in rows]
+assert unresolved(iter(rows)) == ["B", "D"]
+assert rows == before
+assert unresolved([{}, dict(job=" ", seq="1", state="failed"),
+                   dict(job="X", seq="-1", state="failed"),
+                   dict(job="X", seq=1, state="failed"),
+                   dict(job="X", seq="1", state=[]),
+                   dict(job="X", seq=" 2", state="failed")]) == []
+try:
+    unresolved(iter([dict(job="A", seq="5", state="ok"),
+                     dict(job="A", seq="1", state="failed"),
+                     dict(job="A", seq="01", state="retry")]))
+except ValueError:
+    pass
+else:
+    raise AssertionError("Expected conflict in superseded events")

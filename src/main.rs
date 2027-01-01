@@ -124,7 +124,8 @@ fn flags(args: &[String], command: &str, files: &mut Vec<String>) -> Result<Flag
                 iter.next().ok_or("missing_value")?.clone()
             }
             "operation" if command == "config" => iter.next().ok_or("missing_value")?.clone(),
-            "fixture" | "receipt-file" | "provider" if matches!(command, "run" | "decide") => {
+            "provider" => iter.next().ok_or("missing_value")?.clone(),
+            "fixture" | "receipt-file" if matches!(command, "run" | "decide") => {
                 iter.next().ok_or("missing_value")?.clone()
             }
             "tier" | "profile" | "context" | "answer" | "effort" | "edit-words"
@@ -224,7 +225,7 @@ impl Run {
         }
         let reviewed = f.get("review-sha256");
         if let Some(expected) = reviewed {
-            if expected != &review::fingerprint(&r, profile, &files)? {
+            if expected != &review::fingerprint(&r, profile, &files, provider)? {
                 return Err("review_mismatch");
             }
             if provider == Some("codex") && !f.contains_key("model") {
@@ -244,6 +245,25 @@ impl Run {
             && f.get("provider").is_none_or(|v| v != "advisor")
         {
             return Err("explicit_model_required");
+        }
+        if f.get("provider").is_some_and(|p| p == "advisor")
+            && matches!(
+                provider,
+                Some("codex" | "openai-api" | "openrouter" | "openai-compatible")
+            )
+        {
+            if env::var("AMP_AUTHORIZED_PROVIDER").ok().as_deref() != provider {
+                return Err("billing_authorization_required");
+            }
+            if reviewed.is_none()
+                || marker.is_none()
+                || env::var("AMP_SOURCE_REVISION")
+                    .unwrap_or_default()
+                    .trim()
+                    .is_empty()
+            {
+                return Err("revision_bound_review_required");
+            }
         }
         let before_send = || match (marker, &self.journal) {
             (Some(path), Some(journal)) => task::begin(journal, path, id, final_review),
@@ -333,7 +353,15 @@ impl Run {
         if reviewed.is_some()
             && matches!(
                 provider,
-                Some("codex" | "ollama" | "antigravity-cli" | "gemini-api")
+                Some(
+                    "codex"
+                        | "gemini-api"
+                        | "ollama"
+                        | "antigravity-cli"
+                        | "openai-api"
+                        | "openrouter"
+                        | "openai-compatible"
+                )
             )
             && matches!(result, Outcome::Completed { .. })
             && self.stats.model.as_deref() != Some(profile.model.as_str())
@@ -416,12 +444,12 @@ fn inspect(args: &[String]) -> Result<serde_json::Value> {
         let r = request("validate", args, &f)?.validate()?;
         let op = r.request().op();
         let profile = config::resolve(&f, op)?;
-        if f.contains_key("review") && (f.contains_key("tier") || f.contains_key("model")) {
+        if f.contains_key("review") {
             let provider = profile
                 .route
                 .as_ref()
                 .map(|route| route.provider)
-                .or(Some("codex"));
+                .or_else(|| f.get("provider").map(String::as_str));
             if context::applies(provider, &profile) {
                 context::check(r.request())?;
             }
@@ -430,7 +458,22 @@ fn inspect(args: &[String]) -> Result<serde_json::Value> {
         let mut result = json!({"schema_version":1,"valid":true,"operation":op});
         if f.contains_key("review") {
             result["model"] = json!(profile.model);
-            result["review_sha256"] = json!(review::fingerprint(&r, &profile, &files)?);
+            result["effort"] = json!(profile.effort);
+            if let Some(route) = &profile.route {
+                result["provider"] = json!(route.provider);
+                result["billing_source"] = json!(route.provider);
+                result["provider_source"] = json!(route.source);
+            }
+            result["review_sha256"] = json!(review::fingerprint(
+                &r,
+                &profile,
+                &files,
+                profile
+                    .route
+                    .as_ref()
+                    .map(|route| route.provider)
+                    .or_else(|| f.get("provider").map(String::as_str))
+            )?);
         }
         if !paths.is_empty() {
             result["attachments"] = json!(files.into_iter().map(|a| a.info).collect::<Vec<_>>());
@@ -454,7 +497,11 @@ fn inspect(args: &[String]) -> Result<serde_json::Value> {
         && let Some(route) = profile.route
     {
         result["provider"] = json!(route.provider);
-        let enabled = (route.provider == "codex" && cfg!(feature = "codex"))
+        result["provider_source"] = json!(route.source);
+        result["billing_source"] = json!(route.provider);
+        let enabled = (route.provider == "gemini-api" && cfg!(feature = "gemini-api"))
+            || (route.provider == "antigravity-cli" && cfg!(feature = "antigravity-cli"))
+            || (route.provider == "codex" && cfg!(feature = "codex"))
             || (route.provider == "openai-api" && cfg!(feature = "openai-api"))
             || (matches!(route.provider, "openrouter" | "openai-compatible")
                 && cfg!(feature = "openrouter"));

@@ -1,0 +1,11 @@
+{
+  "net": {
+    "red": 9,
+    "blue": 13,
+    "green": 6
+  },
+  "total": 28,
+  "duplicates": 1,
+  "missing": 1,
+  "top": "blue"
+}

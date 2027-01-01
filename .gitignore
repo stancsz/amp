@@ -8,6 +8,7 @@ __pycache__/
 /docs/research/**
 !/docs/research/**/
 !/docs/research/**/README.md
+!/docs/research/2026-12-31-amp-qa/baseline.csv
 !/docs/research/**/FINDINGS.md
 !/docs/research/**/LIMITATIONS.md
 !/docs/research/**/METHODOLOGY.md
@@ -29,6 +30,7 @@ __pycache__/
 /experiments/rustfall/*
 !/experiments/rustfall/*/
 /vendor/*
+!/vendor/cc/
 
 # Project-local Swarm SQLite dependencies
 !/vendor/fallible-iterator/

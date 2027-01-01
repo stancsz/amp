@@ -27,7 +27,7 @@ def paths(project, task, base):
     return root / "MEMORY.md", scratch
 
 
-def remaining(scratch, inspected_now=None):
+def remaining(scratch, inspected_now=None, policy_path=None):
     from checkpoints import participates, audit
     result = None
     try:
@@ -79,6 +79,18 @@ def remaining(scratch, inspected_now=None):
             return 2
     if inspected_now is not None and status != 2:
         try:
+            if policy_path is not None:
+                import checkpoint_policy
+                policy = json.loads(Path(policy_path).read_text(encoding="utf-8"))
+                if (not isinstance(policy, dict)
+                        or policy.get("acceptance", {}).get("required") != expected
+                        or [row.get("id") for row in policy.get("decomposition", {}).get("outcomes", [])]
+                        != expected):
+                    raise ValueError("Policy outcomes must match the scratch Outcomes in order")
+                decision = checkpoint_policy.checkpoint(policy)
+                if decision["status"] != "ready":
+                    print(json.dumps(dict(policy=decision)))
+                    return 1
             record = scratch.with_name("evidence.json")
             evidence = json.loads(record.read_text(encoding="utf-8")) if record.exists() else {}
             if not isinstance(evidence, dict):
@@ -101,7 +113,7 @@ def remaining(scratch, inspected_now=None):
             except (ValueError, AttributeError, TypeError):
                 pass
             return result.returncode
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, TypeError, AttributeError, KeyError) as error:
             print("Checkpoint unavailable:", error)
             return 2
     if not status:
@@ -149,12 +161,13 @@ if __name__ == "__main__":
     parser.add_argument("--remaining", action="store_true", help="List open outcomes without editing notes")
     parser.add_argument("--checkpoint", action="store_true", help="Verify evidence and ask amp for the next outcome")
     parser.add_argument("--inspected-now", action="append", default=[], metavar="LABEL")
+    parser.add_argument("--policy", type=Path, help="Require a local policy packet at checkpoint")
     args = parser.parse_args()
-    if (args.inspected_now and not args.checkpoint) or (args.remaining and args.checkpoint):
+    if ((args.inspected_now or args.policy) and not args.checkpoint) or (args.remaining and args.checkpoint):
         parser.error("Use --checkpoint separately from --remaining, with optional --inspected-now")
     inputs = Path.cwd(), args.task, notes_base(Path.cwd())
     if args.checkpoint:
-        raise SystemExit(remaining(paths(*inputs)[1], args.inspected_now))
+        raise SystemExit(remaining(paths(*inputs)[1], args.inspected_now, args.policy))
     if args.remaining:
         raise SystemExit(remaining(paths(*inputs)[1]))
     for note in scaffold(*inputs):

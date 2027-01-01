@@ -1,0 +1,1 @@
+id,team,amount,status\n1,red,12,paid\n2,blue,15,paid\n3,red,3,refund\n1,red,12,paid\n4,blue,5,void\n5,red,,paid\n6,blue,2,refund\n7,green,6,paid\n

@@ -92,25 +92,17 @@ pub fn resolve(flags: &Flags, op: Operation) -> Result<Profile> {
         return Err("reserved_profile");
     }
     let tier = flags.get("tier").map_or("routine", String::as_str);
-    if flags.contains_key("tier")
-        && flags
-            .get("provider")
-            .is_some_and(|v| !matches!(v.as_str(), "advisor" | "openrouter" | "openai-compatible"))
-    {
+    let provider = flags.get("provider").map(String::as_str);
+    if matches!(
+        provider,
+        None | Some("advisor" | "codex" | "openai-api" | "openrouter" | "openai-compatible")
+    ) {
+        p.route = Some(crate::settings::Route::load(tier, provider)?);
+    } else if flags.contains_key("tier") {
         return Err("tier_requires_advisor");
     }
-    let automatic = flags
-        .get("provider")
-        .is_none_or(|v| matches!(v.as_str(), "advisor" | "openrouter" | "openai-compatible"));
-    if automatic
-        && (flags.contains_key("tier")
-            || !flags.contains_key("model")
-            || flags.contains_key("provider"))
-    {
-        p.route = Some(crate::settings::Route::load(tier)?);
-    }
     let defaults = p.route.as_ref();
-    let external = defaults.is_some_and(|r| r.provider != "codex");
+    let external = defaults.is_some_and(|r| !matches!(r.provider, "codex" | "openai-api"));
     let requested = setting(flags, op, "model")?;
     if external
         && requested
@@ -121,6 +113,11 @@ pub fn resolve(flags: &Flags, op: Operation) -> Result<Profile> {
     }
     if let Some(v) = requested.or_else(|| defaults?.model.clone()) {
         p.model = v
+    }
+    if defaults.is_some_and(|r| r.provider == "openai-api")
+        && !crate::review::codex_model_supported(&p.model)
+    {
+        return Err("unsupported_model");
     }
     if let Some(effort) = model_default_effort(&p.model) {
         p.effort = effort;

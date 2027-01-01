@@ -43,7 +43,7 @@ class Review(unittest.TestCase):
         return json.loads(p.stdout)
 
     def validate(self, *args):
-        return self.cli("validate", "--review", "--request", "-", *args, data=ASK)
+        return self.cli("validate", "--provider", "fake", "--review", "--request", "-", *args, data=ASK)
 
     def dispatch(self, *args, data=ASK, codes=(0,)):
         return self.cli("run", "--provider", "fake", "--model", MODEL, "--request", "-",

@@ -128,6 +128,7 @@ def install(home, binary, bundle, upgrade, restore_alias=None, restoring=False, 
     backup = Path(tempfile.mkdtemp(dir=home / ".amp-backups", prefix="amp-"))
     staged = backup / "stage"
     staged.mkdir()
+    intended = digest(binary), files(bundle)
     shutil.copy2(binary, staged / EXE)
     shutil.copytree(bundle, staged / "amp-skill", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     if swarm is not None:
@@ -145,10 +146,10 @@ def install(home, binary, bundle, upgrade, restore_alias=None, restoring=False, 
             if (staged / name).exists():
                 rename_with_retry(staged / name, path)
                 new.append((path, name))
+        if intended != (digest(dest), files(skill)) or intended != (digest(binary), files(bundle)):
+            raise ValueError("Installed bytes differ")
         if swarm is not None and files(swarm) != files(sibling):
             raise ValueError("Installed Swarm bytes differ")
-        if digest(binary) != digest(dest) or files(bundle) != files(skill):
-            raise ValueError("Installed bytes differ")
         subprocess.run([dest, "guard", "--help"], check=True, stdout=subprocess.DEVNULL)
         if "amp task show" in entry:
             subprocess.run([dest, "task", "--help"], check=True, stdout=subprocess.DEVNULL)

@@ -35,6 +35,14 @@ fn value(file: &str, key: &str, process: Option<String>) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
+pub fn api_key() -> Result<Option<String>> {
+    match env::var("OPENAI_API_KEY") {
+        Err(env::VarError::NotPresent) => Ok(None),
+        Ok(key) if !key.is_empty() && key.bytes().all(|b| b.is_ascii_graphic()) => Ok(Some(key)),
+        _ => Err("invalid_openai_api_key"),
+    }
+}
+
 #[cfg(feature = "gemini-api")]
 pub fn gemini_key() -> Option<String> {
     let process = env::var("GEMINI_API_KEY").ok();
@@ -46,6 +54,7 @@ pub fn gemini_key() -> Option<String> {
 }
 
 pub struct Route {
+    pub source: &'static str,
     pub provider: &'static str,
     pub endpoint: String,
     pub model: Option<String>,
@@ -57,14 +66,42 @@ pub struct Route {
 }
 
 impl Route {
-    pub fn load(tier: &str) -> Result<Self> {
+    pub fn load(tier: &str, cli: Option<&str>) -> Result<Self> {
         let file = match env::home_dir().map(|home| fs::read_to_string(home.join(".env"))) {
             None => String::new(),
             Some(Ok(s)) => s,
             Some(Err(e)) if e.kind() == ErrorKind::NotFound => String::new(),
             _ => return Err("invalid_amp_env"),
         };
-        Self::parse(tier, |name| value(&file, name, env::var(name).ok()))
+        let name = format!("AMP_{}_PROVIDER", tier.to_ascii_uppercase());
+        let pinned = value(&file, &name, env::var(&name).ok());
+        let (provider, source) = match cli {
+            Some(p @ ("codex" | "openai-api" | "openrouter" | "openai-compatible")) => (p, "cli"),
+            _ if pinned.is_some() => (
+                pinned.as_deref().unwrap(),
+                if env::var_os(&name).is_some() {
+                    "environment"
+                } else {
+                    "home"
+                },
+            ),
+            _ if api_key()?.is_some() => ("openai-api", "key_present"),
+            _ => ("codex", "key_absent"),
+        };
+        if provider == "openai-api" && api_key()?.is_none() {
+            return Err("openai_api_key_required");
+        }
+        let mut route = Self::parse(tier, |field| {
+            if field == name {
+                return Some(provider.to_string());
+            }
+            if source == "cli" && matches!(provider, "codex" | "openai-api") {
+                return None;
+            }
+            value(&file, field, env::var(field).ok())
+        })?;
+        route.source = source;
+        Ok(route)
     }
     fn parse(tier: &str, read: impl Fn(&str) -> Option<String>) -> Result<Self> {
         let prefix = match tier {
@@ -119,12 +156,10 @@ impl Route {
             _ => return Err("invalid_tier_provider"),
         };
         if provider == "openai-api" {
-            if !model.as_deref().is_some_and(|id| {
-                matches!(
-                    id,
-                    "gpt-6.3-astra" | "gpt-6.2-astra" | "gpt-6-luna" | "gpt-6.2-sol"
-                )
-            }) {
+            if model
+                .as_deref()
+                .is_some_and(|id| !crate::review::codex_model_supported(id))
+            {
                 return Err("unsupported_model");
             }
         } else if provider == "gemini-api" {
@@ -183,6 +218,7 @@ impl Route {
                 .transpose()
         };
         Ok(Self {
+            source: "tier",
             max_input_tokens: limit("MAX_INPUT_TOKENS")?,
             max_output_tokens: limit("MAX_OUTPUT_TOKENS")?,
             provider,
@@ -245,7 +281,7 @@ fn openai_api_tiers_use_fixed_endpoint_without_tier_credentials() {
     );
     assert!(parse("strong", &format!("{cfg}\nAMP_STRONG_API_KEY=other")).is_err());
     assert!(parse("routine", &format!("{cfg}\nAMP_ROUTINE_MODEL=other")).is_err());
-    assert!(parse("routine", "AMP_ROUTINE_PROVIDER=openai-api").is_err());
+    assert!(parse("routine", "AMP_ROUTINE_PROVIDER=openai-api").is_ok());
 }
 
 #[test]

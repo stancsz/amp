@@ -1,0 +1,21 @@
+from jobs import unresolved
+assert unresolved([dict(seq="1",job="A",state="failed"),dict(seq="2",job="A",state="ok")]) == []
+
+def row(job, seq, state):
+    return dict(job=job, seq=seq, state=state)
+
+events = [row("B", "10", "retry"), row("A", "2", "failed"),
+          row("B", "2", "ok"), row("A", "2", "failed")]
+assert unresolved(iter(events)) == ["A", "B"]
+assert events[0] == row("B", "10", "retry")
+assert unresolved([{}, row(" ", "1", "failed"), row("X", "-1", "failed"),
+                   row("X", "", "failed"), row("X", 2, "failed"),
+                   row("X", "1", "bad"), row(None, "1", "failed")]) == []
+try:
+    unresolved(iter([row("A", "3", "ok"), row("A", "1", "failed"),
+                     row("A", "1", "retry")]))
+except ValueError:
+    pass
+else:
+    raise AssertionError("Expected conflicting states to fail")
+assert unresolved([row("A", "1", "queued")]) == []

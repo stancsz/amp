@@ -1,0 +1,19 @@
+{
+  "global": {
+    "tries": 4,
+    "timeout": 8
+  },
+  "profiles": {
+    "dev": {
+      "timeout": 1
+    },
+    "stage": {
+      "timeout": 4,
+      "debug": false
+    },
+    "prod": {
+      "region": "west"
+    }
+  },
+  "revision": 4
+}

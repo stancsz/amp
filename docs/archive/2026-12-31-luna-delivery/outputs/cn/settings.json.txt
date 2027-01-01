@@ -1,0 +1,1 @@
+{"global":{"tries":2,"timeout":8},"profiles":{"dev":{"timeout":1},"stage":{"timeout":4,"debug":false,"tries":4},"prod":{"region":"west"}},"revision":4}

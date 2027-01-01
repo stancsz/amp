@@ -171,6 +171,10 @@ def decide(report):
 
 
 if __name__ == "__main__":
+    if any(arg.split("=")[0] in ("--task", "--revision") for arg in sys.argv[1:]):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from focus import deliver
+        sys.exit(deliver(decide))
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scratch", default=os.environ.get("AMP_TASK_SCRATCH"))

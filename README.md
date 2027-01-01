@@ -1,140 +1,71 @@
-<h1 align="center">amp</h1>
+# AMP
 
-![amp · CLI + agent skill — Show the work. Then ask.](assets/amp-banner.svg)
+**Amplify intelligence.**
 
-**Give your coding agent a second opinion on the one thing it can’t verify alone.**
+AMP is an open-source research project and Rust toolkit for AI agents. Our goal is to help an agent solve more unfamiliar problems correctly with the same budget.
 
-A test passes. Would it have caught the original bug? With **amp**, your agent can take the failing case, the patch and that single question to another model. The agent stays on the task, runs the suggested check and records what happened.
+We study two ways to do that. One is to ask a stronger model for help at a critical decision. The other is to find decisions the agent should never have to make twice.
 
-[**Try it offline**](https://github.com/stancsz/amp#try-it-offline) · [Install for Codex or Claude Code](skills/README.md) · [Project site](https://stancsz.github.io/amp/) · [Research](docs/RESEARCH.md) · [简体中文](README.zh-CN.md)
+[Research](docs/NORTH_STAR.md) · [Installation](skills/README.md) · [CLI reference](docs/reference/CONTRACTS.md) · [简体中文](README.zh-CN.md)
 
-## Creative Ownership in Balanced mode
+## Dory 4B · Why choose the same tool twice?
 
-**Astra owns taste. Luna handles the heavy lifting.** In Balanced mode the lead decides what the work should make someone feel. Luna takes on repetitive, token-intensive work such as sorting sources, preparing assets, rendering variants, encoding media, processing logs and running regression tests.
+An agent decides to read a file. The next step should be simple. Which file?
 
-Astra looks at the finished image, listens to the mix and watches the cut with sound. For a game, Astra plays the loop and asks whether the next choice is interesting enough to keep playing. A smooth frame rate can confirm performance. Only playing can reveal how the controls feel. If Astra cannot see, hear or play the relevant result, that part stays unverified.
+In our experimental controller, the model could still change its mind. It could select `read` in the first step and return `list` in the second. Both are valid operations. Together they make a request the controller has to reject.
 
-Astra writes the first word and the last. That includes the label on a button, a product launch story, a README, a GitHub Pages headline, and the instructions in AGENTS.md and SKILL.md. Astra also designs and writes every prompt, from a system instruction embedded in code to a brief for an image, video, animation, piece of music or sound effect.
+We tested a small change with **Dory 2.0 4B** running locally on an Intel Arc Pro B60. Once Dory chose an operation, we restricted the next response to that operation. We kept the messages and decoding settings fixed within each pair and checked both responses with the original parser.
 
-For a launch video, Astra writes the script, plans the shots and writes the visual and music prompts. Luna checks facts, runs the authorized renders, builds the page and tests playback. If a line falls flat, Luna flags it and Astra rewrites it. Asking Astra to sign off on a Luna draft would skip the authorship this profile requires.
+| Operation chosen | All operations allowed | Only the chosen operation allowed |
+| --- | ---: | ---: |
+| List files | 3/4 | 4/4 |
+| Read a file | 1/4 | 4/4 |
+| Search | 2/2 | 2/2 |
+| Replace text | 1/2 | 2/2 |
+| **Requests accepted** | **7/12** | **12/12** |
 
-**The prompt handoff** starts with Astra supplying the exact prompt, a version and success criteria. Luna runs that version unchanged, checks the output and returns the original artifact, settings and test evidence. If the result misses the mark, Luna identifies the defect. Astra rewrites the prompt, Luna reruns it and Astra personally reviews the new result before delivery.
+Every response was valid JSON. In all five rejected responses, Dory returned a different operation from the one it had selected.
 
-Preview the rules with `python tools/install.py --setup preview --mode balanced`. The installer leaves recognized equivalents in place and flags conflicts for review. These instructions guide the agents. They do not lock the editor or authorize publication.
+**The distinction matters.** A request can pass the parser and still point to a missing file. This replay used 12 selected requests from a pool of 52, deliberately giving rare operations more weight. It bypassed AMP dispatch and ran no tools.
 
-## What can hide between 900 frames?
+### Did Dory fix more bugs?
 
-<p align="center">
-  <img src="assets/range07/entry.gif" width="49%" alt="Walking into lane 07 toward the white target">
-  <img src="assets/range07/reload.gif" width="49%" alt="The first movement of a reload">
-</p>
-<p align="center"><sub>Gameplay study · Silent gameplay excerpts · <a href="NOTICE.md">Credits</a></sub></p>
+That remains open. The [original pilot](docs/research/2026-12-31-arc-dory-4b/README.md) compared Dory alone with Dory using AMP on the same five SWE-bench development issues. Each run had a limit of 24 model calls. No stronger model supplied solutions. An independent reviewer graded the submissions before learning which setup produced them.
 
-Watch the left hand begin to reload. If a few frames went missing, would a handful of sharp screenshots give it away?
+**Both setups resolved 0 of 5 issues.** Each produced one patch that applied, and both patches failed the same test. Examining where the attempts broke down led us to the [paired replay](docs/research/2026-12-31-arc-dory-schema/README.md) above.
 
-That was the problem with a separate 15-second capture. Astra, the reviewer, questioned the sampling method. Luna, the agent doing the work, went back to the master and reported a match across **all 900 frames**, from second 7 to second 22 at 60 fps. [Read the review notes](docs/research/2026-12-20-luna-guidance/README.md).
+The next experiment is to run both versions of the controller on fresh issues under the same call limit. We would track how many requests pass validation, how many edits succeed and how many fixes pass independent tests. The last measure is the one that counts toward AMP’s goal.
 
-The useful part of that exchange was a better test. You can use the same approach with a diff, a [grid of frames or a short WAV clip](docs/reference/ATTACHMENTS.md). The original video stays local.
+## How AMP works
 
-## AMP Swarm
+The standalone `amp` CLI gives an agent a way to request advice on one decision at a time. The agent selects the evidence, implements the change and checks the result against the original task.
 
-Invoke `$amp-swarm` to coordinate agents around a project goal. Each project defaults to one active Swarm with one Orchestrator. A second concurrent Swarm requires explicit user approval for that run. The [Swarm playbook](skills/amp-swarm/SKILL.md) covers ownership, grants, handoffs, independent review and scheduled management. The standalone CLI keeps a local project journal and makes no host calls. Existing [AMP Watch](skills/amp/references/watch.md) heartbeats remain thread-only. Host provisioning and unattended operation require capability checks and explicit authorization.
+| Step | Responsibility |
+| --- | --- |
+| Frame the question | The agent identifies a decision that could change the outcome and selects the evidence to share. |
+| Review the inputs | `amp validate` checks the request offline. A review fingerprint can bind a later run to the same request, profile and attachments. |
+| Request advice | `amp run` makes at most one provider request. A failed validation stops dispatch. The receipt records the outcome and dispatch count. |
+| Verify the work | The agent tests the result locally. For a bug fix, that can mean showing that a regression test fails before the change and passes afterward. |
 
-The [AMP Swarm guide](skills/amp-swarm/SKILL.md) describes the project-local Rust journal, role coordination and launch and resume within the current grant.
+The [AMP skill](skills/amp/SKILL.md) guides individual agents. [AMP Swarm](skills/amp-swarm/SKILL.md) adds task ownership, handoffs and independent review for teams.
 
-## Try it offline
+[Architecture](docs/reference/ARCHITECTURE.md) · [Request profiles](docs/reference/CONFIGURATION.md) · [Media attachments](docs/reference/ATTACHMENTS.md) · [Receipts](docs/reference/TELEMETRY.md)
 
-With stable Rust installed, run these commands from the checkout. Dependencies are vendored. No API key is needed.
+## Try the CLI
 
-~~~sh
-cargo run --locked --offline -- decide "Choose" --options A,B,C --provider fake
-cargo run --locked --offline -- run --request tests/fixtures/decide.json --profile compact-v1 --provider fake
-~~~
-
-Expect **A** first, then **C** in JSON. The fake provider deliberately changes its answer so you can tell whether the CLI picked up the profile.
-
-## Set up your agent
-
-For Codex, build the adapter and install the matching CLI and both skills with Python 3.11+.
-
-~~~sh
-cargo build --release --locked --offline --features codex
-python tools/install.py
-~~~
-
-On each PC, run the installer from the checkout. It registers [six user hooks](skills/README.md) in `~/.codex/hooks.json` and enables hooks in `~/.codex/config.toml`. Restart Codex and review the six AMP commands for trust on that PC. Copying the skill folders alone skips hook setup.
-
-Start a fresh session and invoke `$amp` in Codex or `/amp` in Claude Code after [setting up your host](skills/README.md). The skill helps the agent choose evidence. The Rust CLI checks the request locally. A live consultation needs permission, an enabled provider and credentials. [Inspect a receipt](docs/reference/TELEMETRY.md).
-
-The [optional cost-efficient setup](skills/README.md) covers Astra compaction at 64k, Luna defaults, Watch on Luna and daily catalog refresh.
-
-### Choose who does the work
-
-With Python 3.11+, preview the optional Codex settings before applying them.
-
-~~~sh
-python tools/install.py --setup preview --mode balanced
-~~~
-
-In **Balanced**, Astra leads the work and personally writes creative copy, prompts and key documents. Luna can check sources, build the layout and test it. The [review procedure](skills/amp/review.md) ties the reviewer’s verdict to the exact sample and final files. **Solo** keeps execution with Astra. **Economy** puts Luna in charge. [Compare profiles or build your own](skills/README.md).
-
-### Choose who answers
-
-A routine question about a test fixture and a decision about a data migration can go to different advisors. Inspect both routes offline.
-
-~~~sh
-amp config resolve --tier routine
-amp config resolve --tier strong
-~~~
-
-To route both advisor tiers through the fixed OpenAI API, build with `--features openai-api`, set `OPENAI_API_KEY` in the process environment, and configure `AMP_ROUTINE_PROVIDER=openai-api` with `AMP_ROUTINE_MODEL=gpt-6.2-sol` and `AMP_STRONG_PROVIDER=openai-api` with `AMP_STRONG_MODEL=gpt-6.3-astra`. For Luna routine work, set `AMP_ROUTINE_MODEL=gpt-6-luna` instead. Leave tier base URLs and API keys unset. Use `amp config resolve --tier routine` and `amp config resolve --tier strong` to check the local settings. These checks do not validate the key or contact the API.
-
-Use the [tier template](profiles/tiers.env.example) to select providers and models. For all three adapters, build with `--features codex,openrouter,openai-api`. OpenRouter and the direct OpenAI API accept text here and may incur charges. Direct API billing is separate from Codex. [Provider setup](docs/reference/PROVIDERS.md) · [Configuration](docs/reference/CONFIGURATION.md)
-
-## Where did a second opinion help?
-
-| Study Â· scoring unit | Luna alone | Luna with Astra | Direct Astra |
-|---|---:|---:|---:|
-| [Delayed hint](docs/research/2026-12-19-r56/README.md) Â· tasks passed | 37/40 | **38/40** | 37/40 |
-| [Detailed work order](docs/research/2026-12-20-workflow/FINDINGS.md) Â· extra checks passed on one Rust task | 6/8 | **7/8** | 8/8 |
-| [Luna designs the tests](docs/research/2026-12-20-ownership64/FINDINGS.md) Â· fixes passing both the upstream suite and a regression test that caught the bug | 3/8 | **4/8** | 1/8 |
-
-**Who writes the test matters.** On identical patches, moving test design from Astra to Luna raised joint passes from 1/8 to 4/8. The tests were scored separately and did not guide repairs.
-
-Compare within each row. These experiments used different workflows and attempt counts. In the first, Lunaâ€™s second retry also reached 38/40 after a retrospective syntax fix. The results donâ€™t establish model parity.
-
-## Replay 40 tasks in a minute
-
-Download and extract the source or clone the repository. From its root, run this with Python 3.10+ and the standard library.
+With stable Rust and the vendored dependencies, run the following from the repository root.
 
 ```sh
-python -X utf8 docs/research/2026-12-19-r56/replay.py
+cargo run --locked --offline -- validate --request tests/fixtures/decide.json
+cargo run --locked --offline -- run --request tests/fixtures/decide.json --provider fake
 ```
 
-The last line should read `Retrospective self plus syntax correction [2] 38`. The script checks saved observations and recomputes scores. It never runs submitted patches or calls a model.
+The first command checks a three-option request. The second returns a synthetic selection and a receipt. Inspect `contribution.option_id` and `receipt.synthetic` to see how a caller can identify a simulated answer.
 
-## v0.2 â€” Reliable Execution (in development)
+Live consultation requires an explicitly configured provider. The Codex subscription and OpenAI API routes use separate credentials. See the [installation guide](skills/README.md) before enabling either route.
 
-The [local Rust commands](docs/reference/EXECUTION.md) verify file identity and captured test results and run a prerequisite before broad QA. They work offline without Python or provider credentials. The [amp workflow](skills/README.md) uses these checks to verify delivery.
+## Contribute a research case
 
-## Product Quality Gate
+Bring a task where an agent made a good decision but failed to carry it out. Include the intended action, what happened instead and a check that would distinguish a successful outcome. A minimal example that others can run locally is especially useful.
 
-Use the [decision checkpoints](skills/amp/references/checkpoints.md) to check decomposition, delegated taste, commitment, recovery and uncertain acceptance before consequential actions. The local gates record evidence and share the existing consultation allowance.
-
-A passing technical check is not necessarily a good final product. The existing local hook can surface evidence-triggered review candidates when an actual product sample first appears, matched iterations stagnate, the direct experience is still unknown after tests, or a planned operation crosses an explicit time boundary. Use the [PQG producer interface](skills/amp/references/product-quality.md) to record a checkpoint. No model calls are automatic from PQG; unresolved judgments use the existing authorized consultation path and shared budget.
-
-## Local CI
-
-Run `python tests/local_ci.py` from the repository root on Windows or Linux.
-It runs the offline checks in order and stops at the first failure.
-On Linux, also run `python tests/local_ci.py --schemas` for the schema consumer.
-This job installs jsonschema 4.25.1 in a temporary virtual environment using pip.
-Neither command publishes or deploys anything.
-
-## Bring one failure
-
-We're looking for **ten fresh cases**. Describe a failure and a way to tell whether it was fixed. A hint that made things worse is especially useful. You can also audit a score or design a paired trial.
-
-[Start with one hint](CONTRIBUTING.md) · [Choose an experiment](docs/RESEARCH.md) · [Open an issue](https://github.com/stancsz/amp/issues/new/choose)
-
-[Roadmap](docs/ROADMAP.md) Â· [Documentation](docs/README.md) Â· [Release notes](CHANGELOG.md) Â· [MIT](LICENSE) Â· [Third-party materials and branding](NOTICE.md)
+[Contributing](CONTRIBUTING.md) · [Research archive](docs/RESEARCH.md) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [Third-party notices](NOTICE.md)

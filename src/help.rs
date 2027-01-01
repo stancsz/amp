@@ -94,7 +94,8 @@ const PROFILE: &str = r#"Profile options:
   Inspect resolved values with amp config resolve --operation ask.
   Precedence: flags, operation-specific BABY_ASTRA_* variables, global
   BABY_ASTRA_* variables, AMP_* environment, ~/.env, selected profile.
-  --provider advisor selects Codex Sol medium by default. Use --tier routine or
+  --provider advisor uses API with OPENAI_API_KEY, Codex if absent unless pinned.
+  Authorize billing with AMP_AUTHORIZED_PROVIDER. Use --tier routine or
   --tier strong (Astra medium). Configure AMP_ROUTINE_* or AMP_STRONG_*:
   PROVIDER, MODEL, EFFORT, BASE_URL and API_KEY. External tiers are text only.
 "#;
