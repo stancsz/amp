@@ -36,3 +36,35 @@ From the repository root run `python -X utf8 tests/replay.py` with Python 3.10+.
 | Taste transfer pilot | `python gate_test.py`, `python pilot_test.py`, `python analysis_test.py`, `python transfer_test.py`, `python case-bank/case_bank_test.py`, `python case-bank/schedule_test.py`, `python case-bank/review_page_test.py`, `python case-bank/analyze_reviews_test.py` |
 
 A replay tests scoring against archived evidence. A replication needs new observations. [Plan a fresh comparison](research/EXPERIMENTS.md).
+
+## Open questions
+
+| Area | Question |
+| --- | --- |
+| Reasoning | When does comparing competing explanations beat another attempt at the first one? |
+| Knowledge transfer | Can one well-timed hint improve a different model's solution? |
+| Execution | Which decisions can a tool preserve without preventing a useful change of plan? |
+| Collective intelligence | When does an independent worker add enough value to cover coordination costs? |
+| Learning | Can a lesson from one failure improve performance on unfamiliar tasks? |
+| Verification | Which checks catch plausible but incorrect results before delivery? |
+
+## Dory on ARC
+
+**Choosing an operation and completing a repair are separate problems.** In the [Dory pilot](research/2026-12-31-arc-dory-4b/README.md), both conditions solved 0/5 issues under a 24-call limit. No stronger model supplied solutions. An [offline replay](research/2026-12-31-arc-dory-schema/README.md) isolated a failure in the second step of tool selection. The replay used 12 selected requests and ran no tools.
+
+The [follow-up](research/2026-12-31-arc-dory-lock-five/README.md) reused the five issues. A tool compatibility problem and missing end-of-run evidence excluded two pairs. Under an amended protocol, locking the operation eliminated mismatches in the remaining three pairs. Neither arm selected an edit. These results support a narrow claim about consistency and leave repair quality unresolved.
+
+## Guidance and cost
+
+[Small-model frontier audit](reviews/2027-01-01-small-model-frontier-audit.md) examines when to request and verify advice.
+
+One proposed efficiency test asks whether Luna with assistance can reach 95% of direct Astra’s quality using at most 10% of its Astra tokens. This target remains unproven. Total cost must also include Luna and all other work.
+
+## How we test a claim
+
+1. Specify the hypothesis, baseline, budget, acceptance checks and exclusions before running. Reserve fresh tasks for confirmation.
+2. Pair runs on the same starting state, tools and permissions. Change one factor where possible. Include the unaided model and account for every participant.
+3. Grade final artifacts independently, blind to the condition where feasible. Distinguish missing evidence from a verified failure.
+4. Publish a [dated study](research/) with reproducible inputs, versions, costs, gains, regressions and limitations. Preserve negative results and protocol changes.
+
+Before changing a default, reproduce the benefit on fresh tasks and add a regression test for the behavior. Keep live inference out of CI.
