@@ -1,31 +1,31 @@
 # AMP
 
+AMP is a coding agent skill and a Rust CLI. One agent investigates the problem, makes the change, and runs the checks. It can carry verified lessons from one session to the next in the same project.
+
 [Install or upgrade](setup/README.md) · [简体中文](README.zh-CN.md) · [Contributing](CONTRIBUTING.md)
 
-AMP gives one agent responsibility for investigating a task, making the change and verifying the result. Routine work needs no AMP commands or account.
+## Try AMP in Codex
 
-> Use $amp to reproduce the empty-input bug, fix it and run the regression test.
+[Install AMP](setup/README.md), restart Codex, and give it a task in your project.
+
+> Use `$amp` to find out why archived notes disappear from search. Reproduce it with a failing test, fix it, and check that deleted notes still stay hidden.
+
+Look for the failing case, the change that fixed it, and the results of the checks the agent actually ran. If a check couldn't run, the agent should say what remains unverified.
+
+For everyday tasks, invoke the skill in your prompt. You don't need to run the CLI yourself or configure an API key.
 
 ## Task telemetry
 
-Continuous Improvement checks project learnings before substantive work and records meaningful outcomes at completion. The agent chooses what to record. There is no background monitor or upload by the CLI. Use only non-sensitive summaries.
+Before substantive work, the agent checks the project's saved lessons against the current code. Afterward, it can record the outcome, the evidence, and a lesson worth reusing. In the search example, a useful lesson might be “Test archived and deleted notes separately when changing the index.”
 
-- **Telemetry** records a topic, outcome and UTC timestamp.
-- **Evidence** describes the actual check or feedback supporting that outcome.
-- **Learnings** are optional lessons the agent rechecks against current conditions. A newer result without a lesson suspends earlier advice for that topic.
+From the project directory, inspect the current lessons and the evidence behind a topic.
 
-Run these commands inside the project. Each list shows up to 20 recent records. Omit the topic for all topics.
-
-~~~sh
-echo '{"topic":"search","outcome":"success","evidence":"All 18 queries passed","learning":"Include archived notes in the search index."}' | amp telemetry record -
-amp telemetry history search
+```sh
 amp learnings
-amp telemetry forget 1
-~~~
+amp telemetry history search
+```
 
-Use a lowercase topic with letters, digits and hyphens (1–64 characters). Outcomes are success, failure or inconclusive. Omit the learning for inconclusive results. Forget removes the specified project record and may expose the previous lesson again.
-
-AMP stores plain text in `~/.amp/telemetry.sqlite3`, separate from older data. Project scope is a hash of the nearest Git root path or the current directory outside Git. Moving a checkout starts a new scope. Set `AMP_TELEMETRY_DIR` to an absolute private directory to relocate storage or `AMP_TELEMETRY=off` to disable reads and writes. Removing the database with AMP stopped clears all projects. These records do not change global skills or train a model.
+The CLI stores summaries locally in plain text and never uploads them. Keep sensitive details out of records. Set `AMP_TELEMETRY=off` to disable reads and writes. [Manage or remove records](setup/README.md#task-telemetry).
 
 ## Optional Astra advice
 

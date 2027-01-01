@@ -8,7 +8,7 @@ python -B tools/install.py
 amp --version
 ```
 
-Ensure `~/.cargo/bin` is on your PATH. The installer places the binary there and installs `amp`, `continuous-improvement`, `design-principles`, `project-goals` and `empirical-research` under `~/.agents/skills/`. AMP reads `continuous-improvement` once per task by default and the other three companion skills on demand. [Local task telemetry](../README.md#task-telemetry) supports cross-session learning. Each skill can also be invoked directly. The installer probes the staged and installed binary offline. Everyday use needs no Python. Restart your host to refresh skill discovery. [Optional personal instructions](AGENTS.md) are provided for manual review.
+Ensure `~/.cargo/bin` is on your PATH. The installer places the binary there and installs `amp`, `continuous-improvement`, `design-principles`, `project-goals` and `empirical-research` under `~/.agents/skills/`. AMP reads `continuous-improvement` once per task by default and the other three companion skills on demand. [Local task telemetry](#task-telemetry) supports cross-session learning. Each skill can also be invoked directly. The installer probes the staged and installed binary offline. Everyday use needs no Python. Restart your host to refresh skill discovery. [Optional personal instructions](AGENTS.md) are provided for manual review.
 
 ## Existing installation
 
@@ -51,3 +51,24 @@ amp run --provider fake --request examples/media.json --attach $cue --review-sha
 ```
 
 The receipt should show `synthetic: true` and `dispatch_count: 1`. Reusing the marker is rejected. Keep it separate from recovery notes.
+
+## Task telemetry
+
+Continuous Improvement checks project learnings before substantive work and records meaningful outcomes at completion. The agent chooses what to record. There is no background monitor or upload by the CLI. Use only non-sensitive summaries.
+
+- **Telemetry** records a topic, outcome and UTC timestamp.
+- **Evidence** describes the actual check or feedback supporting that outcome.
+- **Learnings** are optional lessons the agent rechecks against current conditions. A newer result without a lesson suspends earlier advice for that topic.
+
+Run these commands inside the project. Each list shows up to 20 recent records. Omit the topic for all topics.
+
+~~~sh
+echo '{"topic":"search","outcome":"success","evidence":"All 18 queries passed","learning":"Include archived notes in the search index."}' | amp telemetry record -
+amp telemetry history search
+amp learnings
+amp telemetry forget 1
+~~~
+
+Use a lowercase topic with letters, digits and hyphens (1–64 characters). Outcomes are success, failure or inconclusive. Omit the learning for inconclusive results. Forget removes the specified project record and may expose the previous lesson again.
+
+AMP stores plain text in `~/.amp/telemetry.sqlite3`, separate from older data. Project scope is a hash of the nearest Git root path or the current directory outside Git. Moving a checkout starts a new scope. Set `AMP_TELEMETRY_DIR` to an absolute private directory to relocate storage or `AMP_TELEMETRY=off` to disable reads and writes. Removing the database with AMP stopped clears all projects. These records do not change global skills or train a model.
