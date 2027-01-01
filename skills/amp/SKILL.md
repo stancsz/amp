@@ -1,6 +1,6 @@
 ---
 name: amp
-description: "amp helps Codex choose the right level of planning, consultation and verification for each task."
+description: "amp guides execution, verification, team coordination (Swarm) and optional scheduled thread monitoring (Watch)."
 ---
 
 # AMP
@@ -13,7 +13,7 @@ Answer simple questions directly. For changes, identify what would prove success
 
 Load guides only as needed.
 
-- [Delegation](delegation.md) for an assigned execution profile.
+- [Swarm](delegation.md) for authorized team coordination, task ownership and handoffs. The host launches workers.
 - [Workspace](workspace.md) for persistent task state.
 - [Continuity](continuity.md) to resume or hand off work.
 - [Stalls](stalls.md) for repeated failures or uncertain recovery.
@@ -23,15 +23,11 @@ Load guides only as needed.
 - [Local audit](references/local.md) for an explicit evidence protocol.
 - [Controlled actions](references/host.md) for trusted host integration.
 
-Optional guides cover [Watch](references/watch.md), [product audits](references/product-quality.md) and [lessons](references/lessons.md).
+[Watch](references/watch.md) monitors approved threads on a schedule. Swarm never starts it. Other optional guides cover [product audits](references/product-quality.md) and [lessons](references/lessons.md).
 
 ## Proactive decision checkpoints
 
 Check [Decomposition, Delegated taste, Commitment, Recovery and Uncertain acceptance](references/checkpoints.md) before acting. Follow [Decisions](#decisions) below.
-
-## AMP Swarm
-
-Use $amp-swarm for authorized delegation when it improves speed, quality or independence. An assignment never expands authority.
 
 ## Rust CLI
 
@@ -63,6 +59,6 @@ Share a [20-consultation ceiling](scripts/amp_limits.py) per task across workers
 
 ## Recovery
 
-Isolate the failure, test a distinct explanation and recheck affected behavior. Continue while a useful authorized step remains. Apply the same decision rule to recovery and disputed results.
+Isolate the failure, test a distinct explanation and recheck affected behavior. Continue while a useful authorized step remains. Use the [recovery prompt](references/watch.md#recovery-prompt) for a follow-up. Plan only when a decision, user request or applicable rule calls for it. Preserve required approvals.
 
 If the CLI fails, check `amp --version` and the needed command's help. Try the matching installation’s `.cargo/bin/amp` directly, repair within permissions and replay state before retrying writes. If recovery fails, pause substantive work and report the error. Hooks only warn. Reassess missed decisions and redo only missing steps. See [repeated failures](stalls.md).

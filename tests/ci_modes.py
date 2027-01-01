@@ -10,8 +10,8 @@ class ModeTests(unittest.TestCase):
     def test_fast_order_and_full_coverage(self):
         fast = local_ci.commands_for(fast=True)
         full = local_ci.commands_for()
-        self.assertEqual(fast, ["python -B tests/swarm_sync.py", "python -B tests/cost_setup.py", "python -B tests/ci_modes.py"])
-        self.assertLess(full.index("cargo fmt --check"), full.index("python -B tests/swarm_sync.py"))
+        self.assertEqual(fast, ["python -B tests/skill_guides.py", "python -B tests/cost_setup.py", "python -B tests/ci_modes.py"])
+        self.assertLess(full.index("cargo fmt --check"), full.index("python -B tests/skill_guides.py"))
         self.assertIn("cargo test --locked --offline", full)
         self.assertEqual(full[-2:], ["python -B tests/ci_modes.py", "python -B tests/archive.py"])
         self.assertEqual(local_ci.commands_for(schemas=True), ["python tests/contracts.py --schemas"])

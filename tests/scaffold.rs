@@ -41,14 +41,28 @@ fn help_is_local_and_examples_validate() {
     let root = help(&["--help"]);
     assert_eq!(root, help(&["-h"]));
     assert_eq!(root, help(&["help"]));
-    for command in ["validate", "run", "decide", "config"] {
+    for command in [
+        "validate", "run", "decide", "config", "guard", "task", "verify", "swarm",
+    ] {
         assert!(help(&[command, "--help"]).contains(&format!("Usage: amp {command}")));
         assert_eq!(help(&[command, "-h"]), help(&["help", command]));
     }
-    assert_eq!(
-        help(&["config", "resolve", "--help"]),
-        help(&["config", "--help"])
-    );
+    for (cmd, verbs) in [
+        ("config", "resolve"),
+        ("task", "append show"),
+        ("verify", "tests artifact outcomes"),
+        ("swarm", "status attention init message"),
+    ] {
+        for verb in verbs.split_whitespace() {
+            let group = help(&[cmd, "--help"]);
+            assert!(group.contains(verb));
+            assert_eq!(help(&[cmd, verb, "--help"]), group);
+            assert_eq!(help(&[cmd, verb, "-h"]), group);
+            assert_eq!(help(&["help", cmd, verb]), group);
+        }
+    }
+    assert!(help(&["watch", "--help"]).contains("$amp watch in chat"));
+    assert_eq!(help(&["help", "watch"]), help(&["watch", "-h"]));
     assert!(root.contains(
         "--provider fake|codex|openai-api|gemini-api|ollama|openrouter|openai-compatible|advisor"
     ));
@@ -89,6 +103,22 @@ fn help_is_local_and_examples_validate() {
 fn help_does_not_intercept_other_arguments() {
     use std::process::Command;
     let binary = env!("CARGO_BIN_EXE_amp");
+    for args in [
+        ["task", "bogus", "--help"],
+        ["verify", "test", "-h"],
+        ["help", "swarm", "bogus"],
+        ["watch", "start", "--help"],
+        ["config", "bad", "--help"],
+    ] {
+        assert!(
+            !Command::new(binary)
+                .args(args)
+                .output()
+                .unwrap()
+                .status
+                .success()
+        );
+    }
     let output = Command::new(binary)
         .args(["--help", "--json"])
         .output()

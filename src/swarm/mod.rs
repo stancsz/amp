@@ -9,6 +9,50 @@ use std::{
     path::Path,
 };
 
+pub(crate) const READS: &[&str] = &[
+    "status",
+    "org",
+    "leases",
+    "agents",
+    "teams",
+    "tasks",
+    "inbox",
+    "heartbeat",
+    "attention",
+    "report",
+    "context",
+    "history",
+];
+pub(crate) const WRITES: &[&str] = &[
+    "init",
+    "bind",
+    "team",
+    "agent",
+    "task",
+    "assign",
+    "submit",
+    "verify",
+    "approve",
+    "budget",
+    "message",
+    "delivery",
+    "ack",
+    "outage",
+    "reconcile",
+    "stop",
+    "resume",
+    "direction",
+    "revoke",
+    "grant",
+    "spend",
+    "block",
+    "tick",
+    "renew",
+    "retire",
+    "begin",
+    "end",
+];
+
 fn arguments(arg: Option<&String>) -> Result<Value, String> {
     let bytes = match arg.map(String::as_str) {
         None => return Ok(json!({})),
@@ -66,10 +110,7 @@ fn execute(args: &[String]) -> Result<(Value, u64), String> {
     if matches!(verb, "org" | "leases") {
         return Ok((registry.read(verb, now)?, journal.sequence()));
     }
-    if matches!(
-        verb,
-        "status" | "agents" | "teams" | "tasks" | "inbox" | "heartbeat" | "report" | "context"
-    ) {
+    if READS.contains(&verb) {
         return Ok((
             views::read(verb, journal.state(), &input, now)?,
             journal.sequence(),

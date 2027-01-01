@@ -52,7 +52,7 @@ Test competing senders, lost acknowledgment, stale revisions, active workers wit
 
 ## 4. Simplify the guides
 
-Keep the amp-swarm entrypoint short and link to the primary Swarm guide. Repair the stale runtime reference and test clean installation, upgrade and customized entrypoints in temporary homes. Keep Watch optional with separate consent and a self-contained heartbeat. Review word budgets as soft prompts, preserving essential recovery and permission rules.
+Link to the Swarm guide from the single AMP entrypoint. Repair the stale runtime reference and test clean installation, upgrade and customized entrypoints in temporary homes. Keep Watch optional with separate consent and a self-contained heartbeat. Review word budgets as soft prompts, preserving essential recovery and permission rules.
 
 ## 5. Verify and hand off
 

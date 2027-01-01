@@ -284,8 +284,8 @@ def reminder(event, home):
         marker.touch(exist_ok=False)
     except FileExistsError:
         return {}
-    return {"systemMessage": "Check for missing AMP evidence or late Astra advice. Please use $amp "
-            "or $amp-swarm, check what already happened and redo only the missing steps."}
+    return {"systemMessage": "Check for missing AMP evidence or late Astra advice. Please use $amp, "
+            "check what already happened and redo only the missing steps."}
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # AMP Swarm team scaffolding
 
-When a user asks `$amp-swarm scaffold a team for this plan`, AMP should understand the work, select an appropriate team and give each agent a clear responsibility. Teams should remain understandable and recoverable during long missions.
+When a user asks `$amp scaffold a team for this plan`, AMP should understand the work, select an appropriate team and give each agent a clear responsibility. Teams should remain understandable and recoverable during long missions.
 
 ## In scope
 
@@ -109,6 +109,6 @@ cover journal behavior. The test does not prove live host dispatch.
 
 ## Evidence
 
-- [Swarm playbook](../skills/amp-swarm/SKILL.md)
+- [Swarm playbook](../skills/amp/delegation.md)
 - [Rust Swarm implementation](../src/swarm/)
 - [Swarm design audit](research/2026-12-28-swarm-design-audit/README.md)

@@ -47,7 +47,7 @@ The standalone `amp` CLI gives an agent a way to request advice on one decision 
 | Request advice | `amp run` makes at most one provider request. A failed validation stops dispatch. The receipt records the outcome and dispatch count. |
 | Verify the work | The agent tests the result locally. For a bug fix, that can mean showing that a regression test fails before the change and passes afterward. |
 
-The [AMP skill](skills/amp/SKILL.md) guides individual agents. [AMP Swarm](skills/amp-swarm/SKILL.md) adds task ownership, handoffs and independent review for teams.
+Use [AMP](skills/amp/SKILL.md) for solo work and [Swarm](skills/amp/delegation.md) team coordination. Swarm tracks ownership, evidence and handoffs. The host launches workers. [Watch](skills/amp/references/watch.md) monitors approved threads on a schedule only when separately requested.
 
 [Architecture](docs/reference/ARCHITECTURE.md) · [Request profiles](docs/reference/CONFIGURATION.md) · [Media attachments](docs/reference/ATTACHMENTS.md) · [Receipts](docs/reference/TELEMETRY.md)
 

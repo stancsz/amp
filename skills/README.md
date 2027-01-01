@@ -1,10 +1,10 @@
 # amp
 
-Invoke `$amp` for individual work or `$amp-swarm` for coordination in Codex. Use `/amp` and `/amp-swarm` in Claude Code. Load relevant guides as needed. Follow [recovery guidance](amp/SKILL.md#recovery) after failed predictions. Run `python -I -B tests/starters.py` with AMP_BIN set for the offline reload regression. Both skills ship in the same installation. The standalone `amp` CLI handles a single validated consultation when needed. Installing the skill grants no permission to send data.
+Invoke `$amp` in Codex or `/amp` in Claude Code. Use [Swarm](amp/delegation.md) to coordinate teams and [Watch](amp/references/watch.md) for separately approved scheduled thread monitoring. Load relevant guides as needed. Follow [recovery guidance](amp/SKILL.md#recovery) after failed predictions. Run `python -I -B tests/starters.py` with AMP_BIN set for the offline reload regression. The standalone `amp` CLI handles a single validated consultation when needed. Installing the skill grants no permission to send data.
 
 ## Install
 
-Build the CLI and install the [amp](amp/SKILL.md) and [amp-swarm](amp-swarm/SKILL.md) bundles together from the repository root. Use Python 3.11+ for the default Codex hook setup and a matching Rust toolchain. Include the optional Codex adapter only when needed.
+Build the CLI and install the [amp](amp/SKILL.md) bundle together from the repository root. Use Python 3.11+ for the default Codex hook setup and a matching Rust toolchain. Include the optional Codex adapter only when needed.
 
 ```sh
 cargo build --release --locked --offline --features live,openrouter
@@ -19,7 +19,7 @@ After restarting Codex, check the hook list on each machine. Expect one of each 
 | `AMP PostToolUse` | `auto_amp.py --mode detect` by default |
 | `AMP Stop` | `range_stop.py` ([warning only](../docs/range-stop.md)) |
 
-For an existing pair, inspect the installation and use `python tools/install.py --upgrade`. The installer backs up the CLI and both skills outside discovery. Restore with `python tools/install.py --restore BACKUP_DIRECTORY`. Verify `amp guard --help` and `amp task --help`, then start a fresh session and confirm two entries named amp and amp-swarm. For other hosts copy the complete bundle to the host's skill directory and keep the matching CLI on PATH.
+For an existing pair, inspect the installation and use `python tools/install.py --upgrade`. The installer backs up the CLI, skill and any recognized previous Swarm bundle outside discovery. Review custom sibling files manually before migration. Restore with `python tools/install.py --restore BACKUP_DIRECTORY`. Verify `amp guard --help` and `amp task append --help`, then start a fresh session and confirm one entry named amp. For other hosts copy the complete bundle to the host's skill directory and keep the matching CLI on PATH.
 
 ## Optional cost-efficient setup
 

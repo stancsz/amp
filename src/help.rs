@@ -13,7 +13,9 @@ Usage:
   amp config resolve [--operation <decide|improve|ask|prompt>] [PROFILE OPTIONS]
   amp --help | -h | --version
 
-For command-specific help, use e.g. amp run --help.
+Swarm tracks team tasks, evidence and handoffs. The host launches workers.
+Watch is optional scheduled thread monitoring in chat. See amp watch --help.
+For command-specific help, use e.g. amp task append --help.
 
 Agent workflow:
   1. Choose one operation and prepare a focused JSON request.
@@ -115,26 +117,46 @@ fn is_help(arg: &str) -> bool {
 
 fn topic(arg: &str) -> Option<&str> {
     match arg {
-        "validate" | "run" | "decide" | "config" | "guard" | "verify" | "task" | "swarm" => {
-            Some(arg)
-        }
+        "validate" | "run" | "decide" | "config" | "guard" | "verify" | "task" | "swarm"
+        | "watch" => Some(arg),
         _ => None,
     }
 }
 
 pub fn requested(args: &[String]) -> Option<&str> {
-    match args {
-        [arg] if is_help(arg) || arg == "help" => Some(""),
-        [cmd, flag] if is_help(flag) => topic(cmd),
-        [cmd, sub, flag] if cmd == "config" && sub == "resolve" && is_help(flag) => Some("config"),
-        [cmd, sub] if cmd == "help" => topic(sub),
+    let path = match args {
+        [cmd, rest @ ..] if cmd == "help" => rest,
+        [rest @ .., flag] if is_help(flag) => rest,
+        _ => return None,
+    };
+    match path {
+        [] => Some(""),
+        [cmd] => topic(cmd),
+        [cmd, sub] => match (cmd.as_str(), sub.as_str()) {
+            ("task", "append" | "show")
+            | ("verify", "artifact" | "tests" | "outcomes")
+            | ("config", "resolve") => Some(cmd),
+            ("swarm", verb)
+                if crate::swarm::READS.contains(&verb) || crate::swarm::WRITES.contains(&verb) =>
+            {
+                Some(cmd)
+            }
+            _ => None,
+        },
         _ => None,
     }
 }
 
 pub fn render(topic: &str) -> String {
+    if topic == "watch" {
+        return "Watch is optional scheduled monitoring of approved threads. Ask for $amp watch in chat.\nSwarm does not start Watch. This help starts no schedule.\n".into();
+    }
     if topic == "swarm" {
-        return "Usage: amp swarm <verb> PROJECT_DIR [JSON_OBJECT|-]\nReads: status, org, leases, agents, teams, tasks, inbox, heartbeat, attention, report, context, history.\nWrites: init, bind, team, agent, task, assign, submit, verify, approve, budget, message,\ndelivery, ack, outage, reconcile, stop, resume, direction, revoke, grant, spend, block,\ntick, renew, retire, begin, end. Writes require request_id and accept if_sequence.\nJournal: PROJECT_DIR/.amp/swarm. SQLite index: PROJECT_DIR/.amp/swarm-registry.sqlite3. Use - for stdin. No host calls are made.\n".into();
+        return format!(
+            "Usage: amp swarm <verb> PROJECT_DIR [JSON_OBJECT|-]\nSwarm tracks team tasks, evidence and handoffs. The host launches workers.\nReads: {}.\nWrites: {}. Writes require request_id and accept if_sequence.\nJournal: PROJECT_DIR/.amp/swarm. SQLite index: PROJECT_DIR/.amp/swarm-registry.sqlite3. Use - for stdin. No host calls are made.\n",
+            crate::swarm::READS.join(", "),
+            crate::swarm::WRITES.join(", ")
+        );
     }
     if topic == "task" {
         return r#"Usage: amp task append JOURNAL --request <FILE|->

@@ -12,18 +12,18 @@ cargo fmt --check
 cargo clippy --locked --offline --all-targets -- -D warnings
 cargo test --locked --offline
 python tests/contracts.py
-python tests/starters.py
+python -I -B tests/starters.py
 python tests/evaluation.py
 python -B tests/m7a.py
 python -B tests/continuity.py
 python -B tests/evidence.py
 python -B tests/review.py
-python -B tests/install.py
+python -I -B tests/install.py
 python -B tests/install_hook_feature.py
 python -B tests/thread_guard.py
 python -I -B tests/install_stop.py
 python -I -B tests/range_stop.py
-python -B tests/swarm_sync.py
+python -B tests/skill_guides.py
 python -B tests/cost_setup.py
 python -B tests/delivery_evidence.py
 python -B tests/verification_loop.py
@@ -43,7 +43,7 @@ python -B tests/rule_matrix.py
 python -B skills/amp/scripts/test_review.py
 cargo clippy --locked --offline --all-targets --all-features -- -D warnings
 cargo test --locked --offline --all-features
-python tests/starters.py
+python -I -B tests/starters.py
 python -X utf8 tests/replay.py
 cargo build --offline --locked --features codex,openrouter
 python -B tests/tiers.py target/debug/amp codex,openrouter
@@ -56,7 +56,7 @@ python -B tests/archive.py
 """.strip().splitlines()
 
 
-FAST = ["python -B tests/swarm_sync.py", "python -B tests/cost_setup.py", "python -B tests/ci_modes.py"]
+FAST = ["python -B tests/skill_guides.py", "python -B tests/cost_setup.py", "python -B tests/ci_modes.py"]
 
 
 def commands_for(fast=False, schemas=False):

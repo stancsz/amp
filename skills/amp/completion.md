@@ -8,4 +8,4 @@ Continue useful authorized work until complete or blocked. Respect ownership and
 
 ## Explicit audits
 
-Use only the required evidence and release checks. Preserve the last passing baseline, retest affected dependencies and keep failed releases on hold. A review cannot waive a failed check. For product audits, use the configured review tool explicitly. Detection mode only reports recurring failures.
+Use the [delivery gate](delivery.md) or [lead review](review.md) when required. Preserve the last passing baseline, retest affected dependencies and keep failed releases on hold. A review cannot waive a failed check. For product audits, use the configured review tool explicitly. Detection mode only reports recurring failures.

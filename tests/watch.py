@@ -299,23 +299,31 @@ class WatchTests(unittest.TestCase):
             self.assertLess(policy.index(labels[0]), policy.index(labels[1]))
             for label in labels:
                 self.assertEqual(policy.count(label), 1)
-            self.assertIn("`$plan` then `/goal`", policy)
             self.assertNotIn("per watched thread", policy)
         self.assertIn("consume the set once", direct)
         self.assertIn("Never replay consumed items", tick)
         self.assertNotIn("Reply 1 or accept all", tick)
 
-    def test_recovery_loop_in_saved_prompt(self):
-        tick = GUIDE.read_text(encoding="utf8").split("```text", 1)[1].split("```", 1)[0]
-        stages = ("Reuse a current valid plan", "prompt starting with `$plan`",
-                  "On a later check read the actual plan", "valid authorized plan",
-                  "separate prompt starting with `/goal`", "Verify results before closing")
-        offsets = [tick.index(stage) for stage in stages]
-        self.assertEqual(offsets, sorted(offsets))
-        for rule in ("Skip paused, healthy, completed and pending work",
-                     "Keep unchanged gates quiet", "plain language once",
-                     "Do not repeat stages", "Idle: $plan ", "Plan ready: /goal "):
-            self.assertIn(rule, tick)
+    def test_recovery_prompt_in_direct_and_saved_policy(self):
+        guide = GUIDE.read_text(encoding="utf8")
+        direct, heartbeat = guide.split("## Self-contained heartbeat", 1)
+        prompt = next(line for line in heartbeat.splitlines() if line.startswith("Use $amp in your own turn."))
+        self.assertEqual(guide.count(prompt), 1)
+        self.assertIn("[heartbeat](#self-contained-heartbeat)", direct)
+        self.assertIn("Rust CLI with your private journal", prompt)
+        for field in ("[outcome]", "[result and prior attempts]", "[permissions, limits and approvals]",
+                      "[next permitted action]", "[observable pass check]"):
+            self.assertIn(field, prompt)
+        for policy in (direct, heartbeat):
+            self.assertIn("lead", policy)
+        self.assertIn("only to the lead", direct)
+        self.assertIn("standalone", direct)
+        self.assertIn("Watch flags the lead and never directly prompts managed workers", heartbeat)
+        self.assertIn("Use a plan only when a decision, user request or applicable rule calls for one", heartbeat)
+        for step in ("/goal", "$plan", "Use short working plans for routine recovery"):
+            self.assertNotIn(step, heartbeat)
+        self.assertIn("Skip healthy, completed, paused and pending work", heartbeat)
+        self.assertIn("Suppress duplicates", heartbeat)
 
     def test_grant_policy(self):
         guide = GUIDE.read_text(encoding="utf-8")
@@ -394,7 +402,7 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(len(blocks), 2)
         heartbeat = blocks[1].split(fence, 1)[0]
         for phrase in ("Workers may use the full range of their existing project permissions to implement, test and repivot independently within the original objective. Watch stays thread-only.",
-                       "{{COORDINATOR}}", "{{ROSTER}}", "includeOutputs=false",
+                       "{{COORDINATOR}}", "{{INTERVAL}}", "{{ROSTER}}", "includeOutputs=false",
                        "Match host and ID", "No file access", "Never assume consent",
                        "at most two distinct alternatives", "confirmed non-delivery",
                        "worker-reported", "Summarize once", "one combined prompt",

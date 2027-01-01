@@ -1,9 +1,21 @@
-use super::domain::{State, Status};
+use super::domain::{Message, State, Status, Task};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
 const STALE_TASK_SECONDS: u64 = 1800;
+
+fn pending_message(m: &Message) -> bool {
+    !matches!(m.status.as_str(), "acknowledged" | "withdrawn")
+}
+
+fn stale_assignment(t: &Task, now: u64) -> bool {
+    t.status == Status::Assigned && now.saturating_sub(t.updated_at) >= STALE_TASK_SECONDS
+}
+
+fn missing_handoff(t: &Task, handoff: Option<(&String, &Message)>) -> bool {
+    t.status == Status::Verified && handoff.is_none_or(|(_, m)| m.status != "acknowledged")
+}
 
 fn field<'a>(args: &'a Value, key: &str) -> Result<&'a str, String> {
     args[key]
@@ -31,9 +43,7 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
                 let messages: BTreeMap<_, _> = s
                     .messages
                     .iter()
-                    .filter(|(_, m)| {
-                        m.to == actor && !matches!(m.status.as_str(), "acknowledged" | "withdrawn")
-                    })
+                    .filter(|(_, m)| m.to == actor && pending_message(m))
                     .collect();
                 return Ok(json!(messages));
             }
@@ -57,6 +67,7 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
         _ => {}
     }
     let mut verified = BTreeMap::new();
+    let mut missing_handoffs = vec![];
     let mut blockers = BTreeMap::new();
     let mut review = vec![];
     let mut stopped = vec![];
@@ -64,6 +75,9 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
     for (id, t) in &s.tasks {
         match t.status {
             Status::Verified => {
+                if missing_handoff(t, s.result_handoff(id, t)) {
+                    missing_handoffs.push(id);
+                }
                 verified.insert(id,json!({"revision":t.revision,"evidence":t.evidence,"verification":t.verification}));
                 continue;
             }
@@ -82,22 +96,8 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
     let pending: Vec<_> = s
         .messages
         .iter()
-        .filter(|(_, m)| !matches!(m.status.as_str(), "acknowledged" | "withdrawn"))
+        .filter(|(_, m)| pending_message(m))
         .map(|(id, _)| id)
-        .collect();
-    let missing_handoffs: Vec<_> = s
-        .tasks
-        .iter()
-        .filter(|(id, t)| {
-            t.status == Status::Verified
-                && s.result_handoff(id, t)
-                    .is_none_or(|(_, m)| m.status != "acknowledged")
-        })
-        .map(|(id, _)| id)
-        .collect();
-    let messages: BTreeMap<_, _> = s.messages.iter().map(|(id, m)|
-        (id, json!({"from":m.from,"to":m.to,"status":m.status,"task":m.task,"revision":m.revision,
-            "withdrawal_reason":m.withdrawal_reason})))
         .collect();
     match verb {
         "status" => Ok(json!({"project":s.project,"orchestrator":s.orchestrator,
@@ -126,10 +126,7 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
             let stale: Vec<_> = s
                 .tasks
                 .iter()
-                .filter(|(_, t)| {
-                    t.status == Status::Assigned
-                        && now.saturating_sub(t.updated_at) >= STALE_TASK_SECONDS
-                })
+                .filter(|(_, t)| stale_assignment(t, now))
                 .map(|(id, _)| id)
                 .collect();
             Ok(
@@ -138,6 +135,17 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
             )
         }
         "report" => {
+            let messages: BTreeMap<_, _> = s
+                .messages
+                .iter()
+                .map(|(id, m)| {
+                    let metadata = json!({
+                        "from":m.from,"to":m.to,"status":m.status,"task":m.task,
+                        "revision":m.revision,"withdrawal_reason":m.withdrawal_reason
+                    });
+                    (id, metadata)
+                })
+                .collect();
             let summary = json!({"project":s.project,"verified":verified,"blocked":blockers,"stopped":stopped,
                 "complete":!s.tasks.is_empty() && s.tasks.len()==verified.len()
                     && missing_handoffs.is_empty() && pending.is_empty(),
@@ -149,8 +157,6 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
                 None => {
                     !verified.is_empty()
                         || !messages.is_empty()
-                        || !pending.is_empty()
-                        || !missing_handoffs.is_empty()
                         || !blockers.is_empty()
                         || !stopped.is_empty()
                         || !authorized
@@ -167,7 +173,7 @@ pub(super) fn read(verb: &str, s: &State, args: &Value, now: u64) -> Result<Valu
 
 // Only explicit links establish a task relationship. Text and IDs do not
 // establish closure or host delivery.
-fn message_task_relation(s: &State, id: &str, m: &super::domain::Message) -> &'static str {
+fn message_task_relation(s: &State, id: &str, m: &Message) -> &'static str {
     let Some((task, revision)) = m.task.as_deref().zip(m.revision) else {
         return "unknown";
     };
@@ -201,11 +207,9 @@ fn message_task_relation(s: &State, id: &str, m: &super::domain::Message) -> &'s
 fn attention(s: &State, now: u64, authorized: bool) -> Value {
     let mut items = Vec::new();
     for (id, t) in &s.tasks {
-        let stale =
-            t.status == Status::Assigned && now.saturating_sub(t.updated_at) >= STALE_TASK_SECONDS;
+        let stale = stale_assignment(t, now);
         let handoff = s.result_handoff(id, t);
-        let missing =
-            t.status == Status::Verified && handoff.is_none_or(|(_, m)| m.status != "acknowledged");
+        let missing = missing_handoff(t, handoff);
         let (kind, owner, check) = if stale {
             (
                 "stale_task",
@@ -250,7 +254,7 @@ fn attention(s: &State, now: u64, authorized: bool) -> Value {
             json!({"task_relation":relation,"status":m.status,
             "task":m.task,"revision":m.revision}),
         );
-        if matches!(m.status.as_str(), "acknowledged" | "withdrawn") {
+        if !pending_message(m) {
             continue;
         }
         let check = match (relation, m.status.as_str()) {
@@ -328,6 +332,12 @@ mod progress_tests {
             s.apply(event, 2).unwrap();
         }
         s.apply(json!({"op":"tick","actor":"l"}), 1801).unwrap();
+        for now in [1801, 1802] {
+            let heartbeat = read("heartbeat", &s, &json!({}), now).unwrap();
+            let attention = read("attention", &s, &json!({}), now).unwrap();
+            assert_eq!(heartbeat["check_progress"] == json!(["fix"]), now == 1802);
+            assert_eq!(attention["items"][0]["kind"] == "stale_task", now == 1802);
+        }
         let beat = |s: &State| read("heartbeat", s, &json!({}), 1802).unwrap();
         assert_eq!(beat(&s)["check_progress"], json!(["fix"]));
         assert_eq!(s.agents["l"].last_seen, 1801);
@@ -467,6 +477,39 @@ mod reconciliation_tests {
             current["message_lifecycle"]["fix-r1"]["task_relation"],
             "unknown"
         );
+        for status in [
+            "pending",
+            "failed",
+            "sent",
+            "uncertain",
+            "acknowledged",
+            "withdrawn",
+        ] {
+            let mut snapshot = s.clone();
+            snapshot.messages.get_mut("handoff").unwrap().status = status.into();
+            let pending = !matches!(status, "acknowledged" | "withdrawn");
+            let missing = status != "acknowledged";
+            let view = |verb| read(verb, &snapshot, &json!({"actor":"w"}), 3).unwrap();
+            let attention = view("attention");
+            let items = attention["items"].as_array().unwrap();
+            assert_eq!(items.iter().any(|i| i["message"] == "handoff"), pending);
+            assert_eq!(
+                items.iter().any(|i| i["kind"] == "missing_handoff"),
+                missing
+            );
+            assert_eq!(view("inbox").get("handoff").is_some(), pending);
+            for v in [
+                &view("status"),
+                &view("heartbeat"),
+                &view("report")["summary"],
+            ] {
+                assert_eq!(
+                    v["pending"].as_array().unwrap().contains(&json!("handoff")),
+                    pending
+                );
+                assert_eq!(v["missing_handoffs"] == json!(["fix"]), missing);
+            }
+        }
         let mut newer_epoch = s.clone();
         newer_epoch.tasks.get_mut("fix").unwrap().verification_epoch += 1;
         assert_eq!(

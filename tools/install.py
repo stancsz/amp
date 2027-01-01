@@ -35,9 +35,33 @@ def rename_with_retry(source, destination):
             time.sleep(0.1 * (attempt + 1))
 
 
-# The previously distributed standalone alias referenced a retired Python runtime.
-# Match normalized text so Windows line endings do not prevent migration.
-LEGACY_ALIAS_SHA256 = "08f82d92e7294e6c869ded8f492e035025d4baec1a111f4ac2a42fce23048ce1"
+# Only retire the published alias or the complete standalone skill.
+# Match normalized text across Git checkouts with different line endings.
+SWARM_ALIAS = {"SKILL.md": "08f82d92e7294e6c869ded8f492e035025d4baec1a111f4ac2a42fce23048ce1"}
+SWARM_BUNDLE = {
+    "SKILL.md": "dbefae94984006bf1f7cc171b1a2d83106bc5f56e5fdb1ead0968bbe647ad715",
+    "journal.md": "f532d73987dd3e3387200a3c4ebe53e0cc8c37c6a78d0dd00d403f482d3fb32f",
+    "watch.md": "005d7d3ea348c42d200e595a4896eb853e1ea2067b32347d99c505d75453e730",
+    "references": None,
+    "references/heartbeat.md": "81d7d4beec0299481b66ca705c7a6845cfce2b4dbcdacc13d4b479af6a1a8b10",
+}
+
+
+def known_swarm(folder):
+    manifest = {}
+    for path in folder.rglob("*"):
+        name = path.relative_to(folder).as_posix()
+        if name not in SWARM_BUNDLE or path.is_symlink() or path.resolve() != path:
+            return False
+        if path.is_dir():
+            manifest[name] = None
+        elif path.is_file():
+            data = path.read_bytes().replace(b"\r\n", b"\n")
+            manifest[name] = hashlib.sha256(data).hexdigest()
+        else:
+            return False
+    return manifest in (SWARM_ALIAS, SWARM_BUNDLE)
+
 
 def enabled_providers(binary):
     help_text = subprocess.check_output([binary, "run", "--help"], encoding="utf8")
@@ -90,14 +114,8 @@ def install(home, binary, bundle, upgrade, restore_alias=None, restoring=False, 
         raise ValueError("Incomplete existing installation. Reconcile it first")
     if skill.exists() and "name: amp\n" not in (skill / "SKILL.md").read_text(encoding="utf8"):
         raise ValueError("Existing skill is not amp")
-    if sibling.exists():
-        entry = (sibling / "SKILL.md").read_text(encoding="utf8")
-        if "name: amp-swarm\n" not in entry:
-            raise ValueError("Existing sibling is not amp-swarm; review manually")
-        if "swarm_runtime.py" in entry and hashlib.sha256(entry.encode()).hexdigest() != LEGACY_ALIAS_SHA256:
-            raise ValueError("Customized Swarm alias references retired runtime; review manually")
-    if swarm is None and not restoring and bundle.resolve() == ROOT / "skills/amp":
-        swarm = ROOT / "skills/amp-swarm"
+    if sibling.exists() and (not skill.exists() or not known_swarm(sibling)):
+        raise ValueError("Unpaired or customized amp-swarm skill. Review manually before upgrading")
     if swarm is not None and (not (swarm / "SKILL.md").is_file()
                               or list(swarm.rglob("SKILL.md")) != [swarm / "SKILL.md"]
                               or "name: amp-swarm\n" not in (swarm / "SKILL.md").read_text(encoding="utf8")):
@@ -115,6 +133,16 @@ def install(home, binary, bundle, upgrade, restore_alias=None, restoring=False, 
     # capabilities before replacing either half, including during restore.
     entry = (bundle / "SKILL.md").read_text(encoding="utf8")
     check_checkpoint_bundle(bundle, skill if skill.exists() and not restoring else None)
+    if (bundle / "journal.md").is_file():
+        for command, marker in (("task append", "JOURNAL --request"), ("swarm attention", "attention"),
+                                ("watch", "$amp watch")):
+            try:
+                usage = subprocess.check_output([binary, "help", *command.split()], encoding="utf8",
+                                                stderr=subprocess.PIPE)
+            except subprocess.CalledProcessError:
+                usage = ""
+            if marker not in usage:
+                raise ValueError(f"CLI lacks amp {command} help. Rebuild the matching binary before installing.")
     if "--review-sha256" in entry:
         for topic, required in (("validate", ["--review "]), ("run", ["--review-sha256", "--once", "--journal"]),
                                 ("task", ["consult_intent", "final_review"]), ("verify", ["single_suite"])):

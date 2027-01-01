@@ -6,19 +6,29 @@ import re
 import shutil
 import subprocess
 import shlex
+import sys
 import tempfile
 from uuid import uuid4
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # Also support python -I.
+from skill_guides import check_commands, check_guides
+
 
 def examples(home):
-    skills = home / ".agents/skills"
-    solo, swarm = [(skills / name / "SKILL.md").read_text(encoding="utf8")
-                   for name in ("amp", "amp-swarm")]
-    for guide in (solo, swarm):
-        assert "## Rust CLI" in guide and "amp task show" in guide and "COMPLETE" in guide
-        assert "hooks" in guide and "pause" in guide.lower()
+    skill = home / ".agents/skills/amp"
+    solo = (skill / "SKILL.md").read_text(encoding="utf8")
+    swarm = (skill / "delegation.md").read_text(encoding="utf8")
+    assert "## Rust CLI" in solo and "amp task show" in solo and "COMPLETE" in solo
+    assert "hooks" in solo and "pause" in solo.lower()
     assert "amp swarm assign" in swarm and "amp swarm verify" in swarm
     binary = home / ".cargo/bin" / ("amp.exe" if os.name == "nt" else "amp")
+    check_guides(skill, binary)
+    for bad in ("`amp task apend JOURNAL`", "'{}' | amp swarm asssign PROJECT_DIR -"):
+        try:
+            check_commands(binary, {"fixture.md": bad})
+        except AssertionError:
+            continue
+        raise AssertionError(bad)
     with tempfile.TemporaryDirectory() as temp:
         cwd = Path(temp)
         (cwd / "PROJECT_DIR").mkdir()
@@ -38,15 +48,17 @@ def examples(home):
         pending = json.loads(subprocess.check_output([binary, *show.split()[1:]],
                              cwd=cwd, env=dict(os.environ, PATH=str(cwd))))
         assert pending == run(resume) and pending["decision"] == "CONTINUE"
-        journal = (skills / "amp-swarm/journal.md").read_text(encoding="utf8")
-        for packet, command in re.findall(r"^'(.+)' \| (amp swarm .+)$", journal, re.M):
-            if " inbox " in command:
-                continue
+        journal = (skill / "journal.md").read_text(encoding="utf8")
+        # The journal lists read examples before initialization. Replay them last.
+        reads, writes = journal.split("## Coordinate", 1)
+        for packet, command in re.findall(r"^'(.+)' \| (amp swarm .+)$", writes, re.M):
             assert run(command, packet)["status"] == "ok"
             if " assign " in command:
                 assert run(command, packet)["result"]["duplicate"]
                 assigned = run("amp swarm tasks PROJECT_DIR")
                 assert assigned["result"]["fix"]["owner"] == "engineer"
+        for packet, command in re.findall(r"^(?:'(.+)' \| )?(amp swarm .+)$", reads, re.M):
+            assert run(command, packet)["status"] == "ok"
         tasks = run("amp swarm tasks PROJECT_DIR")
         assert tasks["result"]["fix"]["status"] == "verified"
         run(append, observe)

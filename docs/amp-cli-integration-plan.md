@@ -43,7 +43,7 @@ Keep the skill entry short. Bundle runnable examples for starting or resuming a 
 
 ### 3. Teach AMP Swarm the delegation workflow
 
-Use the [swarm journal](../skills/amp-swarm/journal.md) to link the work to its task. Record intent before an authorized host send, bind the actual worker ID when available, reconcile delivery and check the returned evidence. The host launches workers.
+Use the [swarm journal](../skills/amp/journal.md) to link the work to its task. Record intent before an authorized host send, bind the actual worker ID when available, reconcile delivery and check the returned evidence. The host launches workers.
 
 **Pass when** each assignment has one owner and a verifiable result. An interrupted handoff resumes without duplicate launches or sends. A journal entry alone cannot prove delivery.
 

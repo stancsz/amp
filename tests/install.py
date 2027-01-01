@@ -20,10 +20,9 @@ binary = Path(os.environ.get("AMP_BIN") or root / "target/debug" / exe).resolve(
 def check_default_install(home):
     """Check actual installed paths, labels and feature settings after the CLI runs."""
     skill = home / ".agents/skills/amp"
-    swarm = home / ".agents/skills/amp-swarm"
-    assert set((home / ".agents").rglob("SKILL.md")) == {skill / "SKILL.md", swarm / "SKILL.md"}
-    for destination, source in ((skill, root / "skills/amp"), (swarm, root / "skills/amp-swarm")):
-        assert (destination / "SKILL.md").read_bytes() == (source / "SKILL.md").read_bytes()
+    assert set((home / ".agents").rglob("SKILL.md")) == {skill / "SKILL.md"}
+    for guide in ("SKILL.md", "delegation.md", "journal.md"):
+        assert (skill / guide).read_bytes() == (root / "skills/amp" / guide).read_bytes()
     hooks_path = home / ".codex/hooks.json"
     config_path = home / ".codex/config.toml"
     hooks = json.loads(hooks_path.read_bytes())["hooks"]
@@ -89,6 +88,8 @@ def provider_fixtures():
             binary, *args = command
             if args == ["--version"]:
                 return "amp fixture"
+            if args == ["help", "task", "append"]:
+                raise subprocess.CalledProcessError(2, command)
             if args == ["run", "--help"]:
                 label = Path(binary).read_text()
                 if label == "unknown":
@@ -134,6 +135,20 @@ def provider_fixtures():
             else:
                 raise AssertionError("upgrade accepted unknown capabilities")
 
+            # A stale development binary can report the same version and providers.
+            guide = bundle / "journal.md"
+            guide.write_text("amp swarm attention")
+            before = set((home / ".amp-backups").iterdir())
+            try:
+                installer.install(home, full, bundle, True)
+            except ValueError as error:
+                assert "task append" in str(error), error
+            else:
+                raise AssertionError("accepted a binary missing nested help")
+            assert set((home / ".amp-backups").iterdir()) == before
+            assert not (skill / guide.name).exists()
+            guide.unlink()
+
             # Exercise the actual restore CLI with a trusted older backup.
             backup = home / ".amp-backups/older"
             backup.mkdir()
@@ -151,10 +166,32 @@ def provider_fixtures():
             assert (skill / "SKILL.md").read_text() == "name: amp\n"
             assert set((home / ".amp-backups").iterdir()) == before
             check_sentinels()
-            saved = installer.install(home, full, bundle, True)
-            check_sentinels()
-            with patch.object(sys, "argv", ["install.py", "--home", str(home), "--restore", str(saved)]):
-                runpy.run_path(str(root / "tools/install.py"), run_name="__main__")
+            # Model the former four-file skill without shipping a second copy.
+            sibling = skill.parent / "amp-swarm"
+            (sibling / "references").mkdir(parents=True)
+            manifest = {"references": None}
+            for name in ("SKILL.md", "journal.md", "watch.md", "references/heartbeat.md"):
+                path = sibling / name
+                path.write_bytes(b"name: amp-swarm\n" if name == "SKILL.md" else name.encode())
+                manifest[name] = installer.digest(path)
+            assert manifest.keys() == installer.SWARM_BUNDLE.keys()
+            (sibling / "SKILL.md").write_bytes(b"name: amp-swarm\r\n")
+            original = installer.files(skill.parent)
+            with patch.object(installer, "SWARM_BUNDLE", manifest):
+                with patch.object(installer.subprocess, "run", side_effect=OSError("post-install check")):
+                    try:
+                        installer.install(home, full, bundle, True)
+                    except OSError as error:
+                        assert str(error) == "post-install check"
+                    else:
+                        raise AssertionError("missed failed upgrade")
+                assert installer.files(skill.parent) == original
+                saved = installer.install(home, full, bundle, True)
+                assert not sibling.exists()
+                check_sentinels()
+                installer.install(home, saved / exe, saved / "amp-skill", True,
+                                  restoring=True, swarm=saved / "amp-swarm")
+                assert installer.files(skill.parent) == original
             assert installed.read_text() == "full"
             check_sentinels()
 
@@ -214,7 +251,7 @@ with tempfile.TemporaryDirectory() as temp:
                         "--restore", str(old)], check=True)
         assert (restore_home / ".agents/skills/amp/SKILL.md").read_text(encoding="utf8") == "name: amp\n"
     assert installed.read_bytes() == binary.read_bytes()
-    assert set((home / ".agents").rglob("SKILL.md")) == {skill / "SKILL.md", home / ".agents/skills/amp-swarm/SKILL.md"}
+    assert not (skill.parent / "amp-swarm").exists()
     assert all((skill/"scripts"/name).is_file() for name in ("auto_amp.py", "install_hook.py", "consult.py"))
     assert (skill / "references/watch.md").read_bytes() == (root / "skills/amp/references/watch.md").read_bytes()
     assert (skill / "SKILL.md").read_text(encoding="utf8").count("(references/watch.md)") == 1
@@ -224,11 +261,11 @@ with tempfile.TemporaryDirectory() as temp:
     default_hooks = events["PostToolUse"]
     assert len(default_hooks) == 1
     assert "--mode detect" in default_hooks[0]["hooks"][0]["command"]
-    swarm_guide = home / ".agents/skills/amp-swarm/SKILL.md"
+    swarm_guide = skill / "delegation.md"
     assert not (skill / "references/swarm.md").exists()
     assert swarm_guide.is_file()
     assert "swarm_runtime.py" not in (skill / "SKILL.md").read_text(encoding="utf8")
-    assert "Delegate only when authorized and useful" in swarm_guide.read_text(encoding="utf8")
+    assert "amp swarm attention" in swarm_guide.read_text(encoding="utf8")
     help_text = subprocess.check_output([str(installed), "help", "swarm"], text=True)
     assert "org" in help_text and "leases" in help_text
     project = home / "swarm-project"
@@ -299,11 +336,9 @@ with tempfile.TemporaryDirectory() as temp:
     assert check_default_install(home) == default_hook_state
     backup, = set((home / ".amp-backups").iterdir()) - previous
     assert not (skill / "local-marker").exists()
-    assert swarm_guide.read_bytes() == (root / "skills/amp-swarm/SKILL.md").read_bytes()
-    assert (skill / "references/watch.md").read_bytes() == (root / "skills/amp/references/watch.md").read_bytes()
-    assert set((home / ".agents").rglob("SKILL.md")) == {skill / "SKILL.md", home / ".agents/skills/amp-swarm/SKILL.md"}
+    assert not (skill.parent / "amp-swarm").exists()
     assert not list((skill / "scripts").glob("swarm_*.py"))
-    assert "$amp-swarm" in (skill / "SKILL.md").read_text(encoding="utf8")
+    assert "$amp-swarm" not in (skill / "SKILL.md").read_text(encoding="utf8")
     subprocess.run(cmd + ["--restore", str(backup)], check=True)
     assert (skill / "local-marker").read_text() == "old"
     assert installed.read_bytes() == binary.read_bytes()
@@ -343,20 +378,44 @@ with tempfile.TemporaryDirectory() as temp:
     before = set((legacy_home / ".amp-backups").iterdir())
     subprocess.run(legacy_cmd + ["--upgrade"], check=True)
     saved, = set((legacy_home / ".amp-backups").iterdir()) - before
-    alias_text = alias.read_text(encoding="utf8")
-    assert "swarm_runtime.py" not in alias_text and "(journal.md)" in alias_text
-    assert "amp swarm status" in (alias.parent / "journal.md").read_text(encoding="utf8")
+    assert not alias.parent.exists()
+    migrated = legacy_home / ".agents/skills/amp"
+    assert "amp swarm status" in (migrated / "journal.md").read_text(encoding="utf8")
     assert (saved / "amp-swarm/SKILL.md").read_bytes() == legacy
-    assert (alias.parent / "../amp/SKILL.md").is_file()
+    assert set(migrated.parent.rglob("SKILL.md")) == {migrated / "SKILL.md"}
     legacy_binary = legacy_home / ".cargo/bin" / exe
     assert "status" in subprocess.check_output([legacy_binary, "help", "swarm"], text=True)
     subprocess.run(legacy_cmd + ["--upgrade"], check=True)
-    assert alias.read_text(encoding="utf8") == alias_text
+    assert not alias.parent.exists()
     subprocess.run([sys.executable, str(root / "tools/install.py"), "--home", str(legacy_home),
                     "--restore", str(saved)], check=True)
     assert alias.read_bytes() == legacy
-    alias.write_text("# Customized\nswarm_runtime.py\n", encoding="utf8")
-    failed = subprocess.run(legacy_cmd + ["--upgrade"], capture_output=True, text=True)
-    assert failed.returncode != 0 and "manual" in failed.stderr
-    assert alias.read_text(encoding="utf8").startswith("# Customized")
+    def protected():
+        before = set((legacy_home / ".amp-backups").iterdir())
+        contents = installer.files(migrated.parent)
+        failed = subprocess.run(legacy_cmd + ["--upgrade"], capture_output=True, text=True)
+        assert failed.returncode != 0 and "manual" in failed.stderr
+        assert set((legacy_home / ".amp-backups").iterdir()) == before
+        assert installer.files(migrated.parent) == contents
+        assert legacy_binary.read_bytes() == binary.read_bytes()
+
+    alias.write_bytes(legacy + b"\n# Customized\n")
+    protected()
+    alias.write_text("---\nname: amp-swarm\n---\nPersonal skill\n", encoding="utf8")
+    protected()
+    alias.write_bytes(legacy)
+    extra = alias.parent / "local.md"
+    extra.write_text("keep me")
+    protected()
+    extra.unlink()
+    extra.mkdir()
+    protected()
+    extra.rmdir()
+    try:
+        extra.symlink_to(alias)
+    except OSError:
+        pass  # Windows may require elevated privileges to create symbolic links.
+    else:
+        protected()
+        extra.unlink()
     print("Isolated installation, overwrite refusal, upgrade and restore passed.")

@@ -10,6 +10,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # Also support python -I.
+from skill_guides import check_guides
+
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / 'skills/amp/scripts'))
 import consult
@@ -37,21 +40,19 @@ def invoke(cwd, req, *files, command="validate", provider=None, expect=0):
 with tempfile.TemporaryDirectory() as temp:
     cwd = Path(temp)
     folder = shutil.copytree(root / "skills/amp", cwd / "amp")
-    assert set((root / "skills").rglob("SKILL.md")) == {
-        root / "skills/amp/SKILL.md", root / "skills/amp-swarm/SKILL.md"}
-    assert "$amp-swarm" in (folder / "SKILL.md").read_text(encoding="utf8")
-    assert not (folder / "references/swarm.md").exists()
-    swarm = (root / "skills/amp-swarm/SKILL.md").read_text(encoding="utf8")
+    assert set((root / "skills").rglob("SKILL.md")) == {root / "skills/amp/SKILL.md"}
+    check_guides(folder)
+    swarm = (folder / "delegation.md").read_text(encoding="utf8")
     assert "## Coordination" in swarm and "## Delivery" in swarm
     entry = folder / "SKILL.md"
     main = entry.read_text(encoding="utf8")
     assert main.startswith('---\nname: amp\ndescription: "amp')
-    index = main.split("## Adaptive execution", 1)[1].split("## AMP Swarm", 1)[0]
+    index = main.split("## Adaptive execution", 1)[1].split("## Proactive decision checkpoints", 1)[0]
     modules = re.findall(r"\]\(([a-z]+\.md)\)", index)
     assert modules == ["delegation.md", "workspace.md", "continuity.md", "stalls.md",
                        "creative.md", "completion.md", "request.md"]
     assert "Work solo by default" in swarm and "AMP Swarm — QA" not in swarm
-    assert (root / "skills/amp-swarm/journal.md").is_file()
+    assert (folder / "journal.md").is_file()
     assert "## Recovery" in main and "## Consultation budget" in main
     main += "\n".join((folder / module).read_text(encoding="utf8") for module in modules)
     continuity = (folder / "continuity.md").read_text(encoding="utf8")
@@ -131,7 +132,7 @@ with tempfile.TemporaryDirectory() as temp:
     assert checked.returncode == 2 and '"status": "invalid"' in checked.stdout
     assert "astra_receipt_not_live_single_completion" in checked.stdout
     assert "Verify affected behavior before delivery" in main
-    delivery = main.split("## Deliver", 1)[1].split("## Request shape", 1)[0]
+    delivery = (folder / "completion.md").read_text(encoding="utf8")
     assert delivery.index("Apply explicit scope first") < delivery.index("Continue useful authorized work")
     assert "Verify affected outcomes" in delivery and "Report verified results, gaps" in delivery
     assert "same units and denominator" in delivery and "workflow guidance separate from evidence" in delivery
@@ -174,7 +175,7 @@ with tempfile.TemporaryDirectory() as temp:
         assert decision({local, "Explicit authorized consultation"}) == "Consult once"
     assert all(flag in main for flag in ("--review", "--model", "--once", "--review-sha256", "--journal"))
     assert "single_suite" in (folder / "references/engineering.md").read_text(encoding="utf8")
-    assert "If permission is missing, pause" not in (folder / "references/recovery.md").read_text(encoding="utf8")
+    assert "If permission is missing, pause" not in (folder / "references/RECOVERY.md").read_text(encoding="utf8")
     for rule in ("Compare consequence of error first", "earliest decision",
                  "unknown in the handoff", "Mark spent on dispatch or uncertain dispatch",
                  "last passing baseline", "retest affected dependencies", "keep failed releases on hold"):
@@ -186,14 +187,8 @@ with tempfile.TemporaryDirectory() as temp:
     }
     guides = set((folder / "references").rglob("*.md"))
     assert {p.stem for p in guides} >= {"engineering", "product", "RECOVERY", "teach", "visual", "audio", "video"}
-    assert {folder / link for link in re.findall(r"\]\((references/[^)]+)\)", main)} == guides
     for path in [entry, *sorted(guides)]:
         body = main if path == entry else path.read_text(encoding="utf8")
-        for link in re.findall(r"\]\(([^)]+)\)", body):
-            if re.fullmatch(r'codex://threads/[A-Za-z0-9_-]+', link):
-                continue
-            target = (path.parent / link.split("#", 1)[0]).resolve()
-            assert target.is_relative_to(folder.resolve()) and target.is_file(), target
         if path == folder / "references/watch.md":
             assert "## Setup and changes" in body and "## Self-contained heartbeat" in body
             assert body.count("{{COORDINATOR}}") == 2 and body.count("{{ROSTER}}") == 2
@@ -206,8 +201,10 @@ with tempfile.TemporaryDirectory() as temp:
             packet = json.loads(body.split("```json", 1)[1].split("```", 1)[0])
             assert all(packet["outcomes"][key]["state"] == "verified" for key in packet["required"])
             continue
-        if path in guides:
-            assert "Consult when " in body and "Skip advice " in body
+        if path == folder / "references/checkpoints.md":
+            assert "Keep routine edits local" in body and "Consult Astra before" in body
+        elif path in guides:
+            assert "Consult when " in body and "Skip advice " in body, path
         if path.stem == "video":
             assert (folder / "scripts/grid.py").is_file()
             continue
@@ -286,7 +283,7 @@ with tempfile.TemporaryDirectory() as temp:
                   (pilot / "audio/fixture15.wav", wav), files + (png,)]:
         invoke(cwd, ask, *batch, expect=4)
     invoke(cwd, dict(ask, attachments=[str(code)]), expect=4)
-print("Two skill entrypoints, seven packets, offline attachments and fail-closed checks passed.")
+print("Single AMP skill, guide packets, offline attachments and fail-closed checks passed.")
 
 # The local execution gate must fail closed before launching broad commands.
 with tempfile.TemporaryDirectory() as temp:

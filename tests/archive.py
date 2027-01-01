@@ -7,6 +7,9 @@ import statistics
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # Also support python -I.
+from skill_guides import valid_anchor
+
 root = Path('docs/research/2026-12-19-initial-pilot')
 manifest = root / 'SHA256SUMS'
 entries = {}
@@ -57,8 +60,7 @@ for md in [*Path('.').glob('*.md'),*Path('docs').rglob('*.md')]:
         filename, _, anchor = link.partition("#")
         target = md.parent / filename if filename else md
         if anchor:
-            headings = re.findall(r"^#+\s+(.+)$", target.read_text(encoding="utf8"), re.M)
-            assert anchor in {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings}, (md, link)
+            assert valid_anchor(target.read_text(encoding="utf8"), anchor), (md, link)
         # Frozen skill text preserves the original link, with the entry renamed
         # outside host discovery. Verify that the archived entry really exists.
         field = Path('docs/research/2026-12-20-field')
