@@ -12,7 +12,7 @@ cargo fmt --check
 cargo clippy --locked --offline --all-targets -- -D warnings
 cargo test --locked --offline
 python tests/contracts.py
-python -I -B tests/starters.py
+python tests/starters.py
 python tests/evaluation.py
 python -B tests/m7a.py
 python -B tests/continuity.py
