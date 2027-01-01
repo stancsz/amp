@@ -258,6 +258,8 @@ def active_root(event, cwd):
                         if tag in ("task_complete", "turn_aborted"):
                             return False
                         if tag == "user_message":
+                            if payload.get("turn_id", event["turn_id"]) != event["turn_id"]:
+                                return False
                             if str(payload.get("message", "")).lstrip().startswith("AMP Watch v1"):
                                 return False
                             user = True

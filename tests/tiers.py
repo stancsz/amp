@@ -265,7 +265,7 @@ AMP_STRONG_API_KEY=${OPENROUTER_API_KEY}
         context = dict(session="s", actor="a", turn="t", instructions="i", revision="v",
                        grant=journal.grant, stop=False, billing="openai-compatible")
         current = lambda: context
-        advisor = astra_advisor(journal, current, lambda policy,args:json.loads(helper_packet))
+        advisor = astra_advisor(journal, current, lambda policy,args:json.loads(packet))
         spec = dict(step="method", risk="material", decision="method", fields={"value":int},
                     scope=["stage"], dependencies=[], acceptance=["control"],
                     run=lambda value:([0],"done","fixture"), check=lambda value:0)

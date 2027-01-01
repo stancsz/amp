@@ -23,7 +23,7 @@ class GuardTests(unittest.TestCase):
         guard.HOME = self.cwd / "state"
         self.base = dict(session_id="session-1", cwd=str(self.cwd))
         self.event("SessionStart", source="startup")
-        self.event("UserPromptSubmit", turn_id="user-turn", prompt="Fix retry behavior")
+        self.event("UserPromptSubmit", turn_id="tool-turn", prompt="Fix retry behavior")
 
     def event(self, kind, **fields):
         return guard.handle(dict(self.base, hook_event_name=kind, **fields))
@@ -31,13 +31,16 @@ class GuardTests(unittest.TestCase):
     def tool(self, name, data, turn="tool-turn", **fields):
         return self.event("PreToolUse", turn_id=turn, tool_name=name, tool_input=data, **fields)
 
-    def denied(self, result):
-        self.assertEqual(result["hookSpecificOutput"]["permissionDecision"], "deny")
+    def advisory(self, result, message="authority transferred"):
+        self.assertNotIn("decision", result)
+        output = result["hookSpecificOutput"]
+        self.assertNotIn("permissionDecision", output)
+        self.assertIn(message, output["additionalContext"])
 
     def warned(self, result):
         output = result["hookSpecificOutput"]
         self.assertNotIn("permissionDecision", output)
-        self.assertIn("plan --task", output["additionalContext"])
+        self.assertIn("AMP plan missing", output["additionalContext"])
         self.assertIn("once", output["additionalContext"])
 
     def command(self):
@@ -45,7 +48,7 @@ class GuardTests(unittest.TestCase):
 
     def plan(self, **fields):
         result = self.tool("Bash", {"command": self.command()}, **fields)
-        self.assertNotIn("permissionDecision", result.get("hookSpecificOutput", {}))
+        self.advisory(result, "declaration recorded")
 
     def delegation_rows(self):
         envelope = ("<codex_delegation>\n  <source_thread_id>01a2caf4-8377-70d2-8872-283a7e6f9d42"
@@ -75,17 +78,17 @@ class GuardTests(unittest.TestCase):
             return self.tool("exec_command", {"cmd": self.command()}, turn="next",
                              transcript_path=str(path))
 
-        self.denied(attempt(refresh, []))
+        self.advisory(attempt(refresh, []))
         for bad in ({}, dict(meta, turn_id="old"), dict(meta, content_item_kinds=["user"]),
                     dict(meta, content_item_metadata=[dict(provenance=dict(type="user"))])):
-            self.denied(attempt(dict(refresh, internal_chat_message_metadata_passthrough=bad), rows[3:]))
-        self.denied(attempt(dict(refresh, content=content * 2), rows[3:]))
-        self.denied(attempt(refresh, rows[3:] + [dict(type="response_item", payload=refresh)]))
+            self.advisory(attempt(dict(refresh, internal_chat_message_metadata_passthrough=bad), rows[3:]))
+        self.advisory(attempt(dict(refresh, content=content * 2), rows[3:]))
+        self.advisory(attempt(refresh, rows[3:] + [dict(type="response_item", payload=refresh)]))
         result = attempt(refresh, rows[3:])
         self.assertNotIn("permissionDecision", result["hookSpecificOutput"])
         self.assertIn("declaration recorded", result["hookSpecificOutput"]["additionalContext"])
         self.assertEqual(self.tool("apply_patch", {}, turn="next"), {})
-        self.denied(self.tool("apply_patch", {}, turn="tool-turn", transcript_path=str(path)))
+        self.advisory(self.tool("apply_patch", {}, turn="tool-turn", transcript_path=str(path)), "superseded")
 
     def test_delegated_turn_requires_current_host_evidence(self):
         self.plan()
@@ -103,7 +106,19 @@ class GuardTests(unittest.TestCase):
             return self.tool("exec_command", {"cmd": self.command()}, turn="next",
                              transcript_path=str(path), **fields)
 
-        self.denied(declare())
+        def invalid_history(stale=False):
+            # Each synthetic transcript represents a different session history.
+            self.advisory(declare(), "superseded" if stale else "authority transferred")
+            observed = json.loads(state.read_bytes())
+            root = observed["records"]["root"]
+            root.pop("cursor", None)
+            if stale:
+                self.assertEqual(root.pop("stale_warnings"), ["next"])
+                self.assertEqual(declare(), {})
+            self.assertEqual(observed, json.loads(before))
+            state.write_bytes(before)
+
+        invalid_history()
         for index, fields in [(0, dict(id="other")), (1, dict(turn_id="old")),
                               (2, dict(cwd=str(self.cwd.parent))), (2, dict(turn_id="old")),
                               (3, dict(namespace="other")), (3, dict(output="<input>sync</input>")),
@@ -111,21 +126,24 @@ class GuardTests(unittest.TestCase):
             changed = rows.copy()
             changed[index] = dict(rows[index], payload=dict(rows[index]["payload"], **fields))
             write(changed)
-            self.denied(declare())
+            invalid_history(index == 1)
         for kind in ("task_complete", "turn_aborted", "task_started", "user_message"):
             write(rows + [dict(type="event_msg", payload=dict(type=kind, turn_id="another"))])
-            self.denied(declare())
+            invalid_history(kind == "task_started")
         write(rows)
-        self.denied(declare(parent_tool_use_id="pending"))
-        self.denied(declare(agent_id="root"))
-        self.denied(self.tool("apply_patch", {}, turn="next"))
-        self.assertEqual(state.read_bytes(), before)
+        self.advisory(declare(parent_tool_use_id="pending"))
+        self.advisory(declare(agent_id="root"))
+        self.advisory(self.tool("apply_patch", {}, turn="next"))
+        observed = json.loads(state.read_bytes())
+        self.assertEqual(observed["records"]["root"].pop("cursor")["turn"], "next")
+        self.assertEqual(observed, json.loads(before))
         self.plan(turn="next", transcript_path=str(path))
         after = json.loads(state.read_bytes())
         self.assertEqual(after["pending"], {})
         self.assertEqual(after["generation"], json.loads(before)["generation"] + 1)
         self.assertEqual(self.tool("apply_patch", {}, turn="next"), {})
-        self.denied(self.tool("Bash", {"command": self.command()}, transcript_path=str(path)))
+        self.advisory(self.tool("Bash", {"command": self.command()}, transcript_path=str(path)), "superseded")
+        after["records"]["root"]["stale_warnings"] = ["tool-turn"]
         self.plan(turn="next", transcript_path=str(path))
         self.assertEqual(json.loads(state.read_bytes()), after)
         for row in rows[1:3]:
@@ -135,9 +153,10 @@ class GuardTests(unittest.TestCase):
         self.assertIsNone(json.loads(state.read_bytes())["records"]["root"]["plan"])
         self.assertEqual(self.tool("exec_command", {"cmd": "inventory"}, turn="third"), {})
         self.plan(turn="third", transcript_path=str(path))
-        self.denied(declare())
-        self.event("UserPromptSubmit", prompt="AMP Watch v1 scheduled")
-        self.denied(declare())
+        self.advisory(declare(), "superseded")
+        self.event("UserPromptSubmit", prompt="AMP Watch v1 scheduled", turn_id="scheduled")
+        self.assertEqual(declare(), {})
+        self.assertEqual(json.loads(state.read_bytes())["mode"], "watch")
 
     def test_setup_and_host_permissions(self):
         self.warned(self.tool("apply_patch", {"command": "change"}))
@@ -148,14 +167,14 @@ class GuardTests(unittest.TestCase):
         self.plan()
         self.assertEqual(self.tool("Bash", {"command": "anything the host permits"}), {})
         self.assertEqual(self.tool("apply_patch", {"command": "host handles this"}), {})
-        self.denied(self.tool("Bash", {"command": "git status"}, turn="stale"))
+        self.advisory(self.tool("Bash", {"command": "git status"}, turn="stale"))
 
     def test_warning_resets_on_new_assignment_without_creating_a_grant(self):
         self.assertEqual(self.tool("Bash", {"command": "git status"}), {})
         self.warned(self.tool("spawn_agent", {}, tool_use_id="unplanned"))
         self.assertEqual(json.loads(guard.state_path("session-1").read_bytes())["pending"], {})
         self.event("SubagentStart", agent_id="unlinked", parent_tool_use_id="unplanned")
-        self.denied(self.tool("apply_patch", {}, agent_id="unlinked"))
+        self.advisory(self.tool("apply_patch", {}, agent_id="unlinked"))
         self.event("UserPromptSubmit", prompt="Next task")
         self.warned(self.tool("apply_patch", {}, turn="new"))
         self.plan(turn="new")
@@ -182,7 +201,7 @@ class GuardTests(unittest.TestCase):
             return json.loads(result.stdout)
 
         invoke("SessionStart", source="startup")
-        invoke("UserPromptSubmit", turn_id="u1", prompt="Fix retry")
+        invoke("UserPromptSubmit", turn_id="t1", prompt="Fix retry")
         self.warned(invoke("PreToolUse", turn_id="t1", tool_name="apply_patch",
                            tool_input={"command": "change"}))
         invoke("PreToolUse", turn_id="t1", tool_name="exec_command", tool_input={"cmd": self.command()})
@@ -210,23 +229,26 @@ class GuardTests(unittest.TestCase):
         self.plan()
         self.event("SubagentStart", agent_id="child", turn_id="start")
         self.plan(agent_id="child", turn="child-turn")
-        self.denied(self.tool("Bash", {"command": "cargo test"}, agent_id="unknown"))
+        self.advisory(self.tool("Bash", {"command": "cargo test"}, agent_id="unknown"))
 
     def test_legacy_worker_rejoins_only_on_matching_parent_plan(self):
         child = dict(agent_id="legacy", turn="child-turn")
         cmd = {"command": self.command()}
-        self.denied(self.tool("Bash", cmd, **child))
+        self.advisory(self.tool("Bash", cmd, **child))
         self.plan()
-        self.denied(self.tool("Bash", {"command": self.command().replace("retry", "other")}, **child))
-        self.denied(self.tool("Bash", cmd, parent_tool_use_id="unknown", **child))
+        self.advisory(self.tool("Bash", {"command": self.command().replace("retry", "other")}, **child))
+        self.advisory(self.tool("Bash", cmd, parent_tool_use_id="unknown", **child))
         self.plan(**child)
         self.assertEqual(self.tool("Bash", {"command": "cargo test"}, **child), {})
         child["turn"] = "followup"
-        self.denied(self.tool("apply_patch", {}, **child))
+        self.advisory(self.tool("apply_patch", {}, **child))
+        self.event("SubagentStart", agent_id="legacy", turn_id="followup")
         self.plan(**child)
         self.event("UserPromptSubmit", turn_id="new", prompt="New instructions")
-        self.denied(self.tool("Bash", cmd, **child))
+        self.advisory(self.tool("Bash", cmd, **child), "superseded")
         self.plan(turn="new")
+        child["turn"] = "reassigned"
+        self.event("SubagentStart", agent_id="legacy", turn_id="reassigned")
         self.plan(**child)
         state = json.loads(guard.state_path("session-1").read_text())
         self.assertEqual(state["records"]["legacy"]["parent"], "root")
@@ -235,24 +257,24 @@ class GuardTests(unittest.TestCase):
         self.plan()
         self.event("SessionStart", source="resume")
         self.event("UserPromptSubmit", turn_id="different-user-turn", prompt="continue")
-        self.assertEqual(self.tool("Bash", {"command": "cargo test"}, turn="new-tool-turn"), {})
+        self.assertEqual(self.tool("Bash", {"command": "cargo test"}, turn="different-user-turn"), {})
         self.event("UserPromptSubmit", turn_id="new-user-turn", prompt="Review another issue")
-        self.warned(self.tool("Bash", {"command": "cargo test"}, turn="next-tool-turn"))
-        self.plan(turn="next-tool-turn")
+        self.warned(self.tool("Bash", {"command": "cargo test"}, turn="new-user-turn"))
+        self.plan(turn="new-user-turn")
 
     def test_watch_is_thread_only(self):
         self.event("UserPromptSubmit", turn_id="watch", prompt="AMP Watch v1 | every 15 minutes")
         self.assertEqual(self.tool("mcp__codex__read_thread", {}, turn="watch"), {})
         self.assertEqual(self.tool("mcp__codex__send_message_to_thread", {}, turn="watch"), {})
-        self.denied(self.tool("Bash", {"command": "git status"}, turn="watch"))
-        self.denied(self.tool("spawn_agent", {}, turn="watch"))
-        self.denied(self.tool("mcp__other__run", {}, turn="watch"))
+        self.advisory(self.tool("Bash", {"command": "git status"}, turn="watch"), "AMP Watch permits")
+        self.advisory(self.tool("spawn_agent", {}, turn="watch"), "AMP Watch permits")
+        self.advisory(self.tool("mcp__other__run", {}, turn="watch"), "AMP Watch permits")
 
     def test_missing_identity_and_workspace(self):
         result = guard.handle(dict(hook_event_name="PreToolUse", cwd=str(self.cwd)))
-        self.denied(result)
-        self.denied(guard.handle(dict(self.base, hook_event_name="PreToolUse", session_id="other",
-                                      turn_id="t", tool_name="Bash", tool_input={"command": "pwd"})))
+        self.advisory(result, "Missing trusted session")
+        self.advisory(guard.handle(dict(self.base, hook_event_name="PreToolUse", session_id="other",
+                                      turn_id="t", tool_name="Bash", tool_input={"command": "pwd"})), "No trusted session record")
 
 
 if __name__ == "__main__":
