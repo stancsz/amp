@@ -1,25 +1,39 @@
-# Global AMP setup
+# Install or upgrade AMP
 
-Install the [skills](../skills/README.md#install) first. Global instructions are optional and require authorization. Installation alone leaves them unchanged.
+Use a current stable Rust toolchain with the native linker and Python 3.10 or newer for setup. Windows builds need the MSVC toolchain and C++ Build Tools. Rust dependencies are vendored. Run from the repository root.
 
-## Configure once
-
-Back up the current instructions. Merge the [shared prefix](AGENTS.md) once into `~/.codex/AGENTS.md`. Preserve its heading and dash bullet. Keep personal preferences below it and project rules in the project.
-
-For a workstation managed by `agents-md`, edit `managed/codex/AGENTS.md` for personal preferences. The manifest supplies the shared prefix. From that checkout run
-
-```powershell
-./scripts/agents-sync.ps1 status -Id codex-global
-./scripts/agents-sync.ps1 sync -Id codex-global
-./scripts/agents-sync.ps1 status -Id codex-global
+```sh
+cargo build --release --locked --offline
+python -B tools/install.py
+amp --version
 ```
 
-Reconcile divergent edits before syncing. Preserve unrelated instructions, hooks, trust and approvals. Keep AMP hooks in detection mode by default and respect opt-outs. Leave delegation and audit profiles off unless requested.
+Ensure `~/.cargo/bin` is on your PATH. The installer places the binary there and writes one skill at `~/.agents/skills/amp/SKILL.md`. It probes the staged and installed binary offline. Everyday use needs no Python. Restart your host to refresh skill discovery. [Optional personal instructions](AGENTS.md) are provided for manual review.
 
-## Verify
+## Existing installation
 
-Check the installed text for duplicates. In a fresh session, expect direct answers and autonomous routine edits with proportionate verification. Recovery starts locally. Follow [AMP decisions](../skills/amp/SKILL.md#decisions) for consultation. Delegate only when authorized and useful. [Continuity notes](../skills/amp/workspace.md) are optional.
+Close active AMP processes and pause host sessions using legacy hooks. Build as above, then replace the install command with the following.
 
-## Update or remove
+```sh
+python -B tools/install.py --upgrade
+```
 
-Review the diff against the backup. Replace or remove only AMP's instructions at their source and sync again if managed. Preserve subsequent edits. Manage skills and hooks separately.
+The one-time migration checks the previous skill and optional Swarm bundle against known files. It examines `~/.codex/hooks.json` for the six standard AMP registrations. Customized or ambiguous entries stop the upgrade for manual review. Preserve your changes before reconciling them with the old distribution. Personal instructions are never edited. Review warnings about instructions requiring a journal, automatic consultation or multiple agents.
+
+The installer saves the previous binary, skill bundles and any affected hook configuration together under `~/.amp-backups/amp-…`. It detaches recognized hooks before replacing scripts, preserves unrelated registrations and restores the original targets on failure. Keep the printed backup directory private. Repeating a successful upgrade with identical inputs leaves the installation unchanged. Old journals, private notes and historical databases remain in place.
+
+To undo the upgrade, stop active sessions and run the copy of `restore.py` in the printed backup directory. Substitute your actual path.
+
+```sh
+python -B /path/to/backup/restore.py
+```
+
+The backup includes the restore code and manifest. It checks for later edits before changing files and restores scripts before reattaching hooks. If it reports a conflict, preserve the changed files and reconcile them manually. For a disposable installation, pass `--home PATH` to the installer. Use `--binary PATH` to select a specific locally built binary.
+
+## Configure optional advice
+
+- Set `OPENAI_API_KEY` in the process environment for the API. AMP never imports keys from an environment file. Only an absent key selects Codex. That route requires an existing subscription login available in the local Codex credentials file.
+- Review and remove legacy AMP routing overrides from the environment and `~/.env` before consulting. This includes `AMP_ROUTINE_*`, `AMP_STRONG_*`, `BABY_ASTRA_*`, provider or model pins and custom base URLs. AMP rejects conflicting settings to prevent an unintended billable request.
+- Run `amp route` and follow the [review and authorization procedure](../README.md#review-a-live-question). Keep authorization scoped to the single approved invocation. Never store it in your shell profile.
+
+Local work needs no provider configuration. New installs register no hooks or scheduled tasks.

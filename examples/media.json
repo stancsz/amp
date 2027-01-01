@@ -1,6 +1,12 @@
 {
   "schema_version": 1,
   "operation": "ask",
-  "goal": "Return the displayed digits and the single spoken word, in that order.",
+  "goal": "Objective: Identify the digits shown in the supplied image.\nProposed approach: Read the digits from left to right.\nUnresolved question: Which digits are visible and what word is spoken if audio is supplied?",
+  "evidence": [
+    "The image is a synthetic visual cue from a local test fixture."
+  ],
+  "constraints": [
+    "Use only the supplied media and flag anything unclear."
+  ],
   "payload": {}
 }

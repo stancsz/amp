@@ -32,16 +32,5 @@ __pycache__/
 /vendor/*
 !/vendor/cc/
 
-# Project-local Swarm SQLite dependencies
-!/vendor/fallible-iterator/
-!/vendor/fallible-streaming-iterator/
-!/vendor/foldhash/
-!/vendor/hashbrown-0.15.5/
-!/vendor/hashlink/
-!/vendor/libsqlite3-sys/
-!/vendor/pkg-config/
-!/vendor/rusqlite/
-!/vendor/smallvec/
-!/vendor/vcpkg/
-.amp/swarm/
-.amp/swarm-registry.sqlite3*
+# Keep historical local data private.
+.amp/

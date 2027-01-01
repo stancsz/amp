@@ -1,64 +1,24 @@
 ---
 name: amp
-description: "amp guides execution, verification, team coordination (Swarm) and optional scheduled thread monitoring (Watch)."
+description: Work through a task as one agent, verify the result locally, and optionally consult Astra about a specific unresolved question.
 ---
 
 # AMP
 
-## Adaptive execution
+Own the task from start to finish. Define what the user needs and what would demonstrate success. Check the current state, preserve unrelated work, investigate plausible alternatives, and make the smallest change that solves the problem.
 
-Work toward the user's intended outcome within the current authorization. Respect stops and preserve unrelated edits.
+Run relevant checks directly. Confirm that tests actually ran. An empty selection, a skipped check or a command that never reached the affected behavior leaves a gap. Inspect the result and report what changed, what passed and what remains uncertain. Routine work requires no AMP command or journal.
 
-Answer simple questions directly. For changes, identify what would prove success, act and verify in proportion to risk. Verify affected behavior before delivery using required project checks. Report the result, evidence and remaining gaps. Keep plans in context unless continuity or an explicit audit needs a record.
+## If work may be interrupted
 
-Load guides only as needed.
+Save a short private note outside the project only when useful. Record the goal, last verified state with revision and checks, remaining constraints and next check. On resume, inspect the working tree, compare it with the note and rerun affected checks. Keep consultation markers separate. Never repeat a possibly dispatched consultation after an interruption.
 
-- [Swarm](delegation.md) for authorized team coordination, task ownership and handoffs. The host launches workers.
-- [Workspace](workspace.md) for persistent task state.
-- [Continuity](continuity.md) to resume or hand off work.
-- [Stalls](stalls.md) for repeated failures or uncertain recovery.
-- [Creative](creative.md) for material creative direction.
-- [Completion](completion.md) for audited delivery.
-- [Request](request.md) before an authorized consultation.
-- [Local audit](references/local.md) for an explicit evidence protocol.
-- [Controlled actions](references/host.md) for trusted host integration.
+## Optional Astra advice
 
-[Watch](references/watch.md) monitors approved threads on a schedule. Swarm never starts it. Other optional guides cover [product audits](references/product-quality.md) and [lessons](references/lessons.md).
+Consult only when an independent answer could improve the decision and the user has authorized the selected provider and material. Keep ownership of the work. Never send secrets, private data without permission, or unreviewed files.
 
-## Proactive decision checkpoints
-
-Check [Decomposition, Delegated taste, Commitment, Recovery and Uncertain acceptance](references/checkpoints.md) before acting. Follow [Decisions](#decisions) below.
-
-## Rust CLI
-
-Every substantive task requires local Rust, even without hooks. This includes edits, decisions, recovery, delegation and verification. Use a unique private journal outside the repo. Replace JOURNAL, the goal and checks in this shell example.
-
-```sh
-echo '{"seq":1,"event":{"kind":"start","objective":"Fix retry","outcomes":[{"id":"fix","checks":["retry.passes=yes"]}]}}' | amp task append JOURNAL --request -
-amp task show JOURNAL
-```
-
-Resume with `amp task show JOURNAL` first. Follow `next`, append at seq + 1 and use the current target version. To invalidate prior evidence after a later change, append `{"seq":3,"event":{"kind":"change","target":"retry"}}` with the actual next sequence and retest. Only record observed results.
-
-```sh
-echo '{"seq":2,"event":{"kind":"observe","fact":"retry.passes=yes","version":1,"source":"reran retry test"}}' | amp task append JOURNAL --request -
-amp task show JOURNAL
-```
-
-Claim completion only on fresh evidence and `decision=COMPLETE`. Reconcile pending work or report the blocker. Help, Python declarations and exit zero alone prove nothing.
-
-## Decisions
-
-Keep routine work local. Before a material split, strategy commitment, delegated taste choice, acceptance change or consequential recovery, use the [checkpoint](references/checkpoints.md) helper. Reassess repeated failures and stalls. Honor explicit user decisions.
-
-Run `python scripts/consult.py SCRATCH.md --decision-event EVENT.json --record-decision` from the skill directory. For a required strong decision, consult Astra through the helper's reviewed Rust CLI path before dependent work. Verify its probe locally. Reuse guidance until evidence, assumptions or instructions change. If unavailable or unauthorized, keep that decision pending and continue independent work.
-
-## Consultation budget
-
-Share a [20-consultation ceiling](scripts/amp_limits.py) per task across workers, retries and resumes. Honor tighter limits. Reserve separate final review only on explicit request. Follow [request safeguards](request.md) before dispatch. Verify advice against the actual outcome.
-
-## Recovery
-
-Isolate the failure, test a distinct explanation and recheck affected behavior. Continue while a useful authorized step remains. Use the [recovery prompt](references/watch.md#recovery-prompt) for a follow-up. Plan only when a decision, user request or applicable rule calls for it. Preserve required approvals.
-
-If the CLI fails, check `amp --version` and the needed command's help. Try the matching installation’s `.cargo/bin/amp` directly, repair within permissions and replay state before retrying writes. If recovery fails, pause substantive work and report the error. Hooks only warn. Reassess missed decisions and redo only missing steps. See [repeated failures](stalls.md).
+1. Run `amp route`. A configured `OPENAI_API_KEY` selects the OpenAI API. Only an absent key selects Codex subscription. Stop on invalid settings or any failure. Never retry through another provider. Both accept text and PNG/JPEG images. WAV requires Codex. If the API is configured, report the audio limitation and continue locally without submitting the question.
+2. Prepare a private JSON request. For `ask`, write three separate goal lines labeled `Objective:`, `Proposed approach:` and `Unresolved question:`. Include distinct evidence and constraints. Review the complete question and each attachment. Set `AMP_SOURCE_REVISION` to an accurate identifier for the reviewed state.
+3. Run `amp validate --review --request question.json`, appending one `--attach FILE` per file. Confirm provider, model, attachments and digest. Recheck the inputs if the state changes.
+4. Only with authorization, set `AMP_AUTHORIZED_PROVIDER` for this invocation to the selected `openai-api` or `codex`. Run `amp run --request question.json --review-sha256 DIGEST --once PRIVATE_MARKER` with the same attachments in order. Use a new private marker path for this consultation and retain it even on timeout. Never replace a spent marker to retry.
+5. Check the receipt, served model, status and dispatch count. Only a completed, non-synthetic response from the reviewed provider and Astra model supplies advice. Verify it against local evidence. If advice is unavailable or inconclusive, continue within existing authority and report the gap. Distinguish your own conclusions from Astra's.

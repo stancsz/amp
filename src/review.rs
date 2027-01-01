@@ -11,10 +11,10 @@ pub fn fingerprint(
     request: &Validated,
     profile: &Profile,
     files: &[Attachment],
-    provider: Option<&str>,
+    provider: &str,
 ) -> Result<String> {
     let mut hash = Sha256::new();
-    hash.update(b"amp-review-v2\0");
+    hash.update(b"amp-review-v3\0");
     // Length framing preserves boundaries even for consecutive text files.
     let mut part = |bytes: &[u8]| {
         hash.update((bytes.len() as u64).to_be_bytes());
@@ -26,25 +26,13 @@ pub fn fingerprint(
             .unwrap_or_default()
             .as_bytes(),
     );
-    part(provider.unwrap_or_default().as_bytes());
-    if let Some(route) = &profile.route {
-        if route.provider == "openai-api" {
-            part(
-                crate::settings::api_key()?
-                    .ok_or("openai_api_key_required")?
-                    .as_bytes(),
-            );
-        }
-        part(route.provider.as_bytes());
-        part(route.endpoint.as_bytes());
-        #[cfg(feature = "openrouter")]
-        part(route.key.as_bytes());
-        if route.provider == "antigravity-cli" {
-            part(
-                &serde_json::to_vec(&(route.max_input_tokens, route.max_output_tokens))
-                    .map_err(|_| "invalid_review")?,
-            );
-        }
+    part(provider.as_bytes());
+    if provider == "openai-api" {
+        part(
+            crate::settings::api_key()?
+                .ok_or("openai_api_key_required")?
+                .as_bytes(),
+        );
     }
     for file in files {
         part(&file.source_sha256);
@@ -52,13 +40,6 @@ pub fn fingerprint(
         part(&file.data);
     }
     Ok(format!("{:x}", hash.finalize()))
-}
-
-pub fn codex_model_supported(model: &str) -> bool {
-    matches!(
-        model,
-        "gpt-6.2-sol" | "gpt-6.3-astra" | "gpt-6.2-astra" | "gpt-6-luna"
-    )
 }
 
 // Never truncate or reuse an existing marker, even an empty or torn one.
@@ -88,18 +69,4 @@ pub fn claim(path: &str, receipt: &str) -> Result<()> {
             .map_err(|_| "marker_write_failed")?;
     }
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::codex_model_supported;
-
-    #[test]
-    fn reviewed_codex_allows_explicit_research_models_only() {
-        assert!(codex_model_supported("gpt-6.3-astra"));
-        assert!(codex_model_supported("gpt-6.2-astra"));
-        assert!(codex_model_supported("gpt-6-luna"));
-        assert!(!codex_model_supported("fake"));
-        assert!(!codex_model_supported("qwen3.5:4b"));
-    }
 }
