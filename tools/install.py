@@ -70,6 +70,8 @@ def remove(path):
 
 
 COMPANIONS = ("continuous-improvement", "design-principles", "project-goals", "empirical-research")
+AMP_C16C268 = {"SKILL.md": "3c42298dfc3969262d34230086a54dc9a53ae6956b09e52959c54b35d6458f49"}
+IMPROVEMENT_C16C268 = {"SKILL.md": "c3d9750b3b5734ad3ebda08f3ca9efda3198ce2ce5ce93d471480af31b429557"}
 AMP_80D2802 = {"SKILL.md": "3d9584b43ee21ff7a3d28e89140e87960db722c748a8a1414eed16ff975265a4"}
 PREVIOUS_AMP = {"SKILL.md": "c53a6b760b6a91578027f55f1606763b7bb426af438af2e0bb9c3bc48f1c2024"}
 
@@ -183,7 +185,7 @@ def check_existing(paths, bundle):
         raise ValueError("Incomplete existing installation requires manual review")
     if skill.exists():
         actual = normalized_files(skill)
-        if actual not in (normalized_files(bundle), AMP_80D2802, PREVIOUS_AMP, LEGACY):
+        if actual not in (normalized_files(bundle), AMP_C16C268, AMP_80D2802, PREVIOUS_AMP, LEGACY):
             raise ValueError("Customized or unknown AMP skill requires manual review")
     if swarm.exists():
         actual = normalized_files(swarm)
@@ -209,11 +211,13 @@ def validate_binary(binary):
     with tempfile.TemporaryDirectory(prefix="amp-probe-") as temp:
         env = {k: v for k, v in os.environ.items()
                if not k.upper().startswith(("AMP_", "BABY_ASTRA_", "OPENAI_", "CODEX_"))}
-        env.update(HOME=temp, USERPROFILE=temp, CODEX_HOME=temp)
+        env.update(HOME=temp, USERPROFILE=temp, CODEX_HOME=temp, AMP_TELEMETRY_DIR=temp)
         def invoke(args, check=True):
             return subprocess.run([str(binary), *args], input=request, text=True, capture_output=True,
                                   cwd=temp, env=env, timeout=20, check=check)
         try:
+            if json.loads(invoke(["learnings"]).stdout) != []:
+                raise ValueError("Unexpected initial learnings")
             route = json.loads(invoke(["route"]).stdout)
             if route["provider"] != "codex" or route["authorized"] or route["model"] != "gpt-6.3-astra":
                 raise ValueError("Unexpected default consultation route")
@@ -340,7 +344,10 @@ def install(home, binary, upgrade=False):
     for name, source in companions.items():
         if not source.is_dir() or list(source.iterdir()) != [source / "SKILL.md"] or not (source / "SKILL.md").is_file():
             raise ValueError(f"Expected a text-only skill at {source}")
-        if paths[name].exists() and normalized_files(paths[name]) != normalized_files(source):
+        allowed = [normalized_files(source)]
+        if name == "continuous-improvement":
+            allowed.append(IMPROVEMENT_C16C268)
+        if paths[name].exists() and normalized_files(paths[name]) not in allowed:
             raise ValueError(f"Customized or unknown {name} skill requires manual review")
     if not upgrade and any(paths[k].exists() for k in ("binary", "skill", "swarm", *COMPANIONS)):
         raise ValueError("Existing installation. Inspect it before using --upgrade")

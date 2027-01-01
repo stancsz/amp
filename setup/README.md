@@ -1,6 +1,6 @@
 # Install or upgrade AMP
 
-Use a current stable Rust toolchain with the native linker and Python 3.10 or newer for setup. Windows builds need the MSVC toolchain and C++ Build Tools. Rust dependencies are vendored. Run from the repository root.
+Use a current stable Rust toolchain with the native linker and Python 3.10 or newer for setup. Windows builds need the MSVC toolchain and C++ Build Tools with the Windows SDK (WinSQLite). Other platforms need the system SQLite 3 library and development linker files. Rust dependencies are vendored. Run from the repository root.
 
 ```sh
 cargo build --release --locked --offline
@@ -8,7 +8,7 @@ python -B tools/install.py
 amp --version
 ```
 
-Ensure `~/.cargo/bin` is on your PATH. The installer places the binary there and installs `amp`, `continuous-improvement`, `design-principles`, `project-goals` and `empirical-research` under `~/.agents/skills/`. AMP reads `continuous-improvement` once per task by default and the other three companion skills on demand. Feedback stays within the task unless you authorize a durable change. Each skill can also be invoked directly. The installer probes the staged and installed binary offline. Everyday use needs no Python. Restart your host to refresh skill discovery. [Optional personal instructions](AGENTS.md) are provided for manual review.
+Ensure `~/.cargo/bin` is on your PATH. The installer places the binary there and installs `amp`, `continuous-improvement`, `design-principles`, `project-goals` and `empirical-research` under `~/.agents/skills/`. AMP reads `continuous-improvement` once per task by default and the other three companion skills on demand. [Local task telemetry](../README.md#task-telemetry) supports cross-session learning. Each skill can also be invoked directly. The installer probes the staged and installed binary offline. Everyday use needs no Python. Restart your host to refresh skill discovery. [Optional personal instructions](AGENTS.md) are provided for manual review.
 
 ## Existing installation
 
@@ -18,9 +18,9 @@ Close active AMP processes and pause host sessions using legacy hooks. Build as 
 python -B tools/install.py --upgrade
 ```
 
-The one-time migration checks the previous skill and optional Swarm bundle against known files. It examines `~/.codex/hooks.json` for the six standard AMP registrations. Customized or ambiguous entries stop the upgrade for manual review. Preserve your changes before reconciling them with the old distribution. Personal instructions are never edited. Review warnings about instructions requiring a journal, automatic consultation or multiple agents.
+The one-time migration checks the previous skill and optional Swarm bundle against known files. It examines `~/.codex/hooks.json` for the six standard AMP registrations. Customized or ambiguous entries stop the upgrade for manual review. Preserve your changes before reconciling them with the old distribution. Personal instructions are never edited. Review warnings about instructions requiring legacy task logs, automatic consultation or multiple agents.
 
-The installer saves the previous binary, skill bundles and any affected hook configuration together under `~/.amp-backups/amp-…`. It detaches recognized hooks before replacing scripts, preserves unrelated registrations and restores the original targets on failure. Keep the printed backup directory private. Repeating a successful upgrade with identical inputs leaves the installation unchanged. Old journals, private notes and historical databases remain in place.
+The installer saves the previous binary, skill bundles and any affected hook configuration together under `~/.amp-backups/amp-…`. It detaches recognized hooks before replacing scripts, preserves unrelated registrations and restores the original targets on failure. Keep the printed backup directory private. Repeating a successful upgrade with identical inputs leaves the installation unchanged. Old task logs, private notes and historical databases remain in place.
 
 To undo the upgrade, stop active sessions and run the copy of `restore.py` in the printed backup directory. Substitute your actual path.
 

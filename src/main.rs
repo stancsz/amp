@@ -10,6 +10,7 @@ mod review;
 #[cfg(test)]
 mod schemas;
 mod settings;
+mod telemetry;
 
 use config::{MODEL, Profile, Result};
 use contract::*;
@@ -89,6 +90,10 @@ fn emit(value: &impl serde::Serialize) -> bool {
 }
 
 const HELP: &str = "AMP | optional single-agent Astra consultation
+  amp telemetry record -    (JSON on stdin)
+  amp telemetry history [TOPIC]
+  amp telemetry forget ID
+  amp learnings [TOPIC]
   amp route
   amp validate --request FILE [--review] [--attach FILE]...
   amp run --request FILE --review-sha256 DIGEST --once NEW_FILE [--attach FILE]...
@@ -298,6 +303,7 @@ fn run(args: Vec<String>) -> u8 {
     }
     if cmd != "run" {
         let result = match cmd {
+            "telemetry" | "learnings" => telemetry::run(&args),
             "route" | "validate" => {
                 Args::parse(cmd, &args[1..]).and_then(|flags| inspect(cmd, &flags))
             }

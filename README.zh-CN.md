@@ -2,7 +2,7 @@
 
 [安装与升级](setup/README.md) · [English](README.md) · [参与贡献](CONTRIBUTING.md)
 
-AMP 让一个智能体负责调查问题、完成修改并验证结果。日常工作无需运行 AMP 命令、配置账号或记录任务日志。
+AMP 让一个智能体负责调查问题、完成修改并验证结果。日常工作无需运行 AMP 命令或配置账号。重要任务的结果和证据保存在本地 SQLite 数据库中。运行 `amp learnings` 查看项目经验，设置 `AMP_TELEMETRY=off` 禁用读写。
 
 > 用 $amp 复现输入为空时的错误，修复后运行回归测试。
 

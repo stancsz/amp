@@ -28,8 +28,6 @@ def tested(output):
 def main():
     run("cargo", "fmt", "--check")
     graph = json.loads(run("cargo", "metadata", *LOCKED, "--format-version", "1", capture=True))
-    if any("sqlite" in pkg["name"] for pkg in graph["packages"]):
-        raise SystemExit("Unexpected SQLite dependency")
     run("cargo", "clippy", *LOCKED, "--all-targets", "--", "-D", "warnings")
     run("cargo", "build", *LOCKED)
     ENV["AMP_BIN"] = str(Path(graph["target_directory"]) / "debug" /
@@ -42,7 +40,7 @@ def main():
     print(output)
     if tested("test result: ok. 0 passed; 0 failed; 15 filtered out") or not tested(output):
         raise SystemExit("Rust verification did not run any passing tests")
-    for suite in ("contracts", "review", "solo", "install"):
+    for suite in ("contracts", "review", "solo", "install", "telemetry"):
         flags = {"contracts": ["--schemas"], "solo": ["--bin", ENV["AMP_BIN"]]}.get(suite, [])
         run(sys.executable, "-B", f"tests/{suite}.py", *flags)
     print("Offline checks passed.")

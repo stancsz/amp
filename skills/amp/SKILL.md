@@ -9,7 +9,7 @@ At the start of every AMP task, including routine requests, read [Continuous imp
 
 Own the task from start to finish. Define what the user needs and what would demonstrate success. Check the current state, preserve unrelated work, investigate plausible alternatives, and make the smallest change that solves the problem.
 
-Run relevant checks directly. Confirm that tests actually ran. An empty selection, a skipped check or a command that never reached the affected behavior leaves a gap. Inspect the result and report what changed, what passed and what remains uncertain. Routine work requires no AMP command or journal.
+Run relevant checks directly. Confirm that tests actually ran. An empty selection, a skipped check or a command that never reached the affected behavior leaves a gap. Inspect the result and report what changed, what passed and what remains uncertain. Routine work requires no AMP command.
 
 ## If work may be interrupted
 
