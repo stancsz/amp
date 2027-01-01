@@ -1,30 +1,44 @@
 # Private consultation history
 
-The optional Python launcher helper keeps request and response content in
-`~/.amp/history/consultations.sqlite3`. Telemetry stays metadata-only.
-The standalone Rust binary does not install this helper or depend on Python.
+The Rust CLI can store requests and responses for `amp run` and `amp decide`
+in `~/.amp/history/consultations.sqlite3`. It handles direct invocations,
+launchers, plain selections, JSON output and custom receipt files.
+`telemetry.jsonl` continues to hold only receipt metadata.
 
-## Enable in a local launcher
+## Enable locally
 
-Create a private, user-only directory at `~/.amp/history` before enabling.
-Copy `tools/consultation_history.py` alongside the trusted launcher. After
-resolving the real executable and configuring the child environment, use
-`return consultation_history.launch(executable, command, env)` in place of
-the direct subprocess call. Pass the absolute native executable and a list
-of arguments beginning with the subcommand. Avoid recursive launcher calls.
+Create a user-only `~/.amp/history` directory. Its presence enables capture
+on the next call. AMP never creates this directory automatically. On Unix
+use `mkdir -p -m 700 ~/.amp/history` and ensure existing directories are
+private. On Windows restrict access to your account and SYSTEM before use.
+The CLI checks Unix mode bits. Windows access depends on directory ACLs.
 
-The helper runs AMP once. For run it forwards the request bytes on stdin.
-For plain decide it requests JSON and emits the selection and optional reason.
-It saves the submitted packet for a dispatched request and stores the CLI
-response, including failed outcomes when a receipt exists. It does not copy
-attachment files, provider traffic, or environment variables. A failed write
-warns on stderr and never initiates another dispatch.
+If upgrading from the Python launcher helper, remove its `launch` call and
+invoke the native binary directly with the launcher's usual environment.
+The existing database and history view remain compatible. Only binaries
+with native history support write records.
 
-Set `AMP_HISTORY=0` to skip the archive. The helper also honors
-`AMP_TELEMETRY=0` and `--no-telemetry`. A custom receipt file still permits
-archiving. Direct native calls and other launchers bypass this helper.
+## What gets saved
+
+Each record uses the receipt ID as its primary key. AMP saves the validated
+request for dispatched consultations and the final structured response,
+including failures. A rejected request can leave a response with no input.
+The archive excludes attachment file contents, provider traffic and process
+environment variables. Text supplied inside the request is retained.
+A write failure warns on stderr and never retries the consultation.
+
+Set `AMP_HISTORY=0` to skip only the archive. `AMP_TELEMETRY=0` and
+`--no-telemetry` also disable history. A custom receipt path alone keeps
+history enabled.
+
+The database is plaintext and retained until removed. The CLI masks some
+common token formats, but private text and secrets can remain. Keep the
+database and backups outside repositories and shared directories.
+Disable capture before submitting sensitive content.
 
 ## Read the archive
+
+Python is optional. The read-only query tool supports these commands.
 
 ```powershell
 python tools/consultation_history.py --limit 5
@@ -37,11 +51,6 @@ exposes the goal as `question` and the contribution as `answer`. Use
 `consultations` for the JSON packets. Missing fields remain NULL.
 Check `input_source` before treating historical prompts as original text.
 A `reconstructed:` prefix identifies a derived prompt.
-
-The database is plaintext and retained until removed. The helper masks
-some common token formats, but private text and secrets can remain. Keep
-the database and backups outside repositories and shared directories.
-Disable capture before submitting sensitive content.
 
 Run `python -B tests/consultation_archive.py` after building the debug CLI,
 or supply a native AMP executable as the first argument. Tests use fake only.

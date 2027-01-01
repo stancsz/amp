@@ -68,6 +68,9 @@ const RUN: &str = r#"Run and decide options:
   --receipt-file FILE   Write v1 receipts here instead of ~/.amp/telemetry.jsonl.
   --no-telemetry        Disable local logging for this run or decide.
                         AMP_TELEMETRY=0 disables automatic logging.
+  Local history         A private ~/.amp/history directory enables request and
+                        response storage in consultations.sqlite3, including
+                        custom receipt files. AMP_HISTORY=0 skips history.
   --fixture NAME        Fake only: ok, pass, insufficient, abstained,
                         interrupted, timeout, failed, malformed, invented.
   --attach FILE         Repeat for reviewed local attachments.

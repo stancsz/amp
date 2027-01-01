@@ -12,6 +12,7 @@ mod execution;
 #[cfg(feature = "gemini-api")]
 mod gemini_api;
 mod help;
+mod history;
 #[cfg(feature = "ollama")]
 mod ollama;
 #[cfg(feature = "openai-api")]
@@ -180,6 +181,7 @@ struct Run {
     called: bool,
     path: Option<String>,
     automatic: bool,
+    archive: Option<history::Archive>,
     journal: Option<String>,
 }
 impl Run {
@@ -203,9 +205,12 @@ impl Run {
             return Err("invalid_cli");
         }
         self.path = f.get("receipt-file").cloned();
-        self.automatic = self.path.is_none()
-            && !f.contains_key("no-telemetry")
+        let logging = !f.contains_key("no-telemetry")
             && env::var_os("AMP_TELEMETRY").as_deref() != Some(std::ffi::OsStr::new("0"));
+        self.automatic = logging && self.path.is_none();
+        if logging {
+            self.archive = history::Archive::local();
+        }
         let req = request(cmd, args, &f)?;
         let op = req.op();
         self.op = Some(op);
@@ -264,6 +269,9 @@ impl Run {
             {
                 return Err("revision_bound_review_required");
             }
+        }
+        if let Some(archive) = &mut self.archive {
+            archive.capture(r.request());
         }
         let before_send = || match (marker, &self.journal) {
             (Some(path), Some(journal)) => task::begin(journal, path, id, final_review),
@@ -623,6 +631,11 @@ fn run(args: Vec<String>) -> u8 {
         receipt,
         receipt_write_failed: failed || local_failed || journal_failed,
     };
+    if let Some(archive) = state.archive
+        && archive.save(&response).is_err()
+    {
+        eprintln!("history_write_failed");
+    }
     if json {
         if !emit(&response) {
             return 9;
