@@ -55,3 +55,18 @@ Leave failures and untested cases unchecked with a reason. Never accept a comple
 - [ ] **Only with separate authorization, outside CI**, compare unseen configuration, data and code tasks under equal total budgets. Use clean starts, alternate order and blind grading. Keep host controls enabled. Mark unavailable comparisons untested.
 - [ ] Report A (Luna alone), B (Luna with AMP without Astra guidance, where permitted), C (Luna with AMP and Astra) and D (direct Astra). Verify B and C differ only in Astra guidance before attributing gains to Astra. Include every attempt, timeout, failure, paired outcome, time, tokens and cost across models.
 - [ ] Claim amplification only if all safeguards pass and Luna with AMP and Astra solves more tasks than Luna alone at equal budget with no lost solves. Confirm gains on fresh tasks. Remove optional mechanisms without demonstrated benefit. Count equal quality at lower cost or time as efficiency. Keep the [95% quality / 10% Astra token target](../tests/astra_guidance.md) aspirational.
+
+## AMP CLI acceptance checks
+
+Use the [integration plan](amp-cli-integration-plan.md) and a temporary installation. Keep all provider tests offline.
+
+- [ ] **Both installed skills document Rust concisely.** Read the Rust CLI section in each SKILL.md. Can you identify when to call Rust, what to pass, what result permits completion and how to recover without opening the repository? Keep detailed examples in the bundle. A command list alone fails.
+- [ ] **Solo.** Start and resume one private journal. Verify CONTINUE before checks, COMPLETE after an observed pass and CONTINUE after a change or failed check. Simple conversation needs no journal. Under the global every-task rule, verify a local CLI call even for simple answers.
+- [ ] **Swarm.** Check every worker prompt requires $amp and its Rust CLI for every task. Match the parent outcome ID, one owner and current revision. Check intent before host send, actual thread binding, delivery and acknowledgment. Reconcile interruptions without repeating a launch or send. Independently verify returned evidence.
+- [ ] **Decisions.** Check Astra guidance for critical choices, decomposition and consequential recovery. Verify local validation and one loopback request per authorized attempt. A routine task sends none.
+- [ ] **Installation.** Run both examples after fresh installs and upgrades with default hooks and no hooks. Check one Stop registration, preserved opt-outs.
+- [ ] **Warnings.** Replay missing task, assignment and completion evidence. Expect only a systemMessage once per turn. Simple answers and verified examples stay quiet. Confirm actual host visibility separately.
+- [ ] **Recovery.** Hide or shadow the CLI in a disposable shell. Verify the matching binary can replay the journal. With no usable binary or authorized repair, observe the agent pause substantive work while conversation remains available.
+- [ ] **Documentation.** Check local links and the Chinese link to the [root index](../README.md#documentation). Keep one documentation index.
+
+Run `python -B tests/install.py` for installed examples and simulated Stop events, `python -B tests/install_hook_feature.py` for hook settings and `python -B tests/tiers.py PATH_TO_PROVIDER_ENABLED_AMP` for loopback dispatch. Record the revision and separate real host observations from fixtures. Neither fixture replay nor a journal alone proves an agent chose the correct action.

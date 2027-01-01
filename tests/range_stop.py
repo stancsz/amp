@@ -51,7 +51,7 @@ class ScopedStop(unittest.TestCase):
 
     def test_one_shot(self):
         answer = self.call()
-        self.assertEqual(answer["decision"], "block")
+        self.assertEqual(set(answer), {"systemMessage"})
         self.assertNotIn("private-canary", str(answer))
         self.assertEqual(self.call(), {})
 
@@ -64,7 +64,7 @@ class ScopedStop(unittest.TestCase):
             input=json.dumps(self.event), text=True, capture_output=True,
             env=dict(os.environ, CODEX_HOME=str(self.home)), check=True)
         self.assertEqual(result.stderr, "")
-        self.assertEqual(json.loads(result.stdout).get("decision"), "block")
+        self.assertEqual(set(json.loads(result.stdout)), {"systemMessage"})
 
     def test_direct_scope_requires_exact_prompt_without_steering(self):
         scope = json.loads(self.scope.read_text())
@@ -83,7 +83,7 @@ class ScopedStop(unittest.TestCase):
              "<environment_context>cwd</environment_context>")
         user("private-canary")
         self.assertTrue(hook.unchanged_direct_request(self.log, turn, digest))
-        self.assertEqual(self.call()["decision"], "block")
+        self.assertEqual(set(self.call()), {"systemMessage"})
         user("additional steering")
         self.assertFalse(hook.unchanged_direct_request(self.log, turn, digest))
         self.assertFalse(self.call())
@@ -133,7 +133,7 @@ class ScopedStop(unittest.TestCase):
         note = next(self.scope.parent.glob("stop-*.jsonl")).read_text()
         self.assertNotIn("comparison", note)
         self.assertIn("no-signal", note)
-        self.assertEqual(self.call(last_assistant_message=msg)["decision"], "block")
+        self.assertEqual(set(self.call(last_assistant_message=msg)), {"systemMessage"})
 
     def test_held(self):
         for word in ("waiting for approval", "blocked", "stop now", "need your input"):
@@ -148,7 +148,7 @@ class ScopedStop(unittest.TestCase):
     def test_portable_exact_cwd_authority(self):
         data = json.loads(self.scope.read_text())
         self.event["cwd"] = data["allowed_cwds"][1]
-        self.assertEqual(self.call()["decision"], "block")
+        self.assertEqual(set(self.call()), {"systemMessage"})
         self.scope.write_text(json.dumps(data))
         self.assertFalse(self.call(cwd=str(self.home/"unlisted-cwd")))
         self.assertFalse(self.call(cwd=str(self.home/"unrelated-project-name"/"unlisted-child")))
@@ -170,7 +170,7 @@ class ScopedStop(unittest.TestCase):
         self.scope.write_text(json.dumps(data))
         self.assertFalse(self.call(last_assistant_message="This does not establish contact."))
         self.assertFalse(self.call(last_assistant_message="This does not establish contact. The next check requires your approval."))
-        self.assertEqual(self.call(last_assistant_message="This doesn\u2019t prove contact. Next check: compare the control.")["decision"], "block")
+        self.assertEqual(set(self.call(last_assistant_message="This doesn\u2019t prove contact. Next check: compare the control.")), {"systemMessage"})
 
     def test_steering(self):
         self.append("response_item", type="message", role="user")

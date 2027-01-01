@@ -17,7 +17,7 @@ After restarting Codex, check the hook list on each machine. Expect one of each 
 | --- | --- |
 | `AMP SessionStart`, `AMP UserPromptSubmit`, `AMP SubagentStart`, `AMP PreToolUse` | `thread_guard.py` |
 | `AMP PostToolUse` | `auto_amp.py --mode detect` by default |
-| `AMP Stop` | `range_stop.py` (requires an [approved scope](../docs/range-stop.md) to continue) |
+| `AMP Stop` | `range_stop.py` ([warning only](../docs/range-stop.md)) |
 
 For an existing pair, inspect the installation and use `python tools/install.py --upgrade`. The installer backs up the CLI and both skills outside discovery. Restore with `python tools/install.py --restore BACKUP_DIRECTORY`. Verify `amp guard --help` and `amp task --help`, then start a fresh session and confirm two entries named amp and amp-swarm. For other hosts copy the complete bundle to the host's skill directory and keep the matching CLI on PATH.
 
@@ -143,7 +143,7 @@ The [video guide](amp/references/video.md) lists optional local dependencies. Se
 
 ## Codex stall detection
 
-The Codex installer registers the [Amp hooks](amp/stalls.md) by default and enables the hooks feature. The six events are SessionStart, UserPromptSubmit, SubagentStart, PreToolUse, PostToolUse and Stop. Hooks supply guidance and signals when Codex invokes them. Stop follows the [scoped follow-up rules](../docs/range-stop.md) and remains inactive without an approved private scope. Review trust in Codex after installation. Use `--no-hook` to leave hook settings unchanged. For an existing install, run
+The Codex installer registers the [Amp hooks](amp/stalls.md) by default and enables the hooks feature. The six events are SessionStart, UserPromptSubmit, SubagentStart, PreToolUse, PostToolUse and Stop. Hooks supply guidance and signals when Codex invokes them. Stop can [warn](../docs/range-stop.md) once about missing Rust evidence. It never blocks or restarts a turn. Review trust in Codex after installation. Use `--no-hook` to leave hook settings unchanged. For an existing install, run
 
 ```sh
 python -I -B "$HOME/.agents/skills/amp/scripts/install_hook.py" --mode detect

@@ -1,4 +1,4 @@
-"""One explicitly scoped, read-only follow-up for an unfinished task."""
+"""Advisory completion check and explicitly scoped research warning."""
 import hashlib
 import json
 import os
@@ -10,7 +10,6 @@ from uuid import UUID
 
 # Codex invokes hooks with -I, which excludes the script directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import workspace
 
 HOLD = re.compile(
     r"\b(?:stop|pause|blocked|blocker|approval|permission|waiting|awaiting|"
@@ -24,11 +23,7 @@ OPEN = re.compile(
 NEXT = re.compile(
     r"\b(?:next (?:safe |useful |smallest )?(?:test|step|check|diagnostic|measurement)|"
     r"I(?: will|['\u2019]ll) (?:check|measure|verify|compare|test|inspect))\b", re.I)
-REASON = ("The scoped check is unfinished. Within the original request, perform at most one "
-          "read-only comparison using existing local evidence and a working control. "
-          "No edits, builds, external calls, spending or new permissions. Respect any stop "
-          "or pending user decision. If unavailable, report the precise missing evidence. "
-          "Report the result and finish.")
+
 
 
 def unchanged_request(path, turn, digest):
@@ -149,6 +144,7 @@ def decide(event, home, clock=time.time):
     authority = authorized_cwds(scope)
     if authority is None:
         return {}
+    import workspace
     root, allowed_cwds = authority
     cwd = Path(event["cwd"]).resolve(strict=True)
     if (cwd not in allowed_cwds
@@ -191,13 +187,95 @@ def decide(event, home, clock=time.time):
         (folder/("stop-" + turn + ".once")).touch(exist_ok=False)
     except FileExistsError:
         return {}
-    note("continue")
-    return {"decision": "block", "reason": REASON}
+    note("warning")
+    return {"systemMessage": "AMP warning: The scoped check appears unfinished."}
+
+
+def missing_evidence(stream, turn):
+    """Best effort only. Match CLI reads to their output in this turn."""
+    active = work = delegated = False
+    complete, verified, assignments = set(), set(), set()
+    calls = {}
+    for line in stream:
+        if b'"turn_context"' in line[:160]:
+            active = json.loads(line)["payload"].get("turn_id") == turn
+            continue
+        if not active or b'"response_item"' not in line[:160]:
+            continue
+        item = json.loads(line)["payload"]
+        kind, key = item.get("type"), item.get("call_id")
+        if kind in ("function_call", "custom_tool_call"):
+            name = item.get("name", "").split(".")[-1]
+            command = item.get("input") or item.get("arguments") or ""
+            if name in ("spawn_agent", "followup_task", "send_message", "send_input"):
+                delegated, verified, complete = True, set(), set()
+            if name == "apply_patch" or re.search(
+                    r"\b(?:apply_patch|Set-Content|Add-Content|Out-File|write_text|write_bytes)\b"
+                    r"|thread_guard\.py\S*\s+plan\b|\bamp(?:\.exe)?[^\w]{1,4}task append\b", command, re.I):
+                work, complete = True, set()
+            if re.search(r"\bamp(?:\.exe)?[^\w]{1,4}swarm (?:task|assign|submit|verify)\b", command):
+                delegated, verified, complete = True, set(), set()
+            if key:
+                calls[key] = re.findall(r"\bamp(?:\.exe)?[^\w]{1,4}(task show|swarm tasks)\b", command)
+        elif kind in ("function_call_output", "custom_tool_call_output") and calls.get(key):
+            for row in str(item.get("output", "")).splitlines():
+                if not row.startswith("{"):
+                    continue
+                try:
+                    data = json.loads(row)
+                except ValueError:
+                    continue
+                if data.get("schema_version") != 1:
+                    continue
+                if "task show" in calls[key] and data.get("outcomes"):
+                    work = True
+                    complete = set(data["outcomes"]) if data.get("decision") == "COMPLETE" else set()
+                if "swarm tasks" in calls[key] and data.get("status") == "ok":
+                    assignments = set(data["result"])
+                    verified = {name for name, t in data["result"].items()
+                                if t.get("owner") and t.get("status") == "verified"
+                                and t.get("verification")}
+    if not active or not (work or delegated):
+        return False
+    linked = complete & assignments
+    return not complete or (delegated and (not linked or not linked <= verified))
+
+
+def reminder(event, home):
+    if (event.get("hook_event_name") != "Stop" or event.get("agent_id")
+            or event.get("stop_hook_active", False)):
+        return {}
+    import workspace
+    cwd = Path(event["cwd"]).resolve(strict=True)
+    if any((p/"NO_AUTO_AMP").exists() for p in (cwd/".codex", workspace.notes_base(cwd))):
+        return {}
+    sid, turn = str(UUID(event["session_id"])), str(UUID(event["turn_id"]))
+    path = Path(event["transcript_path"]).resolve(strict=True)
+    if not path.is_relative_to((home/"sessions").resolve(strict=True)) or not path.name.endswith("-"+sid+".jsonl"):
+        return {}
+    marker = home/"amp-warnings"/(sid + "-" + turn)
+    if marker.exists():
+        return {}
+    with path.open("rb") as stream:
+        # Bound Stop latency on long histories. Stay quiet without a turn boundary.
+        size = stream.seek(0, 2)
+        stream.seek(max(0, size - 4194304))
+        if not missing_evidence(stream, turn):
+            return {}
+    marker.parent.mkdir(exist_ok=True)
+    try:
+        marker.touch(exist_ok=False)
+    except FileExistsError:
+        return {}
+    return {"systemMessage": "This turn ended without verified AMP evidence. Please use $amp "
+            "or $amp-swarm, check what already happened and redo only the missing steps."}
 
 
 if __name__ == "__main__":
     try:
-        result = decide(json.load(sys.stdin), Path(os.environ.get("CODEX_HOME", Path.home()/".codex")).resolve())
+        event = json.load(sys.stdin)
+        home = Path(os.environ.get("CODEX_HOME", Path.home()/".codex")).resolve()
+        result = decide(event, home) or reminder(event, home)
     except Exception:
         result = {}
     print(json.dumps(result))

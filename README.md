@@ -68,4 +68,39 @@ Live consultation requires an explicitly configured provider. The Codex subscrip
 
 Bring a task where an agent made a good decision but failed to carry it out. Include the intended action, what happened instead and a check that would distinguish a successful outcome. A minimal example that others can run locally is especially useful.
 
-[Contributing](CONTRIBUTING.md) · [Research archive](docs/RESEARCH.md) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [Third-party notices](NOTICE.md)
+[Contributing](CONTRIBUTING.md) · [Research archive](docs/RESEARCH.md) · [Documentation](#documentation) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [Third-party notices](NOTICE.md)
+
+## Documentation
+
+Both skills use Rust directly for substantive work even without hooks. Record checks and confirm COMPLETE. Swarm also verifies assigned revisions. The default [Stop warning](docs/range-stop.md) cannot block or restart a turn. See [CLI verification](docs/QA.md#amp-cli-acceptance-checks).
+
+Our [North Star](docs/NORTH_STAR.md) is to discover where Luna benefits from Astra’s engineering judgment. Compare their plans, methods, patches, checks and recovery on the [same real task](docs/research/2026-12-20-workflow/FINDINGS.md).
+
+### Start here
+
+- [AMP Swarm visible work and status PRD](docs/AMP-SWARM-PRD.md)
+
+- [Install and use amp](skills/README.md) · [Attach files](docs/reference/ATTACHMENTS.md) · [中文介绍](README.zh-CN.md)
+- [Roadmap](docs/ROADMAP.md) · [Current milestone · Luna’s independent judgment](docs/M7-LUNA.md)
+- [Blind spots from Project A and Lite Cowork](docs/BLINDSPOT.md) · [Research notebook](docs/RESEARCH.md)
+
+### Technical reference
+
+- [Architecture](docs/reference/ARCHITECTURE.md) · [CLI contracts](docs/reference/CONTRACTS.md) · [Profiles](docs/reference/CONFIGURATION.md)
+- [Providers](docs/reference/PROVIDERS.md) · [Receipts](docs/reference/TELEMETRY.md)
+
+### Experiments
+
+[Three-benchmark AMP research plan](docs/research/2026-12-26-three-bench/README.md) covers SWE-bench Verified, OSWorld and GameDevBench 3D tasks. The pilot is designed and has not been run.
+
+
+[Luna, Luna + amp and direct Astra on eight Rust tasks](docs/BENCHMARK.md)
+
+[Community experiments](docs/research/EXPERIMENTS.md) · [Conditional parallel trials](docs/research/M7E-PARALLEL.md) · [Original pilot](docs/research/2026-12-19-initial-pilot/README.md) · [Caller QA](docs/research/2026-12-19-dogfood/README.md)
+
+### Archive
+
+These documents preserve earlier goals, proposals and results. Use the technical reference for current behavior.
+
+- [Original North Star](docs/archive/NORTH_STAR.md) · [Preview product brief](docs/archive/PRODUCT.md) · [Pilot decisions](docs/archive/DECISIONS.md)
+- [Post-preview checks](docs/archive/DEVELOPMENT.md) · [amp integration checklist](docs/archive/AMP-PLAN.md)

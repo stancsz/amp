@@ -50,6 +50,7 @@ def check_default_install(home):
         assert handler["type"] == "command" and handler["command"] == command, (event, handler)
         assert handler["statusMessage"] == "AMP " + event, (event, handler)
     assert tomllib.loads(config_path.read_text(encoding="utf8"))["features"]["hooks"] is True
+    runpy.run_path(str(root / "tests/skill_cli.py"))["examples"](home)
     return hooks_path.read_bytes(), config_path.read_bytes()
 
 

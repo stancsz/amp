@@ -107,4 +107,4 @@ python -X utf8 docs/research/2026-12-19-r56/replay.py
 
 [从一句提示开始](CONTRIBUTING.md) · [挑选实验](docs/RESEARCH.md) · [提交案例](https://github.com/stancsz/amp/issues/new/choose)
 
-[路线图](docs/ROADMAP.md) · [文档](docs/README.md) · [版本说明](CHANGELOG.md) · [MIT 许可](LICENSE) · [第三方材料和品牌](NOTICE.md)
+[路线图](docs/ROADMAP.md) · [文档](README.md#documentation) · [版本说明](CHANGELOG.md) · [MIT 许可](LICENSE) · [第三方材料和品牌](NOTICE.md)

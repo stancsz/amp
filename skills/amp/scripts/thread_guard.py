@@ -83,7 +83,7 @@ def warn(message):
 
 def guidance():
     return (
-        "Assignment missing. Include the task in the spawn message or use this fallback. No permission granted.\n"
+        "Assignment missing. Include the task in the spawn message or use this fallback. Require $amp and its Rust CLI for every task. No permission granted.\n"
         f'python -I -B "{SCRIPT.as_posix()}" plan --task TASK_ID '
         "--goal 'YOUR GOAL' --checks 'YOUR CHECKS'"
     )
