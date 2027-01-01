@@ -8,7 +8,7 @@ python -B tools/install.py
 amp --version
 ```
 
-Ensure `~/.cargo/bin` is on your PATH. The installer places the binary there and installs `amp`, `design-principles`, `project-goals` and `empirical-research` under `~/.agents/skills/`. AMP reads the three Markdown skills on demand. Each can also be invoked directly. It probes the staged and installed binary offline. Everyday use needs no Python. Restart your host to refresh skill discovery. [Optional personal instructions](AGENTS.md) are provided for manual review.
+Ensure `~/.cargo/bin` is on your PATH. The installer places the binary there and installs `amp`, `continuous-improvement`, `design-principles`, `project-goals` and `empirical-research` under `~/.agents/skills/`. AMP reads `continuous-improvement` once per task by default and the other three companion skills on demand. Feedback stays within the task unless you authorize a durable change. Each skill can also be invoked directly. The installer probes the staged and installed binary offline. Everyday use needs no Python. Restart your host to refresh skill discovery. [Optional personal instructions](AGENTS.md) are provided for manual review.
 
 ## Existing installation
 

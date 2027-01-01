@@ -201,6 +201,10 @@ class RealBinary(unittest.TestCase):
             paths = installer.targets(home)
             installer.validate_binary(paths["binary"])
             entry = paths["skill"] / "SKILL.md"
+            default, ondemand = entry.read_text(encoding="utf8").split("## On-demand skills")
+            self.assertIn("](../continuous-improvement/SKILL.md)", default)
+            for name in ("design-principles", "project-goals", "empirical-research"):
+                self.assertIn(f"](../{name}/SKILL.md)", ondemand)
             expected = {entry}
             for name in installer.COMPANIONS:
                 link = f"../{name}/SKILL.md"

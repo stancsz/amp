@@ -69,7 +69,8 @@ def remove(path):
         path.unlink(missing_ok=True)
 
 
-COMPANIONS = ("design-principles", "project-goals", "empirical-research")
+COMPANIONS = ("continuous-improvement", "design-principles", "project-goals", "empirical-research")
+AMP_80D2802 = {"SKILL.md": "3d9584b43ee21ff7a3d28e89140e87960db722c748a8a1414eed16ff975265a4"}
 PREVIOUS_AMP = {"SKILL.md": "c53a6b760b6a91578027f55f1606763b7bb426af438af2e0bb9c3bc48f1c2024"}
 
 
@@ -182,7 +183,7 @@ def check_existing(paths, bundle):
         raise ValueError("Incomplete existing installation requires manual review")
     if skill.exists():
         actual = normalized_files(skill)
-        if actual not in (normalized_files(bundle), PREVIOUS_AMP, LEGACY):
+        if actual not in (normalized_files(bundle), AMP_80D2802, PREVIOUS_AMP, LEGACY):
             raise ValueError("Customized or unknown AMP skill requires manual review")
     if swarm.exists():
         actual = normalized_files(swarm)
