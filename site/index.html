@@ -1,26 +1,53 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AMP · Single-agent work with optional Astra advice</title>
-<style>
-  :root { color-scheme: light dark; font: 115%/1.6 system-ui, sans-serif; }
-  main { max-width: 36rem; margin: 10vh auto; padding: 0 1.25rem; }
-  h1 { font-size: clamp(3rem, 12vw, 6rem); line-height: 1; margin-bottom: .3em; }
-  h2 { margin-top: 2rem; font-size: 1.3rem; }
-  a { text-underline-offset: .2em; }
-  nav { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 2rem; }
-</style>
+<title>AMP · Scale Intelligence</title>
+<meta name="description" content="Let a 4B model do the everyday work. Spend frontier-model tokens only when a hard decision holds it up.">
+<link rel="alternate" hreflang="en" href="https://stancsz.github.io/amp/">
+<link rel="alternate" hreflang="zh-CN" href="https://stancsz.github.io/amp/zh.html">
+<link rel="stylesheet" href="amp.css">
+</head>
+<body id="top">
+<header><a class="brand" href="#top">AMP<span>↗</span></a>
+<nav><a href="index.html" lang="en" aria-current="page">English</a> / <a href="zh.html" lang="zh-CN" >简体中文</a></nav>
+<a href="https://github.com/stancsz/amp">GitHub ↗</a></header>
 <main>
-  <h1>AMP</h1>
-  <p>One agent owns the task, makes the change and checks the result. Routine work stays local. If you pause, a short private note can carry the last verified state forward.</p>
-  <h2>Optional expert advice</h2>
-  <p>When a second opinion could change the decision, review a question and authorize one request to Astra. AMP uses the OpenAI API by default and selects the Codex subscription only when the API key is absent.</p>
-  <p>Both routes accept text and images. Audio requires Codex. A failed request ends the consultation.</p>
-  <nav aria-label="Project">
-    <a href="https://github.com/stancsz/amp/blob/main/setup/README.md">Install or upgrade</a>
-    <a href="https://github.com/stancsz/amp/blob/main/setup/README.md#try-it-offline">Try it offline</a>
-    <a href="https://github.com/stancsz/amp">Source</a>
-  </nav>
+<div class="hero">
+<section>
+<small>AMP / SCALE INTELLIGENCE</small>
+<h1>Can <em>$10</em> do<br>$1,000 worth<br>of AI work?</h1>
+<p>Let a 4B model do the everyday work. Spend frontier-model tokens only when a hard decision holds it up.</p>
+<div class="actions"><a class="button" href="https://github.com/stancsz/amp/blob/main/setup/README.md" id="setup">Install AMP ↗</a><a href="#collaborate">Collaborate ↓</a></div>
+</section>
+<section class="study">
+<small>RESEARCH / 180 SYNTHETIC TASKS</small>
+<h2>97 → <em>179</em></h2>
+<p>Local Gemma 4 E4B wrote every final answer in the guided run. Half the tasks needed no Astra call.</p>
+<ul><li class="row97"><span>Gemma alone</span><strong>97/180 · 53.9%</strong><meter min="0" max="180" value="97" aria-label="Gemma alone">97/180</meter></li>
+<li class="row104"><span>Gemma with retries</span><strong>104/180 · 57.8%</strong><meter min="0" max="180" value="104" aria-label="Gemma with retries">104/180</meter></li>
+<li class="row135"><span>Tools + Astra hints</span><strong>135/180 · 75.0%</strong><meter min="0" max="180" value="135" aria-label="Tools + Astra hints">135/180</meter></li>
+<li class="row179"><span>Gemma + Astra tool plans</span><strong>179/180 · 99.4%</strong><meter min="0" max="180" value="179" aria-label="Gemma + Astra tool plans">179/180</meter></li>
+<li class="row180"><span>Astra alone</span><strong>180/180 · 100.0%</strong><meter min="0" max="180" value="180" aria-label="Astra alone">180/180</meter></li>
+</ul>
+<p>Simulated tools, up to three consultations per task. This study measured pass rates, not cost.</p>
+<a href="https://github.com/stancsz/amp/blob/main/docs/research/2026-12-21-4b-agent-v3/README.md">Read the experiment ↗</a>
+</section>
+</div>
+<article>
+<h2>The 100× target</h2>
+<p>Suppose 1,000 tasks cost $1 each today. A $10 budget could put $5 toward local compute and $5 toward 100 short consultations at $0.05 each. These are hypothetical costs. Compare cost per verified result, including retries and rework.</p>
+</article>
+<article id="collaborate">
+<h2>Collaborate</h2>
+<div><p>What do you still pay Astra or Fable to do because a 4B model falls short? Share a sanitized example and what counts as success. No paid comparison required.</p>
+<div class="actions"><a href="https://github.com/stancsz/amp/issues/new?template=4b-gap.md">Submit a case ↗</a><a href="https://github.com/stancsz/amp/issues/new?template=collaborate.md">Test a fix ↗</a><a href="https://github.com/stancsz/amp/issues/new?template=experiment.md">Propose research ↗</a></div>
+<p>I'll post reproduction progress and next steps within <b>3 calendar days</b> of receiving a reproducible case. I'll work on a fix and verify it against your example. Fixes may take longer.</p></div>
+</article>
+<article id="try"><h2>Try AMP today</h2>
+<div><p>Bring your own model and agent host. The AMP skill and Rust CLI help your agent verify results, save lessons locally and ask Astra one reviewed question per authorization. Gemma and the multi-round research workflow are separate.</p>
+<a href="https://github.com/stancsz/amp/blob/main/setup/README.md#try-it-offline">Try it offline ↗</a></div></article>
 </main>
-</html>
+<footer>AMP · Scale Intelligence <a href="https://github.com/stancsz/amp/blob/main/README.md">Read the guide ↗</a></footer>
+</body></html>

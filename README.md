@@ -1,12 +1,14 @@
 # AMP · Scale Intelligence
 
+**English** | [简体中文](README.zh-CN.md) · [Website](https://stancsz.github.io/amp/)
+
 **Can $10 of inference do $1,000 worth of work?**
 
 That's AMP's 100× cost target. Put a 4B model in charge of the everyday work. Spend frontier-model tokens only on the decisions that hold it up.
 
 With tool plans from Astra, local Gemma 4 E4B went from **97 to 179 passes on 180 synthetic tasks**. Gemma wrote every final answer. On half the tasks, it never called Astra.
 
-[Explore the experiment](docs/research/2026-12-21-4b-agent-v3/README.md) · [Install AMP](setup/README.md) · [简体中文](README.zh-CN.md) · [Contributing](CONTRIBUTING.md)
+[Explore the experiment](docs/research/2026-12-21-4b-agent-v3/README.md) · [Install AMP](setup/README.md) · [Contributing](CONTRIBUTING.md)
 
 ## Collaborate
 

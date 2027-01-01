@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMP · 让 4B 挑大梁</title>
+<meta name="description" content="让 4B 小模型挑大梁，读材料、跑工具、做验证。只有卡在关键判断上，才花大模型的额度请它指路。">
+<link rel="alternate" hreflang="en" href="https://stancsz.github.io/amp/">
+<link rel="alternate" hreflang="zh-CN" href="https://stancsz.github.io/amp/zh.html">
+<link rel="stylesheet" href="amp.css">
+</head>
+<body id="top">
+<header><a class="brand" href="#top">AMP<span>↗</span></a>
+<nav><a href="index.html" lang="en" >English</a> / <a href="zh.html" lang="zh-CN" aria-current="page">简体中文</a></nav>
+<a href="https://github.com/stancsz/amp">GitHub ↗</a></header>
+<main>
+<div class="hero">
+<section>
+<small>AMP / SCALE INTELLIGENCE</small>
+<h1><em>10 美元</em>，能干完<br>原来 1,000 美元<br>的活吗？</h1>
+<p>让 4B 小模型挑大梁，读材料、跑工具、做验证。只有卡在关键判断上，才花大模型的额度请它指路。</p>
+<div class="actions"><a class="button" href="https://github.com/stancsz/amp/blob/main/setup/README.md" id="setup">安装 AMP ↗</a><a href="#collaborate">一起研究 ↓</a></div>
+</section>
+<section class="study">
+<small>实验 / 180 道合成任务</small>
+<h2>97 → <em>179</em></h2>
+<p>在指导组中，所有最终答案都由本地 Gemma 4 E4B 写出。一半任务从未调用 Astra。</p>
+<ul><li class="row97"><span>Gemma 直接作答</span><strong>97/180 · 53.9%</strong><meter min="0" max="180" value="97" aria-label="Gemma 直接作答">97/180</meter></li>
+<li class="row104"><span>Gemma 重试</span><strong>104/180 · 57.8%</strong><meter min="0" max="180" value="104" aria-label="Gemma 重试">104/180</meter></li>
+<li class="row135"><span>工具 + Astra 文字提示</span><strong>135/180 · 75.0%</strong><meter min="0" max="180" value="135" aria-label="工具 + Astra 文字提示">135/180</meter></li>
+<li class="row179"><span>Gemma + Astra 工具调用计划</span><strong>179/180 · 99.4%</strong><meter min="0" max="180" value="179" aria-label="Gemma + Astra 工具调用计划">179/180</meter></li>
+<li class="row180"><span>Astra 直接作答</span><strong>180/180 · 100.0%</strong><meter min="0" max="180" value="180" aria-label="Astra 直接作答">180/180</meter></li>
+</ul>
+<p>实验使用模拟工具，每题最多咨询三次。实验测量了通过率，未测费用。</p>
+<a href="https://github.com/stancsz/amp/blob/main/docs/research/2026-12-21-4b-agent-v3/README.md">查看实验与局限 ↗</a>
+</section>
+</div>
+<article>
+<h2>100 倍的目标</h2>
+<p>假设原来每单 1 美元，1,000 单要花 1,000 美元。要压到 10 美元，可以给本地算力留 5 美元，另用 5 美元咨询 100 次，每次 0.05 美元。这是预算假设。比较每个合格结果的实际成本时，还要算上重试和返工。</p>
+</article>
+<article id="collaborate">
+<h2>一起让 4B 挑大梁</h2>
+<div><p>你手上还有哪些活，4B 做不好，只能花钱请 Astra 或 Fable 来做？发一个脱敏案例，说清怎样才算合格。无需花钱跑对照。</p>
+<div class="actions"><a href="https://github.com/stancsz/amp/issues/new?template=4b-gap.md">提交业务案例 ↗</a><a href="https://github.com/stancsz/amp/issues/new?template=collaborate.md">参与复测 ↗</a><a href="https://github.com/stancsz/amp/issues/new?template=experiment.md">一起研究 ↗</a></div>
+<p>收到可复现案例后，我会在 <b>3 个自然日内</b>反馈复现进展和下一步计划，并跟进修复，用你的案例验证效果。修复可能需要更长时间。</p></div>
+</article>
+<article id="try"><h2>今天就用 AMP</h2>
+<div><p>自备模型和智能体运行环境。AMP 技能和 Rust 命令行工具帮助智能体验证结果，在本地保存经验。每次授权只向 Astra 发送一个审核过的问题。安装包不含 Gemma 或实验中的多轮指导流程。</p>
+<a href="https://github.com/stancsz/amp/blob/main/setup/README.md#try-it-offline">离线试用 ↗</a></div></article>
+</main>
+<footer>AMP · Scale Intelligence <a href="https://github.com/stancsz/amp/blob/main/README.zh-CN.md">中文指南 ↗</a></footer>
+</body></html>
