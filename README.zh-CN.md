@@ -18,7 +18,7 @@
 - [一起测试修复效果](https://github.com/stancsz/amp/issues/new?template=collaborate.md)。用你的设备和模型复测，看看质量有没有达标、重试了几次、做成一单到底花了多少钱。
 - [一起做研究](https://github.com/stancsz/amp/issues/new?template=experiment.md)。如果你有办法用更少的付费调用做到同样的效果，或者试过一条走不通的路，都欢迎分享。
 
-**我承诺在 3 个自然日内反馈复现进展（SLA）。** 从你提交可复现案例算起，我会在 Issue 里说明复现结果和下一步计划。我会跟进修复，用你的案例验证效果。3 天是首次反馈时限，具体修复时间取决于问题难度。
+我会在 Issue 里分享复现结果，跟进修复，再用你的案例验证效果。
 
 ## 这笔账怎么算？
 

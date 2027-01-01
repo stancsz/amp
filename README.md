@@ -18,7 +18,7 @@ With tool plans from Astra, local Gemma 4 E4B went from **97 to 179 passes on 18
 - [Help test a fix](https://github.com/stancsz/amp/issues/new?template=collaborate.md). Try a case on your setup and compare quality, retries, and cost per successful result.
 - [Research with me](https://github.com/stancsz/amp/issues/new?template=experiment.md). Propose a way to get the same quality with fewer paid calls, or share an experiment that failed.
 
-**My 3-day response SLA** starts when you submit a reproducible case. Within three calendar days, I'll post what I could reproduce and what I'll try next. I'll work on a fix and check it against your example. The deadline covers the first update. A fix may take longer.
+I'll share what I can reproduce in the issue, work on a fix and test it against your example.
 
 ## The math behind 100×
 
